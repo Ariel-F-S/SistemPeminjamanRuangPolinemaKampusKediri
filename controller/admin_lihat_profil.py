@@ -1,138 +1,109 @@
-from PyQt5 import QtWidgets
-from PyQt5.QtWidgets import QMessageBox
-from ui.lihat_profil_admin import Ui_MainWindow
-from model.User import User
+from PyQt5.QtWidgets import QMainWindow, QWidget, QMessageBox, QLineEdit, QAction
+import ui.lihat_profil_admin as _ui_form
+from model.connectiondb import get_db_connection
+
+_ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
+_UiClass = getattr(_ui_form, _ui_name)
+_BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
 
 
-class AdminLihatProfilController(QtWidgets.QMainWindow):
-    def __init__(self, current_user=None):
+class AdminLihatProfilController(_BaseClass):
+    def __init__(self, user_data):
         super().__init__()
-        self.ui = Ui_MainWindow()
+        self.ui = _UiClass()
         self.ui.setupUi(self)
-        self.current_user = current_user or {}
-        self.user_model = User()
+        self.user = user_data
 
-        readonly_style = (
-            "background-color: #F2EFE7; border: 1px solid #C8DFDB; "
-            "border-radius: 4px; padding-left: 8px; color: #3368A0; font-weight: bold;"
+        for w in self.findChildren(QLineEdit):
+            w.setReadOnly(True)
+
+        self._setup_menubar()
+        self.load_profil()
+
+    def _setup_menubar(self):
+        semua_action = list(self.findChildren(QAction))
+        if hasattr(self, "menuBar") and self.menuBar():
+            semua_action.extend(self.menuBar().actions())
+
+        for act in dict.fromkeys(semua_action):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola akun" in teks:
+                act.triggered.connect(self.buka_kelola_akun)
+            elif "ruang" in teks:
+                act.triggered.connect(self.buka_monitoring_ruang)
+            elif "pengajuan" in teks or "ajuan" in teks:
+                act.triggered.connect(self.buka_monitoring_pengajuan)
+            elif "peminjaman" in teks or "riwayat" in teks:
+                act.triggered.connect(self.buka_monitoring_peminjaman)
+            elif "profil" in teks:
+                act.triggered.connect(self.load_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
+
+    def load_profil(self):
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT nama, username, nip, email, no_telepon, status_aktif
+            FROM pengguna
+            WHERE id_pengguna = %s
+            """,
+            (self.user["id_pengguna"],)
         )
-        self.ui.lblNipTitle.setText("ID Pengguna")
-        self.ui.txtNip.setReadOnly(True)
-        self.ui.txtNip.setStyleSheet(readonly_style)
+        row = cursor.fetchone()
+        conn.close()
 
-        self.ui.lblEmailTitle.setText("Status Akun")
-        self.ui.txtEmail.setReadOnly(True)
-        self.ui.txtEmail.setStyleSheet(readonly_style)
-
-        self.load_data_profil()
-        self.setup_signals()
-
-    def load_data_profil(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        data = self.user_model.get_profil_by_id(id_pengguna) if id_pengguna else self.current_user
-
-        if data:
-            self.current_user.update(data)
-            self.ui.txtNama.setText(str(data.get("nama", "")))
-            self.ui.txtUsername.setText(str(data.get("username", "")))
-            self.ui.txtNip.setText(str(data.get("id_pengguna", "")))
-            self.ui.txtEmail.setText(str(data.get("status_aktif", "Aktif")))
-            self.ui.txtNoHp.setText(str(data.get("no_telepon", "")))
-
-    def setup_signals(self):
-        self.ui.btnSimpanProfil.clicked.connect(self.simpan_profil)
-        self.ui.btnUbahPassword.clicked.connect(self.ubah_password)
-
-        # Navigasi Sidebar & Menu Bar Kelola
-        self.ui.btnDashboard.clicked.connect(self.ke_dashboard)
-        self.ui.actionDashboard.triggered.connect(self.ke_dashboard)
-
-        self.ui.btnKelolaAkun.clicked.connect(self.ke_kelola_akun)
-        self.ui.actionKelolaAkun.triggered.connect(self.ke_kelola_akun)
-
-        self.ui.btnMonitoringRuang.clicked.connect(self.ke_monitoring_ruang)
-        self.ui.actionMonitoringRuang.triggered.connect(self.ke_monitoring_ruang)
-
-        self.ui.btnMonitoringPengajuan.clicked.connect(self.ke_monitoring_pengajuan)
-        self.ui.actionMonitoringPengajuan.triggered.connect(self.ke_monitoring_pengajuan)
-
-        self.ui.btnMonitoringPeminjaman.clicked.connect(self.ke_monitoring_peminjaman)
-        self.ui.actionMonitoringPeminjaman.triggered.connect(self.ke_monitoring_peminjaman)
-
-        self.ui.btnLogout.clicked.connect(self.logout)
-        self.ui.actionLogout.triggered.connect(self.logout)
-
-    def simpan_profil(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        nama = self.ui.txtNama.text().strip()
-        no_telepon = self.ui.txtNoHp.text().strip()
-
-        if not nama:
-            QMessageBox.warning(self, "Peringatan", "Nama Lengkap wajib diisi!")
+        if not row:
             return
 
-        if self.user_model.update_profil(id_pengguna, nama, no_telepon):
-            QMessageBox.information(self, "Sukses", "Profil Administrator berhasil diperbarui!")
-            self.load_data_profil()
-        else:
-            QMessageBox.critical(self, "Error", "Gagal menyimpan perubahan profil.")
+        nama, username, nip, email, no_telepon, status_aktif = row
+        self.ui.txtNama.setText(str(nama or "-"))
+        self.ui.txtUsername.setText(str(username or "-"))
+        self.ui.txtNip.setText(str(nip or "-"))
+        self.ui.txtEmail.setText(str(email or "-"))
+        self.ui.txtNoTelepon.setText(str(no_telepon or "-"))
+        self.ui.txtStatus.setText(str(status_aktif or "Aktif"))
 
-    def ubah_password(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        pass_lama = self.ui.txtPassLama.text().strip()
-        pass_baru = self.ui.txtPassBaru.text().strip()
-        konfirmasi = self.ui.txtKonfirmasiPass.text().strip()
-
-        if not pass_lama or not pass_baru or not konfirmasi:
-            QMessageBox.warning(self, "Peringatan", "Semua kolom password harus diisi!")
-            return
-
-        if pass_baru != konfirmasi:
-            QMessageBox.warning(self, "Peringatan", "Konfirmasi password baru tidak cocok!")
-            return
-
-        sukses, pesan = self.user_model.ubah_password_profil(id_pengguna, pass_lama, pass_baru)
-        if sukses:
-            QMessageBox.information(self, "Sukses", pesan)
-            self.ui.txtPassLama.clear()
-            self.ui.txtPassBaru.clear()
-            self.ui.txtKonfirmasiPass.clear()
-        else:
-            QMessageBox.warning(self, "Gagal", pesan)
-
-    # --- Handler Navigasi sesuai file di folder controller/ ---
-    def ke_dashboard(self):
+    def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
-        self.win = DashboardAdminController(self.current_user)
+        self.win = DashboardAdminController(self.user)
         self.win.show()
         self.close()
 
-    def ke_kelola_akun(self):
+    def buka_kelola_akun(self):
         from controller.admin_kelola_akun import AdminKelolaAkunController
-        self.win = AdminKelolaAkunController(self.current_user)
+        self.win = AdminKelolaAkunController(self.user)
         self.win.show()
         self.close()
 
-    def ke_monitoring_ruang(self):
+    def buka_monitoring_ruang(self):
         from controller.admin_monitoring_ruang import AdminMonitoringRuangController
-        self.win = AdminMonitoringRuangController(self.current_user)
+        self.win = AdminMonitoringRuangController(self.user)
         self.win.show()
         self.close()
 
-    def ke_monitoring_pengajuan(self):
+    def buka_monitoring_pengajuan(self):
         from controller.admin_monitoring_pengajuan import AdminMonitoringPengajuanController
-        self.win = AdminMonitoringPengajuanController(self.current_user)
+        self.win = AdminMonitoringPengajuanController(self.user)
         self.win.show()
         self.close()
 
-    def ke_monitoring_peminjaman(self):
+    def buka_monitoring_peminjaman(self):
         from controller.admin_monitoring_peminjaman import AdminMonitoringPeminjamanController
-        self.win = AdminMonitoringPeminjamanController(self.current_user)
+        self.win = AdminMonitoringPeminjamanController(self.user)
         self.win.show()
         self.close()
 
     def logout(self):
-        from controller.login import LoginController
-        self.win = LoginController()
-        self.win.show()
-        self.close()
+        reply = QMessageBox.question(
+            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            from controller.login import LoginController
+            self.win = LoginController()
+            self.win.show()
+            self.close()

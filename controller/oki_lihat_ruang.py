@@ -1,7 +1,7 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QLineEdit, QComboBox, QSpinBox,
-    QPushButton, QLabel
+    QPushButton, QLabel, QAction
 )
 from PyQt5.QtCore import Qt
 import ui.daftar_ruang as _ui_form
@@ -19,7 +19,6 @@ class OkiLihatRuangController(_BaseClass):
         self.ui.setupUi(self)
         self.user = user_data
 
-        
         nama_oki = self.user.get("nama_organisasi") or self.user.get("nama", "OKI")
         for lbl in self.findChildren(QLabel):
             teks = lbl.text().lower()
@@ -28,7 +27,6 @@ class OkiLihatRuangController(_BaseClass):
                 lbl.setText(f"OKI: {nama_oki}")
                 break
 
-        
         line_edits = sorted(self.findChildren(QLineEdit), key=lambda w: (w.y(), w.x()))
 
         self.txt_fasilitas = next(
@@ -46,7 +44,6 @@ class OkiLihatRuangController(_BaseClass):
         if self.inp_cari:
             self.inp_cari.returnPressed.connect(self.load_data)
 
-        
         spins = self.findChildren(QSpinBox)
         self.spin_kapasitas = spins[0] if spins else None
         self.inp_kapasitas = None
@@ -56,14 +53,12 @@ class OkiLihatRuangController(_BaseClass):
             if self.inp_kapasitas:
                 self.inp_kapasitas.returnPressed.connect(self.load_data)
 
-        
         combos = self.findChildren(QComboBox)
         self.cmb_gedung = getattr(self.ui, "comboBox", None) or (combos[0] if combos else None)
         if isinstance(self.cmb_gedung, QComboBox):
             self._load_filter_gedung()
             self.cmb_gedung.currentIndexChanged.connect(self.load_data)
 
-       
         tables = self.findChildren(QTableWidget)
         self.tabel = tables[0] if tables else None
         if self.tabel:
@@ -85,11 +80,9 @@ class OkiLihatRuangController(_BaseClass):
             self.tabel.setSelectionMode(QAbstractItemView.SingleSelection)
             self.tabel.setEditTriggers(QAbstractItemView.NoEditTriggers)
 
-            
             self.tabel.itemSelectionChanged.connect(self.tampilkan_fasilitas)
             self.tabel.cellClicked.connect(lambda r, c: self.tampilkan_fasilitas())
 
-        
         for btn in self.findChildren(QPushButton):
             teks = btn.text().lower()
             if "dashboard" in teks:
@@ -107,7 +100,26 @@ class OkiLihatRuangController(_BaseClass):
             elif "cari" in teks:
                 btn.clicked.connect(self.load_data)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.load_data)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.buka_ajukan_peminjaman)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.buka_jadwal)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_gedung(self):
         if not isinstance(self.cmb_gedung, QComboBox):
@@ -218,15 +230,15 @@ class OkiLihatRuangController(_BaseClass):
 
         from controller.oki_ajukan_peminjaman import OkiAjukanPeminjamanController
         try:
-            self.win = OkiAjukanPeminjamanController(self.user, id_ruang=id_ruang_terpilih)
+            self.win = OkiAjukanPeminjamanController(self.user, id_ruang_terpilih=id_ruang_terpilih)
         except TypeError:
             self.win = OkiAjukanPeminjamanController(self.user)
         self.win.show()
         self.close()
 
     def buka_dashboard(self):
-        from controller.dashboard_oki import DashboardOkiController
-        self.win = DashboardOkiController(self.user)
+        from controller.dashboard_oki import DashboardOKIController
+        self.win = DashboardOKIController(self.user)
         self.win.show()
         self.close()
 
@@ -237,8 +249,14 @@ class OkiLihatRuangController(_BaseClass):
         self.close()
 
     def buka_jadwal(self):
-        from controller.oki_jadwal_disetujui import OkiJadwalDisetujuiController
-        self.win = OkiJadwalDisetujuiController(self.user)
+        from controller.oki_jadwal_disetujui import OKIJadwalDisetujuiController
+        self.win = OKIJadwalDisetujuiController(self.user)
+        self.win.show()
+        self.close()
+
+    def buka_profil(self):
+        from controller.oki_lihat_profil import OkiLihatProfilController
+        self.win = OkiLihatProfilController(self.user)
         self.win.show()
         self.close()
 

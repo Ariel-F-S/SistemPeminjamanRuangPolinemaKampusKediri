@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QMainWindow, QMessageBox, QTableWidgetItem, QHeaderView, QAbstractItemView
+from PyQt5.QtWidgets import QMainWindow, QMessageBox, QTableWidgetItem, QHeaderView, QAbstractItemView, QAction
 from PyQt5.QtCore import Qt
 from ui.dashboard_admin import Ui_MainWindow
 from model.User import User
@@ -22,14 +22,13 @@ class DashboardAdminController(QMainWindow):
             "ID", "OKI", "Kegiatan", "Ruang", "Waktu Pinjam", "Status"
         ])
 
-        
         header = self.ui.tableWidget.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)   
-        header.setSectionResizeMode(1, QHeaderView.Stretch)            
-        header.setSectionResizeMode(2, QHeaderView.Stretch)            
-        header.setSectionResizeMode(3, QHeaderView.Stretch)            
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)   
-        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)   
+        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.Stretch)
+        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
 
         self.ui.tableWidget.verticalHeader().setVisible(False)
         self.ui.tableWidget.setWordWrap(True)
@@ -44,7 +43,26 @@ class DashboardAdminController(QMainWindow):
         self.ui.pushButton_5.clicked.connect(self.buka_monitoring_peminjaman)
         self.ui.pushButton_6.clicked.connect(self.logout)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.load_data)
+            elif "kelola akun" in teks:
+                act.triggered.connect(self.buka_kelola_akun)
+            elif "ruang" in teks:
+                act.triggered.connect(self.buka_monitoring_ruang)
+            elif "pengajuan" in teks or "ajuan" in teks:
+                act.triggered.connect(self.buka_monitoring_pengajuan)
+            elif "peminjaman" in teks or "riwayat" in teks:
+                act.triggered.connect(self.buka_monitoring_peminjaman)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def load_data(self):
         stat = self.model.get_statistik_dashboard()
@@ -62,11 +80,10 @@ class DashboardAdminController(QMainWindow):
             for col, val in enumerate(items):
                 item = QTableWidgetItem(val)
                 item.setData(Qt.UserRole, row[0])
-                if col in (0, 5):   
+                if col in (0, 5):
                     item.setTextAlignment(Qt.AlignCenter)
                 self.ui.tableWidget.setItem(idx, col, item)
 
-        
         self.ui.tableWidget.resizeRowsToContents()
 
     def buka_detail_pengajuan(self):
@@ -102,6 +119,12 @@ class DashboardAdminController(QMainWindow):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.admin_lihat_profil import AdminLihatProfilController
+        self.win = AdminLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -109,6 +132,6 @@ class DashboardAdminController(QMainWindow):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()

@@ -1,137 +1,110 @@
-from PyQt5 import QtWidgets
-from PyQt5.QtWidgets import QMessageBox
-from ui.lihat_profil_oki import Ui_MainWindow
-from model.User import User
+from PyQt5.QtWidgets import QMainWindow, QWidget, QMessageBox, QLineEdit, QAction
+import ui.lihat_profil_oki as _ui_form
+from model.connectiondb import get_db_connection
+
+_ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
+_UiClass = getattr(_ui_form, _ui_name)
+_BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
 
 
-class OkiLihatProfilController(QtWidgets.QMainWindow):
-    def __init__(self, current_user=None):
+class OkiLihatProfilController(_BaseClass):
+    def __init__(self, user_data):
         super().__init__()
-        self.ui = Ui_MainWindow()
+        self.ui = _UiClass()
         self.ui.setupUi(self)
-        self.current_user = current_user or {}
-        self.user_model = User()
+        self.user = user_data
 
-        self.ui.lblEmailTitle.setText("Status Akun")
-        self.ui.txtEmail.setReadOnly(True)
-        self.ui.txtEmail.setStyleSheet(
-            "background-color: #F2EFE7; border: 1px solid #C8DFDB; "
-            "border-radius: 4px; padding-left: 8px; color: #3368A0; font-weight: bold;"
+        for w in self.findChildren(QLineEdit):
+            w.setReadOnly(True)
+
+        self._setup_menubar()
+        self.load_profil()
+
+    def _setup_menubar(self):
+        semua_action = list(self.findChildren(QAction))
+        if hasattr(self, "menuBar") and self.menuBar():
+            semua_action.extend(self.menuBar().actions())
+
+        for act in dict.fromkeys(semua_action):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.buka_daftar_ruang)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.buka_ajukan_pinjam)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.buka_jadwal)
+            elif "profil" in teks:
+                act.triggered.connect(self.load_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
+
+    def load_profil(self):
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT nama_organisasi, username, nama, nim_ketua, email, no_telepon
+            FROM pengguna
+            WHERE id_pengguna = %s
+            """,
+            (self.user["id_pengguna"],)
         )
-        self.ui.lblPenanggungJawabTitle.setText("Nama Pengelola")
+        row = cursor.fetchone()
+        conn.close()
 
-        self.load_data_profil()
-        self.setup_signals()
-
-    def load_data_profil(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        data = self.user_model.get_profil_by_id(id_pengguna) if id_pengguna else self.current_user
-
-        if data:
-            self.current_user.update(data)
-            nama_oki = data.get("nama_organisasi") or data.get("nama") or "HMTI Polinema"
-            self.ui.lblOki.setText(f"OKI: {nama_oki}")
-            self.ui.txtNamaOki.setText(str(nama_oki))
-            self.ui.txtUsername.setText(str(data.get("username", "")))
-            self.ui.txtEmail.setText(str(data.get("status_aktif", "Aktif")))
-            self.ui.txtNoHp.setText(str(data.get("no_telepon", "")))
-            self.ui.txtPenanggungJawab.setText(str(data.get("nama", "")))
-
-    def setup_signals(self):
-        self.ui.btnSimpanProfil.clicked.connect(self.simpan_profil)
-        self.ui.btnUbahPassword.clicked.connect(self.ubah_password)
-
-        # Navigasi Sidebar & Menu Bar Kelola
-        self.ui.btnDashboard.clicked.connect(self.ke_dashboard)
-        self.ui.actionDashboard.triggered.connect(self.ke_dashboard)
-
-        self.ui.btnDaftarRuang.clicked.connect(self.ke_daftar_ruang)
-        self.ui.actionDaftarRuang.triggered.connect(self.ke_daftar_ruang)
-
-        self.ui.btnAjukanPinjam.clicked.connect(self.ke_ajukan_pinjam)
-        self.ui.actionAjukanPinjam.triggered.connect(self.ke_ajukan_pinjam)
-
-        self.ui.btnRiwayat.clicked.connect(self.ke_riwayat)
-        self.ui.actionRiwayatSaya.triggered.connect(self.ke_riwayat)
-
-        self.ui.btnJadwal.clicked.connect(self.ke_jadwal)
-        self.ui.actionJadwalKampus.triggered.connect(self.ke_jadwal)
-
-        self.ui.btnLogout.clicked.connect(self.logout)
-        self.ui.actionLogout.triggered.connect(self.logout)
-
-    def simpan_profil(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        nama_oki = self.ui.txtNamaOki.text().strip()
-        no_telepon = self.ui.txtNoHp.text().strip()
-        nama_pengelola = self.ui.txtPenanggungJawab.text().strip()
-
-        if not nama_pengelola:
-            QMessageBox.warning(self, "Peringatan", "Nama Pengelola wajib diisi!")
+        if not row:
             return
 
-        if self.user_model.update_profil(id_pengguna, nama_pengelola, no_telepon, nama_oki):
-            QMessageBox.information(self, "Sukses", "Data profil OKI berhasil diperbarui!")
-            self.load_data_profil()
-        else:
-            QMessageBox.critical(self, "Error", "Gagal menyimpan perubahan profil.")
+        nama_org, username, nama_pj, nim_ketua, email, no_telepon = row
+        self.ui.lblHeaderRole.setText(f"OKI: {nama_org or nama_pj or 'OKI'}")
+        self.ui.txtNamaOrganisasi.setText(str(nama_org or "-"))
+        self.ui.txtUsername.setText(str(username or "-"))
+        self.ui.txtPenanggungJawab.setText(str(nama_pj or "-"))
+        self.ui.txtNimKetua.setText(str(nim_ketua or "-"))
+        self.ui.txtEmail.setText(str(email or "-"))
+        self.ui.txtNoTelepon.setText(str(no_telepon or "-"))
 
-    def ubah_password(self):
-        id_pengguna = self.current_user.get("id_pengguna")
-        pass_lama = self.ui.txtPassLama.text().strip()
-        pass_baru = self.ui.txtPassBaru.text().strip()
-        konfirmasi = self.ui.txtKonfirmasiPass.text().strip()
-
-        if not pass_lama or not pass_baru or not konfirmasi:
-            QMessageBox.warning(self, "Peringatan", "Semua kolom password harus diisi!")
-            return
-
-        if pass_baru != konfirmasi:
-            QMessageBox.warning(self, "Peringatan", "Konfirmasi password baru tidak cocok!")
-            return
-
-        sukses, pesan = self.user_model.ubah_password_profil(id_pengguna, pass_lama, pass_baru)
-        if sukses:
-            QMessageBox.information(self, "Sukses", pesan)
-            self.ui.txtPassLama.clear()
-            self.ui.txtPassBaru.clear()
-            self.ui.txtKonfirmasiPass.clear()
-        else:
-            QMessageBox.warning(self, "Gagal", pesan)
-
-    # --- Handler Navigasi sesuai file di folder controller/ ---
-    def ke_dashboard(self):
+    def buka_dashboard(self):
         from controller.dashboard_oki import DashboardOKIController
-        self.win = DashboardOKIController(self.current_user)
+        self.win = DashboardOKIController(self.user)
         self.win.show()
         self.close()
 
-    def ke_daftar_ruang(self):
+    def buka_daftar_ruang(self):
         from controller.oki_lihat_ruang import OkiLihatRuangController
-        self.win = OkiLihatRuangController(self.current_user)
+        self.win = OkiLihatRuangController(self.user)
         self.win.show()
         self.close()
 
-    def ke_ajukan_pinjam(self):
+    def buka_ajukan_pinjam(self):
         from controller.oki_ajukan_peminjaman import OkiAjukanPeminjamanController
-        self.win = OkiAjukanPeminjamanController(self.current_user)
+        self.win = OkiAjukanPeminjamanController(self.user)
         self.win.show()
         self.close()
 
-    def ke_riwayat(self):
+    def buka_riwayat(self):
         from controller.oki_riwayat_pengajuan import OkiRiwayatPengajuanController
-        self.win = OkiRiwayatPengajuanController(self.current_user)
+        self.win = OkiRiwayatPengajuanController(self.user)
         self.win.show()
         self.close()
 
-    def ke_jadwal(self):
-        from controller.oki_jadwal_disetujui import OkiJadwalDisetujuiController
-        self.win = OkiJadwalDisetujuiController(self.current_user)
+    def buka_jadwal(self):
+        from controller.oki_jadwal_disetujui import OKIJadwalDisetujuiController
+        self.win = OKIJadwalDisetujuiController(self.user)
         self.win.show()
         self.close()
 
     def logout(self):
-        from controller.login import LoginController
-        self.win = LoginController()
-        self.win.show()
-        self.close()
+        reply = QMessageBox.question(
+            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            from controller.login import LoginController
+            self.win = LoginController()
+            self.win.show()
+            self.close()

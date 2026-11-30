@@ -1,4 +1,3 @@
-
 import traceback
 
 from PyQt5.QtWidgets import (
@@ -6,7 +5,8 @@ from PyQt5.QtWidgets import (
     QMessageBox,
     QTableWidgetItem,
     QHeaderView,
-    QAbstractItemView
+    QAbstractItemView,
+    QAction
 )
 from PyQt5.QtCore import Qt
 
@@ -30,7 +30,6 @@ class DashboardBMNController(QMainWindow):
         self.connect_signals()
         self.load_data()
 
-    
     def setup_table(self):
         self.ui.tableWidget.setColumnCount(6)
 
@@ -55,7 +54,6 @@ class DashboardBMNController(QMainWindow):
             QAbstractItemView.NoEditTriggers
         )
 
-    
     def connect_signals(self):
         self.ui.pushButton.clicked.connect(self.load_data)
         self.ui.pushButton_2.clicked.connect(self.menu_kelola_ruang)
@@ -63,7 +61,25 @@ class DashboardBMNController(QMainWindow):
         self.ui.pushButton_4.clicked.connect(self.menu_riwayat)
         self.ui.pushButton_5.clicked.connect(self.menu_logout)
 
-    
+        semua_action = list(self.findChildren(QAction))
+        if hasattr(self, "menuBar") and self.menuBar():
+            semua_action.extend(self.menuBar().actions())
+
+        for act in dict.fromkeys(semua_action):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.load_data)
+            elif "kelola ruang" in teks:
+                act.triggered.connect(self.menu_kelola_ruang)
+            elif "verifikasi" in teks or "ajuan" in teks or "pengajuan" in teks:
+                act.triggered.connect(self.menu_verifikasi)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.menu_riwayat)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.menu_logout)
+
     def format_tanggal(self, tanggal, format_tanggal):
         if tanggal is None:
             return "-"
@@ -73,26 +89,19 @@ class DashboardBMNController(QMainWindow):
 
         return str(tanggal)
 
-    
-    
     def load_data(self):
         try:
-            
             menunggu, tersedia, terpakai = self.model.get_statistik_bmn()
 
-           
             self.ui.label_4.setText(str(menunggu))
             self.ui.label_6.setText(str(tersedia))
             self.ui.label_8.setText(str(terpakai))
 
-            
             rows = self.model.select_pengajuan_admin("Menunggu") or []
 
-            
             self.ui.tableWidget.setRowCount(0)
             self.ui.tableWidget.setRowCount(len(rows))
 
-           
             for i, row in enumerate(rows):
                 tanggal_mulai = self.format_tanggal(
                     row[5], "%d-%m-%Y %H:%M"
@@ -124,8 +133,6 @@ class DashboardBMNController(QMainWindow):
             print("Terjadi kesalahan saat memuat Dashboard BMN:")
             traceback.print_exc()
 
-
-    
     def menu_kelola_ruang(self):
         from controller.bmn_kelola_ruang import BmnKelolaRuangController
 
@@ -133,7 +140,6 @@ class DashboardBMNController(QMainWindow):
         self.win.show()
         self.close()
 
-   
     def menu_verifikasi(self):
         from controller.bmn_kelola_pengajuan import BmnKelolaPengajuanController
 
@@ -141,7 +147,6 @@ class DashboardBMNController(QMainWindow):
         self.win.show()
         self.close()
 
-    
     def menu_riwayat(self):
         from controller.bmn_riwayat_peminjaman import BmnRiwayatPeminjamanController
 
@@ -149,12 +154,18 @@ class DashboardBMNController(QMainWindow):
         self.win.show()
         self.close()
 
-   
+    def buka_profil(self):
+        from controller.bmn_lihat_profil import BmnLihatProfilController
+
+        self.win = BmnLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def menu_logout(self):
         reply = QMessageBox.question(
             self,
             "Konfirmasi Logout",
-            "Yakin ingin keluar?",
+            "Apakah Anda yakin ingin keluar dari sistem?",
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )

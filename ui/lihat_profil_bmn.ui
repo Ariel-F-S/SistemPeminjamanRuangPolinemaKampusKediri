@@ -6,358 +6,90 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1000</width>
-    <height>645</height>
+    <width>820</width>
+    <height>460</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>POLINEMA PSDKU KEDIRI - Profil Petugas BMN</string>
-  </property>
-  <property name="windowIcon">
-   <iconset>
-    <normaloff>icons/app.png</normaloff>icons/app.png</iconset>
+   <string>POLINEMA PSDKU KEDIRI - Profil BMN</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QMainWindow#MainWindow, QWidget#centralwidget {
-    background-color: #F2EFE7;
-}</string>
+   <string notr="true">QMainWindow { background-color: #F2EFE7; }
+QFrame#cardProfil { background-color: #FFFFFF; border: 1px solid #66A3BF; border-radius: 10px; }
+QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QLabel" name="lblBrand">
+   <widget class="QLabel" name="lblHeaderTitle">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>15</y>
-      <width>180</width>
-      <height>30</height>
-     </rect>
-    </property>
-    <property name="font">
-     <font>
-      <weight>75</weight>
-      <bold>true</bold>
-     </font>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
-    </property>
-    <property name="text">
-     <string>Peminjaman Ruang</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QPushButton" name="btnDashboard">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>60</y>
-      <width>180</width>
-      <height>40</height>
+      <x>20</x>
+      <y>12</y>
+      <width>480</width>
+      <height>24</height>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
-    border-radius: 5px;
-}
-QPushButton:hover {
-    background-color: #66A3BF;
-    color: #FFFFFF;
-}</string>
-    </property>
-    <property name="text">
-     <string>Dashboard</string>
-    </property>
-    <property name="icon">
-     <iconset>
-      <normaloff>../icon/dashboard.png</normaloff>../icon/dashboard.png</iconset>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>20</width>
-      <height>20</height>
-     </size>
-    </property>
-    <property name="checkable">
-     <bool>true</bool>
-    </property>
-    <property name="autoExclusive">
-     <bool>true</bool>
-    </property>
-   </widget>
-   <widget class="QPushButton" name="btnKelolaRuang">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>110</y>
-      <width>180</width>
-      <height>40</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
-    border-radius: 5px;
-}
-QPushButton:hover {
-    background-color: #66A3BF;
-    color: #FFFFFF;
-}</string>
-    </property>
-    <property name="text">
-     <string>Kelola Ruang</string>
-    </property>
-    <property name="icon">
-     <iconset>
-      <normaloff>../icon/meeting-room.png</normaloff>../icon/meeting-room.png</iconset>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>20</width>
-      <height>20</height>
-     </size>
-    </property>
-    <property name="checkable">
-     <bool>true</bool>
-    </property>
-    <property name="autoExclusive">
-     <bool>true</bool>
-    </property>
-   </widget>
-   <widget class="QPushButton" name="btnVerifikasi">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>160</y>
-      <width>180</width>
-      <height>40</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
-    border-radius: 5px;
-}
-QPushButton:hover {
-    background-color: #66A3BF;
-    color: #FFFFFF;
-}</string>
-    </property>
-    <property name="text">
-     <string>Verifikasi Pengajuan</string>
-    </property>
-    <property name="icon">
-     <iconset>
-      <normaloff>../icon/verifikasi.png</normaloff>../icon/verifikasi.png</iconset>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>20</width>
-      <height>20</height>
-     </size>
-    </property>
-    <property name="checkable">
-     <bool>true</bool>
-    </property>
-    <property name="autoExclusive">
-     <bool>true</bool>
-    </property>
-   </widget>
-   <widget class="QPushButton" name="btnRiwayat">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>210</y>
-      <width>180</width>
-      <height>40</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
-    border-radius: 5px;
-}
-QPushButton:hover {
-    background-color: #66A3BF;
-    color: #FFFFFF;
-}</string>
-    </property>
-    <property name="text">
-     <string>Riwayat Peminjaman</string>
-    </property>
-    <property name="icon">
-     <iconset>
-      <normaloff>../icon/riwayat.png</normaloff>../icon/riwayat.png</iconset>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>20</width>
-      <height>20</height>
-     </size>
-    </property>
-    <property name="checkable">
-     <bool>true</bool>
-    </property>
-    <property name="autoExclusive">
-     <bool>true</bool>
-    </property>
-   </widget>
-   <widget class="QPushButton" name="btnLogout">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>260</y>
-      <width>180</width>
-      <height>40</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
-    border-radius: 5px;
-}
-QPushButton:hover {
-    background-color: #3368A0;
-    color: #FFFFFF;
-}</string>
-    </property>
-    <property name="text">
-     <string>Logout</string>
-    </property>
-    <property name="icon">
-     <iconset>
-      <normaloff>../icon/exit.png</normaloff>../icon/exit.png</iconset>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>20</width>
-      <height>20</height>
-     </size>
-    </property>
-   </widget>
-   <widget class="QFrame" name="garisSidebar">
-    <property name="geometry">
-     <rect>
-      <x>198</x>
-      <y>0</y>
-      <width>2</width>
-      <height>620</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">background-color: #C8DFDB;</string>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::VLine</enum>
-    </property>
-    <property name="frameShadow">
-     <enum>QFrame::Sunken</enum>
-    </property>
-   </widget>
-   <widget class="QLabel" name="lblJudul">
-    <property name="geometry">
-     <rect>
-      <x>215</x>
-      <y>15</y>
-      <width>540</width>
-      <height>30</height>
-     </rect>
-    </property>
-    <property name="font">
-     <font>
-      <weight>75</weight>
-      <bold>true</bold>
-     </font>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #3368A0; font-weight: bold; font-size: 14px;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI – Profil Petugas BMN</string>
     </property>
    </widget>
-   <widget class="QLabel" name="lblUser">
+   <widget class="QLabel" name="lblHeaderRole">
     <property name="geometry">
      <rect>
-      <x>790</x>
-      <y>15</y>
-      <width>190</width>
-      <height>30</height>
+      <x>520</x>
+      <y>12</y>
+      <width>280</width>
+      <height>24</height>
      </rect>
     </property>
+    <property name="alignment">
+     <set>Qt::AlignRight|Qt::AlignVCenter</set>
+    </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;
-font-weight: bold;</string>
+     <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
     </property>
     <property name="text">
-     <string>Unit: BMN Kampus Kediri</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+     <string>BMN: Staf BMN Kediri</string>
     </property>
    </widget>
-   <widget class="QFrame" name="garisHeader">
+   <widget class="Line" name="lineHeader">
     <property name="geometry">
      <rect>
-      <x>215</x>
-      <y>50</y>
-      <width>765</width>
+      <x>20</x>
+      <y>40</y>
+      <width>780</width>
       <height>2</height>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #C8DFDB;</string>
+     <string notr="true">color: #66A3BF;</string>
     </property>
-    <property name="frameShape">
-     <enum>QFrame::HLine</enum>
-    </property>
-    <property name="frameShadow">
-     <enum>QFrame::Sunken</enum>
+    <property name="orientation">
+     <enum>Qt::Horizontal</enum>
     </property>
    </widget>
    <widget class="QFrame" name="cardProfil">
     <property name="geometry">
      <rect>
-      <x>215</x>
-      <y>65</y>
-      <width>765</width>
-      <height>310</height>
+      <x>20</x>
+      <y>55</y>
+      <width>780</width>
+      <height>355</height>
      </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QFrame#cardProfil {
-    background-color: #FFFFFF;
-    border: 2px solid #C8DFDB;
-    border-radius: 8px;
-}</string>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::StyledPanel</enum>
     </property>
     <widget class="QLabel" name="lblCardTitle">
      <property name="geometry">
       <rect>
-       <x>20</x>
-       <y>15</y>
-       <width>400</width>
-       <height>24</height>
+       <x>24</x>
+       <y>18</y>
+       <width>350</width>
+       <height>22</height>
       </rect>
      </property>
-     <property name="font">
-      <font>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>INFORMASI AKUN PETUGAS BMN</string>
@@ -366,93 +98,81 @@ font-weight: bold;</string>
     <widget class="QLabel" name="lblAvatar">
      <property name="geometry">
       <rect>
-       <x>25</x>
-       <y>55</y>
+       <x>35</x>
+       <y>65</y>
        <width>130</width>
        <height>130</height>
       </rect>
      </property>
+     <property name="alignment">
+      <set>Qt::AlignCenter</set>
+     </property>
      <property name="styleSheet">
-      <string notr="true">background-color: #66A3BF;
-color: #FFFFFF;
-border-radius: 65px;
-font-size: 26px;
-font-weight: bold;</string>
+      <string notr="true">background-color: #3368A0; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;</string>
      </property>
      <property name="text">
       <string>BMN</string>
-     </property>
-     <property name="alignment">
-      <set>Qt::AlignCenter</set>
      </property>
     </widget>
     <widget class="QLabel" name="lblBadgeRole">
      <property name="geometry">
       <rect>
-       <x>30</x>
-       <y>198</y>
-       <width>120</width>
-       <height>26</height>
+       <x>35</x>
+       <y>210</y>
+       <width>130</width>
+       <height>28</height>
       </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #C8DFDB;
-color: #3368A0;
-border-radius: 13px;
-font-weight: bold;</string>
-     </property>
-     <property name="text">
-      <string>Role: BMN</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>
      </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #C8DFDB; color: #3368A0; font-weight: bold; font-size: 12px; border-radius: 14px;</string>
+     </property>
+     <property name="text">
+      <string>Role: BMN</string>
+     </property>
     </widget>
-    <widget class="QLabel" name="lblNamaTitle">
+    <widget class="QLabel" name="lbl1">
      <property name="geometry">
       <rect>
-       <x>185</x>
-       <y>55</y>
+       <x>200</x>
+       <y>65</y>
        <width>150</width>
-       <height>28</height>
+       <height>32</height>
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
-      <string>Nama Petugas</string>
+      <string>Nama Lengkap</string>
      </property>
     </widget>
     <widget class="QLineEdit" name="txtNama">
      <property name="geometry">
       <rect>
-       <x>345</x>
-       <y>55</y>
+       <x>360</x>
+       <y>65</y>
        <width>390</width>
-       <height>28</height>
+       <height>34</height>
       </rect>
      </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;
-color: #3368A0;
-font-weight: bold;</string>
+     <property name="readOnly">
+      <bool>true</bool>
      </property>
     </widget>
-    <widget class="QLabel" name="lblUsernameTitle">
+    <widget class="QLabel" name="lbl2">
      <property name="geometry">
       <rect>
-       <x>185</x>
-       <y>95</y>
+       <x>200</x>
+       <y>112</y>
        <width>150</width>
-       <height>28</height>
+       <height>32</height>
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Username</string>
@@ -461,65 +181,56 @@ font-weight: bold;</string>
     <widget class="QLineEdit" name="txtUsername">
      <property name="geometry">
       <rect>
-       <x>345</x>
-       <y>95</y>
+       <x>360</x>
+       <y>112</y>
        <width>390</width>
-       <height>28</height>
+       <height>34</height>
       </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #F2EFE7;
-border: 1px solid #C8DFDB;
-border-radius: 4px;
-padding-left: 8px;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
      </property>
     </widget>
-    <widget class="QLabel" name="lblNipTitle">
+    <widget class="QLabel" name="lbl3">
      <property name="geometry">
       <rect>
-       <x>185</x>
-       <y>135</y>
+       <x>200</x>
+       <y>159</y>
        <width>150</width>
-       <height>28</height>
+       <height>32</height>
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
-      <string>NIP / ID Staf BMN</string>
+      <string>NIP / ID Pegawai</string>
      </property>
     </widget>
     <widget class="QLineEdit" name="txtNip">
      <property name="geometry">
       <rect>
-       <x>345</x>
-       <y>135</y>
+       <x>360</x>
+       <y>159</y>
        <width>390</width>
-       <height>28</height>
+       <height>34</height>
       </rect>
      </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
+     <property name="readOnly">
+      <bool>true</bool>
      </property>
     </widget>
-    <widget class="QLabel" name="lblEmailTitle">
+    <widget class="QLabel" name="lbl4">
      <property name="geometry">
       <rect>
-       <x>185</x>
-       <y>175</y>
+       <x>200</x>
+       <y>206</y>
        <width>150</width>
-       <height>28</height>
+       <height>32</height>
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Email Institusi</string>
@@ -528,244 +239,72 @@ padding-left: 8px;</string>
     <widget class="QLineEdit" name="txtEmail">
      <property name="geometry">
       <rect>
-       <x>345</x>
-       <y>175</y>
+       <x>360</x>
+       <y>206</y>
        <width>390</width>
-       <height>28</height>
+       <height>34</height>
       </rect>
      </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
+     <property name="readOnly">
+      <bool>true</bool>
      </property>
     </widget>
-    <widget class="QLabel" name="lblNoHpTitle">
+    <widget class="QLabel" name="lbl5">
      <property name="geometry">
       <rect>
-       <x>185</x>
-       <y>215</y>
+       <x>200</x>
+       <y>253</y>
        <width>150</width>
-       <height>28</height>
+       <height>32</height>
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>No. HP / WA</string>
      </property>
     </widget>
-    <widget class="QLineEdit" name="txtNoHp">
+    <widget class="QLineEdit" name="txtNoTelepon">
      <property name="geometry">
       <rect>
-       <x>345</x>
-       <y>215</y>
+       <x>360</x>
+       <y>253</y>
        <width>390</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
-     </property>
-    </widget>
-    <widget class="QPushButton" name="btnSimpanProfil">
-     <property name="geometry">
-      <rect>
-       <x>555</x>
-       <y>260</y>
-       <width>180</width>
        <height>34</height>
       </rect>
      </property>
+     <property name="readOnly">
+      <bool>true</bool>
+     </property>
+    </widget>
+    <widget class="QLabel" name="lbl6">
+     <property name="geometry">
+      <rect>
+       <x>200</x>
+       <y>300</y>
+       <width>150</width>
+       <height>32</height>
+      </rect>
+     </property>
      <property name="styleSheet">
-      <string notr="true">QPushButton {
-    background-color: #3368A0;
-    color: #FFFFFF;
-    border-radius: 5px;
-    font-weight: bold;
-}
-QPushButton:hover {
-    background-color: #66A3BF;
-}</string>
+      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
-      <string>Simpan Perubahan</string>
+      <string>Status Akun</string>
      </property>
     </widget>
-   </widget>
-   <widget class="QFrame" name="cardPassword">
-    <property name="geometry">
-     <rect>
-      <x>215</x>
-      <y>390</y>
-      <width>765</width>
-      <height>195</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">QFrame#cardPassword {
-    background-color: #FFFFFF;
-    border: 2px solid #C8DFDB;
-    border-radius: 8px;
-}</string>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::StyledPanel</enum>
-    </property>
-    <widget class="QLabel" name="lblPassTitle">
+    <widget class="QLineEdit" name="txtStatus">
      <property name="geometry">
       <rect>
-       <x>20</x>
-       <y>15</y>
-       <width>300</width>
-       <height>24</height>
-      </rect>
-     </property>
-     <property name="font">
-      <font>
-       <weight>75</weight>
-       <bold>true</bold>
-      </font>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">color: #3368A0;</string>
-     </property>
-     <property name="text">
-      <string>UBAH PASSWORD AKUN</string>
-     </property>
-    </widget>
-    <widget class="QLabel" name="lblPassLama">
-     <property name="geometry">
-      <rect>
-       <x>20</x>
-       <y>52</y>
-       <width>160</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
-     </property>
-     <property name="text">
-      <string>Password Lama</string>
-     </property>
-    </widget>
-    <widget class="QLineEdit" name="txtPassLama">
-     <property name="geometry">
-      <rect>
-       <x>185</x>
-       <y>52</y>
-       <width>340</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
-     </property>
-     <property name="echoMode">
-      <enum>QLineEdit::Password</enum>
-     </property>
-    </widget>
-    <widget class="QLabel" name="lblPassBaru">
-     <property name="geometry">
-      <rect>
-       <x>20</x>
-       <y>92</y>
-       <width>160</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
-     </property>
-     <property name="text">
-      <string>Password Baru</string>
-     </property>
-    </widget>
-    <widget class="QLineEdit" name="txtPassBaru">
-     <property name="geometry">
-      <rect>
-       <x>185</x>
-       <y>92</y>
-       <width>340</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
-     </property>
-     <property name="echoMode">
-      <enum>QLineEdit::Password</enum>
-     </property>
-    </widget>
-    <widget class="QLabel" name="lblKonfirmasiPass">
-     <property name="geometry">
-      <rect>
-       <x>20</x>
-       <y>132</y>
-       <width>160</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold;</string>
-     </property>
-     <property name="text">
-      <string>Konfirmasi Password</string>
-     </property>
-    </widget>
-    <widget class="QLineEdit" name="txtKonfirmasiPass">
-     <property name="geometry">
-      <rect>
-       <x>185</x>
-       <y>132</y>
-       <width>340</width>
-       <height>28</height>
-      </rect>
-     </property>
-     <property name="styleSheet">
-      <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
-border-radius: 4px;
-padding-left: 8px;</string>
-     </property>
-     <property name="echoMode">
-      <enum>QLineEdit::Password</enum>
-     </property>
-    </widget>
-    <widget class="QPushButton" name="btnUbahPassword">
-     <property name="geometry">
-      <rect>
-       <x>555</x>
-       <y>132</y>
-       <width>180</width>
+       <x>360</x>
+       <y>300</y>
+       <width>390</width>
        <height>34</height>
       </rect>
      </property>
-     <property name="styleSheet">
-      <string notr="true">QPushButton {
-    background-color: #66A3BF;
-    color: #FFFFFF;
-    border-radius: 5px;
-    font-weight: bold;
-}
-QPushButton:hover {
-    background-color: #3368A0;
-}</string>
-     </property>
-     <property name="text">
-      <string>Ubah Password</string>
+     <property name="readOnly">
+      <bool>true</bool>
      </property>
     </widget>
    </widget>
@@ -775,25 +314,24 @@ QPushButton:hover {
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1000</width>
-     <height>26</height>
+     <width>820</width>
+     <height>22</height>
     </rect>
    </property>
-   <widget class="QMenu" name="menuKelola">
+   <widget class="QMenu" name="menuBMN">
     <property name="title">
-     <string>Kelola</string>
+     <string>BMN</string>
     </property>
     <addaction name="actionDashboard"/>
     <addaction name="actionKelolaRuang"/>
-    <addaction name="actionVerifikasi"/>
-    <addaction name="actionRiwayat"/>
-    <addaction name="actionProfilSaya"/>
+    <addaction name="actionVerifikasiAjuan"/>
+    <addaction name="actionRiwayatPinjam"/>
     <addaction name="separator"/>
+    <addaction name="actionLihatProfil"/>
     <addaction name="actionLogout"/>
    </widget>
-   <addaction name="menuKelola"/>
+   <addaction name="menuBMN"/>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
   <action name="actionDashboard">
    <property name="text">
     <string>Dashboard</string>
@@ -804,19 +342,19 @@ QPushButton:hover {
     <string>Kelola Ruang</string>
    </property>
   </action>
-  <action name="actionVerifikasi">
+  <action name="actionVerifikasiAjuan">
    <property name="text">
-    <string>Verifikasi Pengajuan</string>
+    <string>Verifikasi Ajuan</string>
    </property>
   </action>
-  <action name="actionRiwayat">
+  <action name="actionRiwayatPinjam">
    <property name="text">
-    <string>Riwayat Peminjaman</string>
+    <string>Riwayat Pinjam</string>
    </property>
   </action>
-  <action name="actionProfilSaya">
+  <action name="actionLihatProfil">
    <property name="text">
-    <string>Profil Saya</string>
+    <string>Lihat Profil</string>
    </property>
   </action>
   <action name="actionLogout">

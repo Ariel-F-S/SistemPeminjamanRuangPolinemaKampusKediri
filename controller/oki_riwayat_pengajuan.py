@@ -1,17 +1,13 @@
 import os
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QComboBox, QPushButton, QLabel, QFileDialog
+    QHeaderView, QAbstractItemView, QComboBox, QPushButton, QLabel, QFileDialog, QAction
 )
 from PyQt5.QtGui import QTextDocument, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtCore import Qt, QUrl
 from model.connectiondb import get_db_connection
-
-try:
-    import ui.riwayat_saya as ui_form
-except ImportError:
-    import ui.riwayat_saya as ui_form
+import ui.riwayat_saya as ui_form
 
 _ui_name = [n for n in dir(ui_form) if n.startswith("Ui_")][0]
 _UiClass = getattr(ui_form, _ui_name)
@@ -30,7 +26,6 @@ class OkiRiwayatPengajuanController(_BaseClass):
         if isinstance(lbl_oki, QLabel):
             lbl_oki.setText(f"OKI: {nama_oki}")
 
-       
         daftar_cmb = self.findChildren(QComboBox)
         self.cmb_status = daftar_cmb[0] if daftar_cmb else None
         if self.cmb_status:
@@ -38,13 +33,11 @@ class OkiRiwayatPengajuanController(_BaseClass):
             self.cmb_status.addItems(["Semua", "Menunggu", "Disetujui", "Ditolak", "Selesai"])
             self.cmb_status.currentTextChanged.connect(self.load_data)
 
-        
         for btn in self.findChildren(QPushButton):
             if "cetak" in btn.text().lower():
                 btn.clicked.connect(self.cetak_bukti_peminjaman)
                 break
 
-       
         daftar_tbl = self.findChildren(QTableWidget)
         self.tabel = daftar_tbl[0] if daftar_tbl else None
         if self.tabel:
@@ -66,7 +59,6 @@ class OkiRiwayatPengajuanController(_BaseClass):
             self.tabel.setEditTriggers(QAbstractItemView.NoEditTriggers)
             self.tabel.doubleClicked.connect(self.buka_detail_pengajuan)
 
-        
         for nama, fungsi in [
             ("btnDashboard", self.buka_dashboard),
             ("btnDaftarRuang", self.buka_daftar_ruang),
@@ -79,7 +71,26 @@ class OkiRiwayatPengajuanController(_BaseClass):
             if isinstance(btn, QPushButton):
                 btn.clicked.connect(fungsi)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.buka_daftar_ruang)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.buka_ajukan_pinjam)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.load_data)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.buka_jadwal)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def load_data(self):
         id_oki = self.user["id_pengguna"]
@@ -150,7 +161,6 @@ class OkiRiwayatPengajuanController(_BaseClass):
             )
             return
 
-        
         conn = get_db_connection()
         cursor = conn.cursor()
         sql = """
@@ -278,6 +288,12 @@ class OkiRiwayatPengajuanController(_BaseClass):
     def buka_jadwal(self):
         from controller.oki_jadwal_disetujui import OKIJadwalDisetujuiController
         self.win = OKIJadwalDisetujuiController(self.user)
+        self.win.show()
+        self.close()
+
+    def buka_profil(self):
+        from controller.oki_lihat_profil import OkiLihatProfilController
+        self.win = OkiLihatProfilController(self.user)
         self.win.show()
         self.close()
 

@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QMainWindow, QMessageBox, QHeaderView, QAbstractItemView
+from PyQt5.QtWidgets import QMainWindow, QMessageBox, QHeaderView, QAbstractItemView, QAction
 from PyQt5.QtGui import QStandardItemModel, QStandardItem
 from PyQt5.QtCore import Qt
 from ui.kelola_akun_admin import Ui_MainWindow
@@ -38,7 +38,26 @@ class AdminKelolaAkunController(QMainWindow):
         self.ui.pushButton_9.clicked.connect(self.buka_ubah_akun)
         self.ui.pushButton_10.clicked.connect(self.hapus_akun)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola akun" in teks:
+                act.triggered.connect(self.load_data)
+            elif "ruang" in teks:
+                act.triggered.connect(self.buka_monitoring_ruang)
+            elif "pengajuan" in teks or "ajuan" in teks:
+                act.triggered.connect(self.buka_monitoring_pengajuan)
+            elif "peminjaman" in teks or "riwayat" in teks:
+                act.triggered.connect(self.buka_monitoring_peminjaman)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def load_data(self):
         keyword = self.ui.lineEdit.text().strip()
@@ -51,12 +70,12 @@ class AdminKelolaAkunController(QMainWindow):
         ])
 
         header = self.ui.tableView.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)  # ID
-        header.setSectionResizeMode(1, QHeaderView.Stretch)           # Username
-        header.setSectionResizeMode(2, QHeaderView.Stretch)           # Nama/OKI
-        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)  # No.Wa
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)  # Role
-        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)  # Status
+        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
 
         for row in rows:
             item_id = QStandardItem(str(row[0]))
@@ -152,6 +171,12 @@ class AdminKelolaAkunController(QMainWindow):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.admin_lihat_profil import AdminLihatProfilController
+        self.win = AdminLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -159,6 +184,6 @@ class AdminKelolaAkunController(QMainWindow):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()

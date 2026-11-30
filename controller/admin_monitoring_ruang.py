@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QMainWindow, QMessageBox, QHeaderView, QAbstractItemView
+from PyQt5.QtWidgets import QMainWindow, QMessageBox, QHeaderView, QAbstractItemView, QAction
 from PyQt5.QtGui import QStandardItemModel, QStandardItem
 from PyQt5.QtCore import Qt
 from ui.data_ruang_admin import Ui_MainWindow
@@ -37,7 +37,26 @@ class AdminMonitoringRuangController(QMainWindow):
         self.ui.lineEdit.returnPressed.connect(self.load_data)
         self.ui.comboBox.currentTextChanged.connect(self.load_data)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola akun" in teks:
+                act.triggered.connect(self.buka_kelola_akun)
+            elif "ruang" in teks:
+                act.triggered.connect(self.refresh_semua)
+            elif "pengajuan" in teks or "ajuan" in teks:
+                act.triggered.connect(self.buka_monitoring_pengajuan)
+            elif "peminjaman" in teks or "riwayat" in teks:
+                act.triggered.connect(self.buka_monitoring_peminjaman)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_gedung(self):
         self.ui.comboBox.blockSignals(True)
@@ -127,6 +146,12 @@ class AdminMonitoringRuangController(QMainWindow):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.admin_lihat_profil import AdminLihatProfilController
+        self.win = AdminLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -134,6 +159,6 @@ class AdminMonitoringRuangController(QMainWindow):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()

@@ -1,31 +1,36 @@
-from PyQt5.QtWidgets import QWidget, QMessageBox, QTableWidgetItem, QHeaderView, QAbstractItemView
+from PyQt5.QtWidgets import (
+    QMainWindow, QWidget, QMessageBox, QTableWidgetItem,
+    QHeaderView, QAbstractItemView, QAction
+)
 from PyQt5.QtCore import Qt
-from ui.dashboard_oki import Ui_DashboardOKI
+import ui.dashboard_oki as _ui_form
 from model.connectiondb import get_db_connection
 
+_ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
+_UiClass = getattr(_ui_form, _ui_name)
+_BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
 
-class DashboardOKIController(QWidget):
+
+class DashboardOKIController(_BaseClass):
     def __init__(self, user_data):
         super().__init__()
-        self.ui = Ui_DashboardOKI()
+        self.ui = _UiClass()
         self.ui.setupUi(self)
         self.user = user_data
 
-        
         nama_oki = self.user.get("nama_organisasi") or self.user.get("nama", "OKI")
         self.ui.lblOki.setText(f"OKI: {nama_oki}")
 
-        
         self.ui.tableWidget.setColumnCount(5)
         self.ui.tableWidget.setHorizontalHeaderLabels([
             "ID", "Nama Kegiatan", "Ruang", "Waktu Pinjam", "Status"
         ])
         header = self.ui.tableWidget.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)   
-        header.setSectionResizeMode(1, QHeaderView.Stretch)           
-        header.setSectionResizeMode(2, QHeaderView.Stretch)            
-        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)   
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)  
+        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
 
         self.ui.tableWidget.verticalHeader().setVisible(False)
         self.ui.tableWidget.setWordWrap(True)
@@ -34,7 +39,6 @@ class DashboardOKIController(QWidget):
         self.ui.tableWidget.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.ui.tableWidget.doubleClicked.connect(self.buka_detail_pengajuan)
 
-        
         self.ui.btnDashboard.clicked.connect(self.load_data)
         self.ui.btnDaftarRuang.clicked.connect(self.buka_daftar_ruang)
         self.ui.btnAjukanPinjam.clicked.connect(self.buka_ajukan_pinjam)
@@ -42,7 +46,26 @@ class DashboardOKIController(QWidget):
         self.ui.btnJadwal.clicked.connect(self.buka_jadwal)
         self.ui.btnLogout.clicked.connect(self.logout)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.load_data)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.buka_daftar_ruang)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.buka_ajukan_pinjam)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.buka_jadwal)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def load_data(self):
         id_oki = self.user["id_pengguna"]
@@ -119,6 +142,12 @@ class DashboardOKIController(QWidget):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.oki_lihat_profil import OkiLihatProfilController
+        self.win = OkiLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -126,6 +155,8 @@ class DashboardOKIController(QWidget):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()
+
+DashboardOkiController = DashboardOKIController

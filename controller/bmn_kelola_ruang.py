@@ -1,7 +1,7 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QDialog, QMessageBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QLineEdit, QComboBox, QSpinBox, QTextEdit,
-    QPushButton, QLabel
+    QPushButton, QLabel, QAction
 )
 from PyQt5.QtCore import Qt
 import ui.kelola_data_ruang_BMN as _ui_form
@@ -50,7 +50,6 @@ class _DialogTambahRuangBMN(QDialog):
         self.spins = self.findChildren(QSpinBox)
         self.texts = self.findChildren(QTextEdit)
 
-        # Isi dropdown Gedung (self.ui.comboBox) langsung dari tabel lokasi_gedung
         self.cmb_gedung = getattr(self.ui, "comboBox", None)
         if isinstance(self.cmb_gedung, QComboBox):
             self.cmb_gedung.clear()
@@ -60,7 +59,6 @@ class _DialogTambahRuangBMN(QDialog):
             except Exception as e:
                 QMessageBox.warning(self, "Error Database", f"Gagal memuat data lokasi_gedung:\n{e}")
 
-        # Isi dropdown Status (self.ui.comboBox_2)
         self.cmb_status = getattr(self.ui, "comboBox_2", None)
         if isinstance(self.cmb_status, QComboBox):
             self.cmb_status.clear()
@@ -300,6 +298,8 @@ class BmnKelolaRuangController(_BaseClass):
                 btn.clicked.connect(self.buka_kelola_pengajuan)
             elif "riwayat" in teks:
                 btn.clicked.connect(self.buka_riwayat_bmn)
+            elif "profil" in teks:
+                btn.clicked.connect(self.buka_profil)
             elif "logout" in teks:
                 btn.clicked.connect(self.logout)
             elif "cari" in teks:
@@ -311,7 +311,24 @@ class BmnKelolaRuangController(_BaseClass):
             elif "hapus" in teks:
                 btn.clicked.connect(self.hapus_ruang)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola ruang" in teks:
+                act.triggered.connect(self.load_data)
+            elif "verifikasi" in teks or "ajuan" in teks or "pengajuan" in teks:
+                act.triggered.connect(self.buka_kelola_pengajuan)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat_bmn)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_gedung(self):
         if not isinstance(self.cmb_gedung, QComboBox):
@@ -450,6 +467,12 @@ class BmnKelolaRuangController(_BaseClass):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.bmn_lihat_profil import BmnLihatProfilController
+        self.win = BmnLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -457,6 +480,6 @@ class BmnKelolaRuangController(_BaseClass):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()

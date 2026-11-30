@@ -1,14 +1,10 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QComboBox, QDateEdit, QPushButton, QLabel
+    QHeaderView, QAbstractItemView, QComboBox, QDateEdit, QPushButton, QLabel, QAction
 )
 from PyQt5.QtCore import Qt, QDate
 from model.connectiondb import get_db_connection
-
-try:
-    import ui.jadwal_kampus as _ui_form
-except ImportError:
-    import ui.jadwal_kampus as _ui_form
+import ui.jadwal_kampus as _ui_form
 
 _ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
 _UiClass = getattr(_ui_form, _ui_name)
@@ -28,26 +24,22 @@ class OKIJadwalDisetujuiController(_BaseClass):
         if isinstance(lbl_oki, QLabel):
             lbl_oki.setText(f"OKI: {nama_oki}")
 
-       
         daftar_cmb = self.findChildren(QComboBox)
         self.cmb_ruang = daftar_cmb[0] if daftar_cmb else None
         if self.cmb_ruang:
             self._load_filter_ruang()
 
-        
         daftar_dt = self.findChildren(QDateEdit)
         self.dt_filter = daftar_dt[0] if daftar_dt else None
         if self.dt_filter:
             self.dt_filter.setDate(QDate.currentDate())
             self.dt_filter.dateChanged.connect(self._aktifkan_filter_tanggal)
 
-       
         for btn in self.findChildren(QPushButton):
             if "cari" in btn.text().lower():
                 btn.clicked.connect(self.cari_jadwal)
                 break
 
-        
         daftar_tbl = self.findChildren(QTableWidget)
         self.tabel = daftar_tbl[0] if daftar_tbl else None
         if self.tabel:
@@ -69,7 +61,6 @@ class OKIJadwalDisetujuiController(_BaseClass):
             self.tabel.setSelectionMode(QAbstractItemView.SingleSelection)
             self.tabel.setEditTriggers(QAbstractItemView.NoEditTriggers)
 
-        
         for nama, fungsi in [
             ("btnDashboard", self.buka_dashboard),
             ("btnDaftarRuang", self.buka_daftar_ruang),
@@ -82,7 +73,26 @@ class OKIJadwalDisetujuiController(_BaseClass):
             if isinstance(btn, QPushButton):
                 btn.clicked.connect(fungsi)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.buka_daftar_ruang)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.buka_ajukan_pinjam)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.reset_dan_muat_semua)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_ruang(self):
         self.cmb_ruang.clear()
@@ -176,6 +186,12 @@ class OKIJadwalDisetujuiController(_BaseClass):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.oki_lihat_profil import OkiLihatProfilController
+        self.win = OkiLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -183,6 +199,9 @@ class OKIJadwalDisetujuiController(_BaseClass):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()
+
+
+OkiJadwalDisetujuiController = OKIJadwalDisetujuiController

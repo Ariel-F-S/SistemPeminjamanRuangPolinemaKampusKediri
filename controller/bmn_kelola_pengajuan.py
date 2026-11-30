@@ -1,6 +1,6 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QComboBox, QLineEdit, QPushButton, QLabel
+    QHeaderView, QAbstractItemView, QComboBox, QLineEdit, QPushButton, QLabel, QAction
 )
 from PyQt5.QtCore import Qt
 import ui.verifikasi_ajuan_BMN as _ui_form
@@ -52,13 +52,13 @@ class BmnKelolaPengajuanController(_BaseClass):
             header.setSectionResizeMode(QHeaderView.Interactive)
             header.setStretchLastSection(True)
 
-            self.tabel.setColumnWidth(0, 38)  
-            self.tabel.setColumnWidth(1, 125) 
-            self.tabel.setColumnWidth(2, 165)   
-            self.tabel.setColumnWidth(3, 145)   
-            self.tabel.setColumnWidth(4, 115)   
-            self.tabel.setColumnWidth(5, 78)    
-            self.tabel.setColumnWidth(6, 85)    
+            self.tabel.setColumnWidth(0, 38)
+            self.tabel.setColumnWidth(1, 125)
+            self.tabel.setColumnWidth(2, 165)
+            self.tabel.setColumnWidth(3, 145)
+            self.tabel.setColumnWidth(4, 115)
+            self.tabel.setColumnWidth(5, 78)
+            self.tabel.setColumnWidth(6, 85)
 
             self.tabel.verticalHeader().setVisible(False)
             self.tabel.setWordWrap(True)
@@ -77,6 +77,8 @@ class BmnKelolaPengajuanController(_BaseClass):
                 btn.clicked.connect(self.load_data)
             elif "riwayat" in teks:
                 btn.clicked.connect(self.buka_riwayat_bmn)
+            elif "profil" in teks:
+                btn.clicked.connect(self.buka_profil)
             elif "logout" in teks:
                 btn.clicked.connect(self.logout)
             elif "cari" in teks:
@@ -84,7 +86,24 @@ class BmnKelolaPengajuanController(_BaseClass):
             elif any(k in teks for k in ("verifikasi", "proses", "periksa", "detail", "tindak")):
                 btn.clicked.connect(self.buka_dialog_verifikasi)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola ruang" in teks:
+                act.triggered.connect(self.buka_kelola_ruang)
+            elif "verifikasi" in teks or "ajuan" in teks or "pengajuan" in teks:
+                act.triggered.connect(self.load_data)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat_bmn)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_oki(self):
         if not isinstance(self.cmb_oki, QComboBox):
@@ -113,12 +132,6 @@ class BmnKelolaPengajuanController(_BaseClass):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SHOW COLUMNS FROM pengajuan_peminjaman")
-        kolom_db = [c[0] for c in cursor.fetchall()]
-        kolom_surat = next(
-            (k for k in kolom_db if any(kata in k.lower() for kata in ("surat", "file", "dokumen", "lampiran", "berkas"))),
-            None
-        )
         select_surat = (
             "CASE WHEN (p.file_surat_pengajuan IS NOT NULL AND p.file_surat_pengajuan != '') "
             "OR p.data_surat_pengajuan IS NOT NULL THEN 'Terlampir' ELSE '-' END"
@@ -198,6 +211,12 @@ class BmnKelolaPengajuanController(_BaseClass):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.bmn_lihat_profil import BmnLihatProfilController
+        self.win = BmnLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -205,6 +224,6 @@ class BmnKelolaPengajuanController(_BaseClass):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()

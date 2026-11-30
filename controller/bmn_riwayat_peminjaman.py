@@ -1,7 +1,7 @@
 import os
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QComboBox, QSpinBox, QPushButton, QLabel, QFileDialog
+    QHeaderView, QAbstractItemView, QComboBox, QSpinBox, QPushButton, QLabel, QFileDialog, QAction
 )
 from PyQt5.QtGui import QTextDocument, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter
@@ -89,13 +89,13 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             header.setSectionResizeMode(QHeaderView.Interactive)
             header.setStretchLastSection(True)
 
-            self.tabel.setColumnWidth(0, 38)   
-            self.tabel.setColumnWidth(1, 115)   
-            self.tabel.setColumnWidth(2, 145)   
-            self.tabel.setColumnWidth(3, 130)   
-            self.tabel.setColumnWidth(4, 110)   
-            self.tabel.setColumnWidth(5, 78)    
-            self.tabel.setColumnWidth(6, 135)   
+            self.tabel.setColumnWidth(0, 38)
+            self.tabel.setColumnWidth(1, 115)
+            self.tabel.setColumnWidth(2, 145)
+            self.tabel.setColumnWidth(3, 130)
+            self.tabel.setColumnWidth(4, 110)
+            self.tabel.setColumnWidth(5, 78)
+            self.tabel.setColumnWidth(6, 135)
 
             self.tabel.verticalHeader().setVisible(False)
             self.tabel.setWordWrap(True)
@@ -114,6 +114,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 btn.clicked.connect(self.buka_kelola_pengajuan)
             elif "riwayat pinjam" in teks:
                 btn.clicked.connect(self.reset_dan_muat_semua)
+            elif "profil" in teks:
+                btn.clicked.connect(self.buka_profil)
             elif "logout" in teks:
                 btn.clicked.connect(self.logout)
             elif "tampilkan" in teks or "cari" in teks or "filter" in teks:
@@ -121,7 +123,24 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             elif "cetak" in teks or "pdf" in teks:
                 btn.clicked.connect(self.cetak_laporan_pdf)
 
+        self._setup_menubar()
         self.load_data()
+
+    def _setup_menubar(self):
+        for act in self.findChildren(QAction):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "kelola ruang" in teks:
+                act.triggered.connect(self.buka_kelola_ruang)
+            elif "verifikasi" in teks or "ajuan" in teks or "pengajuan" in teks:
+                act.triggered.connect(self.buka_kelola_pengajuan)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.reset_dan_muat_semua)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def _load_filter_ruang(self):
         self.cmb_ruang.blockSignals(True)
@@ -289,6 +308,12 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self.win.show()
         self.close()
 
+    def buka_profil(self):
+        from controller.bmn_lihat_profil import BmnLihatProfilController
+        self.win = BmnLihatProfilController(self.user)
+        self.win.show()
+        self.close()
+
     def logout(self):
         reply = QMessageBox.question(
             self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
@@ -296,8 +321,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         )
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+            self.win = LoginController()
+            self.win.show()
             self.close()
 
 
