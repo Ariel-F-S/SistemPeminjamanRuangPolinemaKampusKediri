@@ -1,272 +1,457 @@
+import traceback
+
 from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QLineEdit, QComboBox, QSpinBox,
-    QPushButton, QLabel, QAction
+    QMainWindow,
+    QMessageBox,
+    QTableWidgetItem,
+    QHeaderView,
+    QAbstractItemView,
+    QAction
 )
 from PyQt5.QtCore import Qt
-import ui.daftar_ruang as _ui_form
+
+from ui.daftar_ruang import Ui_MainWindow
 from model.connectiondb import get_db_connection
 
-_ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
-_UiClass = getattr(_ui_form, _ui_name)
-_BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
 
-
-class OkiLihatRuangController(_BaseClass):
+class OkiLihatRuangController(QMainWindow):
     def __init__(self, user_data):
         super().__init__()
-        self.ui = _UiClass()
+
+        self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
-        self.user = user_data
 
-        nama_oki = self.user.get("nama_organisasi") or self.user.get("nama", "OKI")
-        for lbl in self.findChildren(QLabel):
-            teks = lbl.text().lower()
-            obj = lbl.objectName().lower()
-            if "oki:" in teks or any(k in obj for k in ("lbloki", "lbluser", "label_oki", "label_user")):
-                lbl.setText(f"OKI: {nama_oki}")
-                break
+        self.user = user_data or {}
+        self.data_ruang = []
+        self.win = None
 
-        line_edits = sorted(self.findChildren(QLineEdit), key=lambda w: (w.y(), w.x()))
-
-        self.txt_fasilitas = next(
-            (w for w in line_edits if "fasilitas" in w.placeholderText().lower()),
-            line_edits[-1] if line_edits else None
+        nama_oki = (
+            self.user.get("nama_organisasi")
+            or self.user.get("nama")
+            or "OKI"
         )
-        if self.txt_fasilitas:
-            self.txt_fasilitas.setReadOnly(True)
 
-        atas_edits = [w for w in line_edits if w is not self.txt_fasilitas]
-        self.inp_cari = next(
-            (w for w in atas_edits if "cari" in w.placeholderText().lower() or "ketik" in w.placeholderText().lower()),
-            atas_edits[0] if len(atas_edits) > 0 else None
+        self.ui.lblOki.setText(f"OKI: {nama_oki}")
+
+        self.setup_table()
+        self.connect_signals()
+        self.load_data_ruang()
+
+    def setup_table(self):
+        self.ui.tableWidget.setColumnCount(6)
+
+        self.ui.tableWidget.setHorizontalHeaderLabels([
+            "Kode Ruang",
+            "Nama Ruang",
+            "Gedung",
+            "Kapasitas",
+            "Fasilitas",
+            "Status"
+        ])
+
+        self.ui.tableWidget.horizontalHeader().setSectionResizeMode(
+            QHeaderView.Stretch
         )
-        if self.inp_cari:
-            self.inp_cari.returnPressed.connect(self.load_data)
 
-        spins = self.findChildren(QSpinBox)
-        self.spin_kapasitas = spins[0] if spins else None
-        self.inp_kapasitas = None
-        if not self.spin_kapasitas:
-            sisa_atas = [w for w in atas_edits if w is not self.inp_cari]
-            self.inp_kapasitas = sisa_atas[0] if sisa_atas else None
-            if self.inp_kapasitas:
-                self.inp_kapasitas.returnPressed.connect(self.load_data)
+        self.ui.tableWidget.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
 
-        combos = self.findChildren(QComboBox)
-        self.cmb_gedung = getattr(self.ui, "comboBox", None) or (combos[0] if combos else None)
-        if isinstance(self.cmb_gedung, QComboBox):
-            self._load_filter_gedung()
-            self.cmb_gedung.currentIndexChanged.connect(self.load_data)
+        self.ui.tableWidget.setSelectionMode(
+            QAbstractItemView.SingleSelection
+        )
 
-        tables = self.findChildren(QTableWidget)
-        self.tabel = tables[0] if tables else None
-        if self.tabel:
-            self.tabel.setColumnCount(6)
-            self.tabel.setHorizontalHeaderLabels([
-                "Kode Ruang", "Nama Ruang", "Gedung", "Kapasitas", "Fasilitas", "Status"
-            ])
-            header = self.tabel.horizontalHeader()
-            header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-            header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
-            header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-            header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
-            header.setSectionResizeMode(4, QHeaderView.Stretch)
-            header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        self.ui.tableWidget.setEditTriggers(
+            QAbstractItemView.NoEditTriggers
+        )
 
-            self.tabel.verticalHeader().setVisible(False)
-            self.tabel.setWordWrap(True)
-            self.tabel.setSelectionBehavior(QAbstractItemView.SelectRows)
-            self.tabel.setSelectionMode(QAbstractItemView.SingleSelection)
-            self.tabel.setEditTriggers(QAbstractItemView.NoEditTriggers)
+    def connect_signals(self):
+        self.ui.btnDashboard.clicked.connect(self.buka_dashboard)
+        self.ui.btnDaftarRuang.clicked.connect(self.load_data_ruang)
+        self.ui.btnAjukanPinjam.clicked.connect(self.buka_ajukan_kosong)
+        self.ui.btnRiwayat.clicked.connect(self.buka_riwayat)
+        self.ui.btnJadwal.clicked.connect(self.buka_jadwal)
+        self.ui.btnLogout.clicked.connect(self.logout)
 
-            self.tabel.itemSelectionChanged.connect(self.tampilkan_fasilitas)
-            self.tabel.cellClicked.connect(lambda r, c: self.tampilkan_fasilitas())
+        self.ui.btnCari.clicked.connect(self.load_data_ruang)
+        self.ui.editCariRuang.textChanged.connect(self.load_data_ruang)
+        self.ui.comboGedung.currentIndexChanged.connect(
+            self.load_data_ruang
+        )
+        self.ui.spinKapasitas.valueChanged.connect(
+            self.load_data_ruang
+        )
 
-        for btn in self.findChildren(QPushButton):
-            teks = btn.text().lower()
-            if "dashboard" in teks:
-                btn.clicked.connect(self.buka_dashboard)
-            elif "daftar ruang" in teks:
-                btn.clicked.connect(self.load_data)
-            elif "ajukan" in teks:
-                btn.clicked.connect(self.buka_ajukan_peminjaman)
-            elif "riwayat" in teks:
-                btn.clicked.connect(self.buka_riwayat)
-            elif "jadwal" in teks:
-                btn.clicked.connect(self.buka_jadwal)
-            elif "logout" in teks:
-                btn.clicked.connect(self.logout)
-            elif "cari" in teks:
-                btn.clicked.connect(self.load_data)
+        self.ui.tableWidget.itemSelectionChanged.connect(
+            self.tampilkan_fasilitas
+        )
 
-        self._setup_menubar()
-        self.load_data()
+        self.ui.btnAjukan.clicked.connect(
+            self.ajukan_ruang_terpilih
+        )
 
-    def _setup_menubar(self):
-        for act in self.findChildren(QAction):
-            teks = act.text().lower().replace("&", "").strip()
-            if "dashboard" in teks:
-                act.triggered.connect(self.buka_dashboard)
-            elif "daftar ruang" in teks:
-                act.triggered.connect(self.load_data)
-            elif "ajukan" in teks:
-                act.triggered.connect(self.buka_ajukan_peminjaman)
-            elif "riwayat" in teks:
-                act.triggered.connect(self.buka_riwayat)
-            elif "jadwal" in teks:
-                act.triggered.connect(self.buka_jadwal)
-            elif "profil" in teks:
-                act.triggered.connect(self.buka_profil)
-            elif "logout" in teks or "keluar" in teks:
-                act.triggered.connect(self.logout)
+        self.connect_menu()
 
-    def _load_filter_gedung(self):
-        if not isinstance(self.cmb_gedung, QComboBox):
-            return
-        self.cmb_gedung.blockSignals(True)
-        self.cmb_gedung.clear()
-        self.cmb_gedung.addItem("Semua", None)
+    def connect_menu(self):
+        actions = [
+            self.ui.actionDashboard,
+            self.ui.actionDaftarRuang,
+            self.ui.actionAjukanPinjam,
+            self.ui.actionRiwayatSaya,
+            self.ui.actionJadwalKampus,
+            self.ui.actionLihatProfil,
+            self.ui.actionLogout
+        ]
+
+        for action in actions:
+            if not isinstance(action, QAction):
+                continue
+
+            text = action.text().lower()
+
+            if "dashboard" in text:
+                action.triggered.connect(self.buka_dashboard)
+
+            elif "daftar" in text and "ruang" in text:
+                action.triggered.connect(self.load_data_ruang)
+
+            elif "ajukan" in text:
+                action.triggered.connect(self.buka_ajukan_kosong)
+
+            elif "riwayat" in text:
+                action.triggered.connect(self.buka_riwayat)
+
+            elif "jadwal" in text:
+                action.triggered.connect(self.buka_jadwal)
+
+            elif "profil" in text:
+                action.triggered.connect(self.buka_profil)
+
+            elif "logout" in text:
+                action.triggered.connect(self.logout)
+
+    def load_data_ruang(self):
+        keyword = self.ui.editCariRuang.text().strip().lower()
+        gedung_filter = self.ui.comboGedung.currentText().strip()
+        min_kap = self.ui.spinKapasitas.value()
 
         conn = None
         cursor = None
+        rows = []
+
         try:
             conn = get_db_connection()
+
+            if conn is None:
+                raise Exception("Koneksi database gagal.")
+
             cursor = conn.cursor()
-            cursor.execute(
-                "SELECT nama_gedung FROM lokasi_gedung "
-                "WHERE nama_gedung IS NOT NULL AND TRIM(nama_gedung) != '' "
-                "ORDER BY id_gedung ASC"
+
+            cursor.execute("""
+                SELECT
+                    id_ruang,
+                    kode_ruang,
+                    nama_ruang,
+                    lokasi_gedung,
+                    kapasitas,
+                    fasilitas,
+                    status_ruang
+                FROM ruang
+                ORDER BY kode_ruang ASC
+            """)
+
+            rows = cursor.fetchall() or []
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Database Error",
+                f"Gagal mengambil data ruang.\n\n{e}"
             )
-            for (gedung,) in cursor.fetchall() or []:
-                self.cmb_gedung.addItem(gedung, gedung)
-        except Exception:
-            pass
+
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
-            if conn is not None:
+
+            if conn:
                 conn.close()
-            self.cmb_gedung.blockSignals(False)
 
-    def _get_min_kapasitas(self):
-        if isinstance(self.spin_kapasitas, QSpinBox):
-            return self.spin_kapasitas.value()
-        if isinstance(self.inp_kapasitas, QLineEdit):
-            teks = self.inp_kapasitas.text().strip()
-            return int(teks) if teks.isdigit() else 0
-        return 0
+        self.ui.tableWidget.setRowCount(0)
+        self.ui.editFasilitas.clear()
 
-    def load_data(self):
-        keyword = self.inp_cari.text().strip() if self.inp_cari else ""
-        gedung = self.cmb_gedung.currentData() if isinstance(self.cmb_gedung, QComboBox) else None
-        min_kap = self._get_min_kapasitas()
+        self.data_ruang = []
 
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        sql = """
-            SELECT id_ruang, kode_ruang, nama_ruang, lokasi_gedung, kapasitas, fasilitas, status_ruang
-            FROM ruang
-            WHERE 1=1
-        """
-        params = []
-        if gedung:
-            sql += " AND lokasi_gedung = %s"
-            params.append(gedung)
-        if min_kap > 0:
-            sql += " AND kapasitas >= %s"
-            params.append(min_kap)
-        if keyword:
-            sql += " AND (kode_ruang LIKE %s OR nama_ruang LIKE %s OR fasilitas LIKE %s)"
-            kw = f"%{keyword}%"
-            params.extend([kw, kw, kw])
+        for row in rows:
+            (
+                id_ruang,
+                kode,
+                nama,
+                gedung,
+                kapasitas,
+                fasilitas,
+                status
+            ) = row
 
-        sql += " ORDER BY kode_ruang ASC"
-        cursor.execute(sql, tuple(params))
-        rows = cursor.fetchall() or []
-        conn.close()
+            kode = str(kode or "-")
+            nama = str(nama or "-")
+            gedung = str(gedung or "-")
+            fasilitas = str(fasilitas or "-")
+            status = str(status or "Tersedia")
+            kapasitas = int(kapasitas or 0)
 
-        if not self.tabel:
-            return
+            if keyword:
+                if (
+                    keyword not in kode.lower()
+                    and keyword not in nama.lower()
+                ):
+                    continue
 
-        self.tabel.setRowCount(len(rows))
-        for idx, row in enumerate(rows):
-            fasilitas_str = row[5] if row[5] and str(row[5]).strip() else "-"
-            items = [
-                str(row[1]),
-                str(row[2]),
-                str(row[3]),
-                f"{row[4]} Org",
-                fasilitas_str,
-                str(row[6]),
+            if gedung_filter:
+                if gedung_filter.lower() not in (
+                    "semua",
+                    "semua gedung"
+                ):
+                    if gedung.lower() != gedung_filter.lower():
+                        continue
+
+            if min_kap > 0 and kapasitas < min_kap:
+                continue
+
+            data = {
+                "id_ruang": id_ruang,
+                "kode_ruang": kode,
+                "nama_ruang": nama,
+                "lokasi_gedung": gedung,
+                "kapasitas": kapasitas,
+                "fasilitas": fasilitas,
+                "status_ruang": status
+            }
+
+            self.data_ruang.append(data)
+
+            row_index = self.ui.tableWidget.rowCount()
+            self.ui.tableWidget.insertRow(row_index)
+
+            values = [
+                kode,
+                nama,
+                gedung,
+                f"{kapasitas} Org",
+                fasilitas,
+                status
             ]
-            for col, val in enumerate(items):
-                item = QTableWidgetItem(val)
-                item.setData(Qt.UserRole, row[0])
-                if col in (0, 2, 3, 5):
-                    item.setTextAlignment(Qt.AlignCenter)
-                self.tabel.setItem(idx, col, item)
 
-        self.tabel.resizeRowsToContents()
-        if self.txt_fasilitas:
-            self.txt_fasilitas.clear()
+            for col_index, value in enumerate(values):
+                item = QTableWidgetItem(str(value))
+
+                item.setData(
+                    Qt.UserRole,
+                    data
+                )
+
+                self.ui.tableWidget.setItem(
+                    row_index,
+                    col_index,
+                    item
+                )
 
     def tampilkan_fasilitas(self):
-        if not self.tabel or not self.txt_fasilitas:
-            return
-        row = self.tabel.currentRow()
+        row = self.ui.tableWidget.currentRow()
+
         if row < 0:
-            self.txt_fasilitas.clear()
+            self.ui.editFasilitas.clear()
             return
-        item_fasilitas = self.tabel.item(row, 4)
-        self.txt_fasilitas.setText(item_fasilitas.text() if item_fasilitas else "-")
 
-    def buka_ajukan_peminjaman(self):
-        id_ruang_terpilih = None
-        if self.tabel and self.tabel.currentRow() >= 0:
-            item_kode = self.tabel.item(self.tabel.currentRow(), 0)
-            if item_kode:
-                id_ruang_terpilih = item_kode.data(Qt.UserRole)
+        item = self.ui.tableWidget.item(row, 0)
 
-        from controller.oki_ajukan_peminjaman import OkiAjukanPeminjamanController
+        if not item:
+            return
+
+        data = item.data(Qt.UserRole)
+
+        if not isinstance(data, dict):
+            return
+
+        self.ui.editFasilitas.setText(
+            data.get("fasilitas", "-")
+        )
+
+    def ajukan_ruang_terpilih(self):
+        row = self.ui.tableWidget.currentRow()
+
+        if row < 0:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Pilih salah satu ruang di tabel terlebih dahulu!"
+            )
+            return
+
+        item = self.ui.tableWidget.item(row, 0)
+
+        if not item:
+            return
+
+        info = item.data(Qt.UserRole)
+
+        if not isinstance(info, dict):
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Data ruang tidak ditemukan."
+            )
+            return
+
+        status = str(
+            info.get("status_ruang", "")
+        ).strip().lower()
+
+        if status != "tersedia":
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Ruang yang dipilih sedang tidak tersedia."
+            )
+            return
+
         try:
-            self.win = OkiAjukanPeminjamanController(self.user, id_ruang_terpilih=id_ruang_terpilih)
-        except TypeError:
-            self.win = OkiAjukanPeminjamanController(self.user)
-        self.win.show()
-        self.close()
+            from controller.oki_ajukan_peminjaman import (
+                OkiAjukanPeminjamanController
+            )
+
+            self.win = OkiAjukanPeminjamanController(
+                self.user,
+                id_ruang_terpilih=info.get("id_ruang"),
+                kode_ruang_terpilih=info.get("kode_ruang")
+            )
+
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka halaman pengajuan.\n\n{e}"
+            )
+
+    def buka_ajukan_kosong(self):
+        try:
+            from controller.oki_ajukan_peminjaman import (
+                OkiAjukanPeminjamanController
+            )
+
+            self.win = OkiAjukanPeminjamanController(
+                self.user
+            )
+
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka halaman pengajuan.\n\n{e}"
+            )
 
     def buka_dashboard(self):
-        from controller.dashboard_oki import DashboardOKIController
-        self.win = DashboardOKIController(self.user)
-        self.win.show()
-        self.close()
+        try:
+            from controller.dashboard_oki import OkiDashboardController
+
+            self.win = OkiDashboardController(self.user)
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka dashboard.\n\n{e}"
+            )
 
     def buka_riwayat(self):
-        from controller.oki_riwayat_pengajuan import OkiRiwayatPengajuanController
-        self.win = OkiRiwayatPengajuanController(self.user)
-        self.win.show()
-        self.close()
+        try:
+            from controller.oki_riwayat_pengajuan import OkiRiwayatController
+
+            self.win = OkiRiwayatController(self.user)
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka riwayat.\n\n{e}"
+            )
 
     def buka_jadwal(self):
-        from controller.oki_jadwal_disetujui import OKIJadwalDisetujuiController
-        self.win = OKIJadwalDisetujuiController(self.user)
-        self.win.show()
-        self.close()
+        try:
+            from controller.oki_jadwal_disetujui import OkiJadwalController
+
+            self.win = OkiJadwalController(self.user)
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka jadwal.\n\n{e}"
+            )
 
     def buka_profil(self):
-        from controller.oki_lihat_profil import OkiLihatProfilController
-        self.win = OkiLihatProfilController(self.user)
-        self.win.show()
-        self.close()
+        try:
+            from controller.oki_lihat_profil import OkiProfilController
+
+            self.win = OkiProfilController(self.user)
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka profil.\n\n{e}"
+            )
 
     def logout(self):
-        reply = QMessageBox.question(
-            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        jawaban = QMessageBox.question(
+            self,
+            "Logout",
+            "Apakah kamu yakin ingin logout?",
+            QMessageBox.Yes | QMessageBox.No
         )
-        if reply == QMessageBox.Yes:
+
+        if jawaban != QMessageBox.Yes:
+            return
+
+        try:
             from controller.login import LoginController
-            self.login_win = LoginController()
-            self.login_win.show()
+
+            self.win = LoginController()
+            self.win.show()
             self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal logout.\n\n{e}"
+            )

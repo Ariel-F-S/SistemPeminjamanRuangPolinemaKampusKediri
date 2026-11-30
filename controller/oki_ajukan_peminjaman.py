@@ -1,25 +1,13 @@
 import os
-from datetime import datetime
+import traceback
 
 from PyQt5.QtWidgets import (
     QMainWindow,
-    QWidget,
     QMessageBox,
     QFileDialog,
-    QLineEdit,
-    QTextEdit,
-    QPlainTextEdit,
-    QComboBox,
-    QDateEdit,
-    QTimeEdit,
-    QDateTimeEdit,
-    QPushButton,
-    QLabel,
-    QTableWidget,
-    QTableWidgetItem,
-    QAction,
+    QTableWidgetItem
 )
-from PyQt5.QtCore import QDate, QTime, QDateTime
+from PyQt5.QtCore import QDate, QTime
 
 from ui.ajukan_pinjam import Ui_MainWindow
 from model.User import User
@@ -38,671 +26,312 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
 
-        self.user = user_data
+        self.user = user_data or {}
+
+        self.id_ruang_terpilih = id_ruang_terpilih
+        self.kode_ruang_terpilih = kode_ruang_terpilih
+
         self.model = User()
-        self.path_surat = ""
 
-        # ==========================================================
-        # INFORMASI OKI
-        # ==========================================================
-        nama_oki = self.user.get(
-            "nama_organisasi"
-        ) or self.user.get(
-            "nama",
-            "OKI"
+        self.nama_file = None
+        self.blob_surat = None
+
+        nama_oki = (
+            self.user.get("nama_organisasi")
+            or self.user.get("nama")
+            or "OKI"
         )
 
-        lbl_oki = self.ui.__dict__.get("lblOki")
-        if not isinstance(lbl_oki, QLabel):
-            lbl_oki = self.ui.__dict__.get("label_oki")
-
-        if isinstance(lbl_oki, QLabel):
-            lbl_oki.setText(f"OKI: {nama_oki}")
-
-        # ==========================================================
-        # CARI KOMPONEN FORM
-        # ==========================================================
-
-        self.cmb_ruang = self._cari_widget(
-            ["cmbRuang", "comboRuang", "comboBox"],
-            QComboBox
+        self.ui.lblOki.setText(
+            f"OKI: {nama_oki}"
         )
 
-        if not self.cmb_ruang:
-            combos = self.findChildren(QComboBox)
-            self.cmb_ruang = combos[0] if combos else None
-
-        self.inp_keperluan = self._cari_widget(
-            ["txtKeperluan", "textEdit", "plainTextEdit"],
-            (QTextEdit, QPlainTextEdit)
+        self.ui.dateTglPinjam.setDate(
+            QDate.currentDate()
         )
 
-        self.lbl_file = self._cari_widget(
-            [
-                "lblFileSurat",
-                "lblNamaFile",
-                "lblFile",
-                "lineEdit_2",
-                "txtFileSurat",
-                "inputFile",
-            ],
-            (QLabel, QLineEdit)
+        self.ui.timeJamMulai.setTime(
+            QTime(8, 0)
         )
 
-        self.lbl_status_cek = self._cari_widget(
-            ["lblStatusJadwal", "lblStatus", "label_status"],
-            QLabel
+        self.ui.timeJamSelesai.setTime(
+            QTime(10, 00)
         )
 
-        self.tbl_jadwal = self._cari_widget(
-            ["tblJadwal", "tableWidget"],
-            QTableWidget
+        self.setup_table()
+        self.connect_signals()
+        self.load_daftar_ruang()
+
+    def setup_table(self):
+        self.ui.tableWidget.setColumnCount(4)
+
+        self.ui.tableWidget.setHorizontalHeaderLabels([
+            "Kegiatan",
+            "Mulai",
+            "Selesai",
+            "Status"
+        ])
+
+        self.ui.tableWidget.setEditTriggers(
+            self.ui.tableWidget.NoEditTriggers
         )
 
-        # ==========================================================
-        # CARI KOMPONEN FILE
-        # ==========================================================
-
-        if not self.lbl_file:
-            for widget in self.findChildren((QLabel, QLineEdit)):
-
-                if isinstance(widget, QLabel):
-                    teks_widget = widget.text().lower()
-
-                else:
-                    teks_widget = widget.placeholderText().lower()
-
-                if (
-                    any(
-                        kata in teks_widget
-                        for kata in (
-                            "belum ada file",
-                            "file surat",
-                            "pilih file",
-                            ".pdf",
-                        )
-                    )
-                    or (
-                        isinstance(widget, QLineEdit)
-                        and widget.isReadOnly()
-                    )
-                ):
-                    self.lbl_file = widget
-                    break
-
-        # ==========================================================
-        # INPUT KEGIATAN
-        # ==========================================================
-
-        self.inp_kegiatan = self._cari_widget(
-            [
-                "txtKegiatan",
-                "txtNamaKegiatan",
-                "inputKegiatan",
-                "inputNamaKegiatan",
-                "lineEdit",
-            ],
-            QLineEdit
+    def connect_signals(self):
+        self.ui.btnDashboard.clicked.connect(
+            self.buka_dashboard
         )
 
-        if not self.inp_kegiatan:
-            self.inp_kegiatan = next(
-                (
-                    line_edit
-                    for line_edit in self.findChildren(QLineEdit)
-                    if (
-                        line_edit != self.lbl_file
-                        and not line_edit.isReadOnly()
-                    )
-                ),
-                None
-            )
-
-        # ==========================================================
-        # INPUT TANGGAL
-        # ==========================================================
-
-        date_edits = [
-            widget
-            for widget in self.findChildren(QDateEdit)
-            if type(widget) is QDateEdit
-        ]
-
-        self.inp_tgl = date_edits[0] if date_edits else None
-
-        # ==========================================================
-        # INPUT JAM
-        # ==========================================================
-
-        time_edits = [
-            widget
-            for widget in self.findChildren(QTimeEdit)
-            if type(widget) is QTimeEdit
-        ]
-
-        self.inp_jam_mulai = (
-            time_edits[0]
-            if len(time_edits) > 0
-            else None
+        self.ui.btnDaftarRuang.clicked.connect(
+            self.buka_daftar_ruang
         )
 
-        self.inp_jam_selesai = (
-            time_edits[1]
-            if len(time_edits) > 1
-            else None
+        self.ui.btnAjukanPinjam.clicked.connect(
+            self.reset_form
         )
 
-        # ==========================================================
-        # INPUT DATETIME
-        # ==========================================================
-
-        dt_edits = [
-            widget
-            for widget in self.findChildren(QDateTimeEdit)
-            if type(widget) is QDateTimeEdit
-        ]
-
-        self.dt_mulai = (
-            dt_edits[0]
-            if len(dt_edits) > 0
-            else None
+        self.ui.btnRiwayat.clicked.connect(
+            self.buka_riwayat
         )
 
-        self.dt_selesai = (
-            dt_edits[1]
-            if len(dt_edits) > 1
-            else None
+        self.ui.btnJadwal.clicked.connect(
+            self.buka_jadwal
         )
 
-        # ==========================================================
-        # DEFAULT NILAI FORM
-        # ==========================================================
-
-        if self.inp_tgl:
-            self.inp_tgl.setDate(QDate.currentDate())
-
-        if self.inp_jam_mulai:
-            self.inp_jam_mulai.setTime(QTime(8, 0))
-
-        if self.inp_jam_selesai:
-            self.inp_jam_selesai.setTime(QTime(12, 0))
-
-        if self.dt_mulai:
-            self.dt_mulai.setDateTime(
-                QDateTime.currentDateTime()
-            )
-
-        if self.dt_selesai:
-            self.dt_selesai.setDateTime(
-                QDateTime.currentDateTime().addSecs(3600)
-            )
-
-        # ==========================================================
-        # LOAD RUANGAN
-        # ==========================================================
-
-        self._load_daftar_ruang(
-            id_ruang_terpilih,
-            kode_ruang_terpilih
+        self.ui.btnLogout.clicked.connect(
+            self.logout
         )
 
-        # ==========================================================
-        # TOMBOL
-        # ==========================================================
-
-        btn_cek = self._cari_widget(
-            [
-                "btnCekJadwal",
-                "btnCekKetersediaan",
-                "pushButton_7",
-            ],
-            QPushButton
+        self.ui.btnCekKetersediaan.clicked.connect(
+            self.cek_ketersediaan
         )
 
-        btn_pilih = self._cari_widget(
-            [
-                "btnPilihFile",
-                "btnUpload",
-                "btnBrowse",
-                "pushButton_8",
-            ],
-            QPushButton
+        self.ui.btnPilihSurat.clicked.connect(
+            self.pilih_surat
         )
 
-        btn_reset = self._cari_widget(
-            [
-                "btnReset",
-                "pushButton_9",
-            ],
-            QPushButton
+        self.ui.btnReset.clicked.connect(
+            self.reset_form
         )
 
-        btn_kirim = self._cari_widget(
-            [
-                "btnKirim",
-                "btnAjukan",
-                "btnSimpan",
-                "pushButton_10",
-            ],
-            QPushButton
+        self.ui.btnKirim.clicked.connect(
+            self.simpan_pengajuan
         )
 
-        # ==========================================================
-        # DETEKSI TOMBOL BERDASARKAN TEKS
-        # ==========================================================
+        self.ui.comboRuang.currentIndexChanged.connect(
+            self.update_info_jadwal
+        )
 
-        for btn in self.findChildren(QPushButton):
+        self.ui.dateTglPinjam.dateChanged.connect(
+            self.update_info_jadwal
+        )
 
-            teks = btn.text().lower()
-
-            if any(
-                kata in teks
-                for kata in (
-                    "pilih file",
-                    "file surat",
-                    "upload",
-                    "browse",
-                    "lampir",
-                )
-            ):
-                btn_pilih = btn
-
-            elif any(
-                kata in teks
-                for kata in (
-                    "cek jadwal",
-                    "ketersediaan",
-                    "cek ruang",
-                )
-            ):
-                btn_cek = btn
-
-            elif (
-                "reset" in teks
-                or "bersih" in teks
-            ):
-                btn_reset = btn
-
-            elif any(
-                kata in teks
-                for kata in (
-                    "kirim",
-                    "ajukan pengajuan",
-                    "simpan",
-                )
-            ):
-                btn_kirim = btn
-
-        # ==========================================================
-        # CONNECT TOMBOL
-        # ==========================================================
-
-        if btn_cek:
-            btn_cek.setEnabled(True)
-            btn_cek.clicked.connect(
-                self.cek_ketersediaan_jadwal
-            )
-
-        if btn_pilih:
-            btn_pilih.setEnabled(True)
-            btn_pilih.clicked.connect(
-                self.pilih_file_surat
-            )
-
-        if btn_reset:
-            btn_reset.setEnabled(True)
-            btn_reset.clicked.connect(
-                self.reset_form
-            )
-
-        if btn_kirim:
-            btn_kirim.setEnabled(True)
-            btn_kirim.clicked.connect(
-                self.simpan_pengajuan
-            )
-
-        # ==========================================================
-        # NAVIGASI
-        # ==========================================================
-
-        navigasi = [
-            ("btnDashboard", self.buka_dashboard),
-            ("btnDaftarRuang", self.buka_daftar_ruang),
-            ("btnAjukanPinjam", self.reset_form),
-            ("btnRiwayat", self.buka_riwayat),
-            ("btnJadwal", self.buka_jadwal),
-            ("btnLogout", self.logout),
-        ]
-
-        for nama, fungsi in navigasi:
-
-            btn = getattr(
-                self.ui,
-                nama,
-                None
-            )
-
-            if isinstance(btn, QPushButton):
-                btn.clicked.connect(fungsi)
-
-        self._setup_menubar()
-
-    # ==============================================================
-    # HELPER CARI WIDGET
-    # ==============================================================
-
-    def _cari_widget(self, kandidat, tipe):
-
-        for nama in kandidat:
-
-            widget = getattr(
-                self.ui,
-                nama,
-                None
-            )
-
-            if isinstance(widget, tipe):
-                return widget
-
-        return None
-
-    # ==============================================================
-    # MENU BAR
-    # ==============================================================
-
-    def _setup_menubar(self):
-
-        for act in self.findChildren(QAction):
-
-            teks = (
-                act.text()
-                .lower()
-                .replace("&", "")
-                .strip()
-            )
-
-            if "dashboard" in teks:
-                act.triggered.connect(
-                    self.buka_dashboard
-                )
-
-            elif "daftar ruang" in teks:
-                act.triggered.connect(
-                    self.buka_daftar_ruang
-                )
-
-            elif "ajukan" in teks:
-                act.triggered.connect(
-                    self.reset_form
-                )
-
-            elif "riwayat" in teks:
-                act.triggered.connect(
-                    self.buka_riwayat
-                )
-
-            elif "jadwal" in teks:
-                act.triggered.connect(
-                    self.buka_jadwal
-                )
-
-            elif "profil" in teks:
-                act.triggered.connect(
-                    self.buka_profil
-                )
-
-            elif (
-                "logout" in teks
-                or "keluar" in teks
-            ):
-                act.triggered.connect(
-                    self.logout
-                )
-
-    # ==============================================================
-    # LOAD DAFTAR RUANGAN
-    # ==============================================================
-
-    def _load_daftar_ruang(
-        self,
-        id_ruang_terpilih=None,
-        kode_ruang_terpilih=None
-    ):
-
-        if not self.cmb_ruang:
-            return
-
-        self.cmb_ruang.setStyleSheet("")
-        self.cmb_ruang.clear()
-
-        conn = get_db_connection()
-        cursor = conn.cursor()
+    def load_daftar_ruang(self):
+        conn = None
+        cursor = None
 
         try:
+            conn = get_db_connection()
 
-            cursor.execute(
-                """
+            if conn is None:
+                raise Exception("Koneksi database gagal.")
+
+            cursor = conn.cursor()
+
+            cursor.execute("""
                 SELECT
                     id_ruang,
                     kode_ruang,
-                    nama_ruang
+                    nama_ruang,
+                    lokasi_gedung,
+                    kapasitas,
+                    fasilitas,
+                    status_ruang
                 FROM ruang
-                WHERE status_ruang = 'Tersedia'
                 ORDER BY kode_ruang ASC
-                """
-            )
+            """)
 
-            data_ruang = cursor.fetchall() or []
+            rows = cursor.fetchall() or []
 
-            for ruang in data_ruang:
+            self.ui.comboRuang.clear()
 
-                self.cmb_ruang.addItem(
-                    f"{ruang[1]} - {ruang[2]}",
-                    ruang[0]
+            for row in rows:
+                (
+                    id_ruang,
+                    kode_ruang,
+                    nama_ruang,
+                    lokasi_gedung,
+                    kapasitas,
+                    fasilitas,
+                    status_ruang
+                ) = row
+
+                status = str(
+                    status_ruang or ""
+                ).strip().lower()
+
+                if status != "tersedia":
+                    continue
+
+                kode = str(
+                    kode_ruang or "-"
                 )
 
+                nama = str(
+                    nama_ruang or "-"
+                )
+
+                gedung = str(
+                    lokasi_gedung or "-"
+                )
+
+                teks = (
+                    f"{kode} - {nama} "
+                    f"({gedung}, {kapasitas} Org)"
+                )
+
+                self.ui.comboRuang.addItem(
+                    teks,
+                    id_ruang
+                )
+
+            self.pilih_ruang(
+                self.id_ruang_terpilih,
+                self.kode_ruang_terpilih
+            )
+
+            self.update_info_jadwal()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Database Error",
+                f"Gagal mengambil daftar ruang.\n\n{e}"
+            )
+
         finally:
-            cursor.close()
-            conn.close()
+            if cursor:
+                cursor.close()
 
-        self.pilih_ruang(
-            id_ruang_terpilih,
-            kode_ruang_terpilih
-        )
-
-    # ==============================================================
-    # PILIH RUANGAN
-    # ==============================================================
+            if conn:
+                conn.close()
 
     def pilih_ruang(
         self,
         id_ruang=None,
         kode_ruang=None
     ):
-
-        if (
-            not self.cmb_ruang
-            or (
-                id_ruang is None
-                and not kode_ruang
-            )
-        ):
+        if self.ui.comboRuang.count() == 0:
             return
 
-        idx = -1
-
-        if id_ruang is not None:
-            idx = self.cmb_ruang.findData(
-                id_ruang
-            )
-
-        if idx < 0 and kode_ruang:
-
-            for i in range(
-                self.cmb_ruang.count()
-            ):
-
-                if kode_ruang in self.cmb_ruang.itemText(i):
-
-                    idx = i
-                    break
-
-        if idx >= 0:
-            self.cmb_ruang.setCurrentIndex(idx)
-
-    # ==============================================================
-    # AMBIL WAKTU
-    # ==============================================================
-
-    def _ambil_waktu_mulai_selesai(self):
-
-        if self.dt_mulai and self.dt_selesai:
-
-            return (
-                self.dt_mulai.dateTime().toPyDateTime(),
-                self.dt_selesai.dateTime().toPyDateTime(),
-            )
-
-        tanggal = (
-            self.inp_tgl.date().toPyDate()
-            if self.inp_tgl
-            else datetime.now().date()
-        )
-
-        jam_mulai = (
-            self.inp_jam_mulai.time().toPyTime()
-            if self.inp_jam_mulai
-            else QTime(8, 0).toPyTime()
-        )
-
-        jam_selesai = (
-            self.inp_jam_selesai.time().toPyTime()
-            if self.inp_jam_selesai
-            else QTime(12, 0).toPyTime()
-        )
-
-        return (
-            datetime.combine(
-                tanggal,
-                jam_mulai
-            ),
-            datetime.combine(
-                tanggal,
-                jam_selesai
-            ),
-        )
-
-    # ==============================================================
-    # CEK KETERSEDIAAN JADWAL
-    # ==============================================================
-
-    def cek_ketersediaan_jadwal(self):
-
-        if (
-            not self.cmb_ruang
-            or not self.cmb_ruang.currentData()
+        for index in range(
+            self.ui.comboRuang.count()
         ):
-            return False
+            data_id = self.ui.comboRuang.itemData(
+                index
+            )
 
-        id_ruang = self.cmb_ruang.currentData()
+            teks = self.ui.comboRuang.itemText(
+                index
+            )
 
-        dt_mulai, dt_selesai = (
-            self._ambil_waktu_mulai_selesai()
+            if (
+                id_ruang is not None
+                and str(data_id) == str(id_ruang)
+            ):
+                self.ui.comboRuang.setCurrentIndex(
+                    index
+                )
+                return
+
+            if kode_ruang:
+                kode_item = teks.split(
+                    " - ",
+                    1
+                )[0].strip()
+
+                if kode_item.lower() == str(
+                    kode_ruang
+                ).strip().lower():
+                    self.ui.comboRuang.setCurrentIndex(
+                        index
+                    )
+                    return
+
+    def get_selected_room_id(self):
+        return self.ui.comboRuang.currentData()
+
+    def get_selected_room_code(self):
+        index = self.ui.comboRuang.currentIndex()
+
+        if index < 0:
+            return None
+
+        teks = self.ui.comboRuang.itemText(index)
+
+        return teks.split(
+            " - ",
+            1
+        )[0].strip()
+
+    def get_selected_date(self):
+        return self.ui.dateTglPinjam.date().toPyDate()
+
+    def get_selected_datetime(self):
+        tanggal = self.ui.dateTglPinjam.date()
+        jam_mulai = self.ui.timeJamMulai.time()
+        jam_selesai = self.ui.timeJamSelesai.time()
+
+        dt_mulai = tanggal.toPyDate()
+
+        from datetime import datetime
+
+        mulai = datetime.combine(
+            dt_mulai,
+            jam_mulai.toPyTime()
         )
 
-        if dt_selesai <= dt_mulai:
+        selesai = datetime.combine(
+            dt_mulai,
+            jam_selesai.toPyTime()
+        )
 
+        return mulai, selesai
+
+    def cek_ketersediaan(self):
+        id_ruang = self.get_selected_room_id()
+
+        if id_ruang is None:
             QMessageBox.warning(
                 self,
-                "Validasi Waktu",
-                "Jam selesai harus lebih akhir dari jam mulai!"
+                "Peringatan",
+                "Pilih ruang terlebih dahulu."
             )
-
             return False
 
-        conn = get_db_connection()
-        cursor = conn.cursor()
+        mulai, selesai = self.get_selected_datetime()
+
+        if selesai <= mulai:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Jam selesai harus lebih besar dari jam mulai."
+            )
+            return False
+
+        conn = None
+        cursor = None
 
         try:
+            conn = get_db_connection()
 
-            if self.tbl_jadwal:
+            if conn is None:
+                raise Exception("Koneksi database gagal.")
 
-                cursor.execute(
-                    """
-                    SELECT
-                        p.nama_kegiatan,
-                        p.tanggal_mulai,
-                        p.tanggal_selesai,
-                        p.status_pengajuan
-                    FROM pengajuan_peminjaman p
-                    WHERE p.id_ruang = %s
-                      AND DATE(p.tanggal_mulai) = DATE(%s)
-                      AND p.status_pengajuan IN (
-                          'Menunggu',
-                          'Disetujui'
-                      )
-                    ORDER BY p.tanggal_mulai ASC
-                    """,
-                    (
-                        id_ruang,
-                        dt_mulai,
-                    )
-                )
+            cursor = conn.cursor()
 
-                jadwal_hari_ini = (
-                    cursor.fetchall() or []
-                )
-
-                self.tbl_jadwal.setColumnCount(3)
-
-                self.tbl_jadwal.setHorizontalHeaderLabels(
-                    [
-                        "Kegiatan",
-                        "Jam",
-                        "Status",
-                    ]
-                )
-
-                self.tbl_jadwal.setRowCount(
-                    len(jadwal_hari_ini)
-                )
-
-                for idx, jadwal in enumerate(
-                    jadwal_hari_ini
-                ):
-
-                    jam_str = (
-                        f"{jadwal[1].strftime('%H:%M')}"
-                        f" - "
-                        f"{jadwal[2].strftime('%H:%M')}"
-                    )
-
-                    self.tbl_jadwal.setItem(
-                        idx,
-                        0,
-                        QTableWidgetItem(
-                            jadwal[0]
-                        )
-                    )
-
-                    self.tbl_jadwal.setItem(
-                        idx,
-                        1,
-                        QTableWidgetItem(
-                            jam_str
-                        )
-                    )
-
-                    self.tbl_jadwal.setItem(
-                        idx,
-                        2,
-                        QTableWidgetItem(
-                            jadwal[3]
-                        )
-                    )
-
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT COUNT(*)
                 FROM pengajuan_peminjaman
                 WHERE id_ruang = %s
@@ -714,387 +343,394 @@ class OkiAjukanPeminjamanController(QMainWindow):
                       %s < tanggal_selesai
                       AND %s > tanggal_mulai
                   )
-                """,
-                (
-                    id_ruang,
-                    dt_mulai,
-                    dt_selesai,
+            """, (
+                id_ruang,
+                mulai,
+                selesai
+            ))
+
+            jumlah = cursor.fetchone()[0]
+
+            if jumlah > 0:
+                self.ui.lblStatusHasil.setText(
+                    "Ruangan tidak tersedia pada waktu tersebut."
                 )
+
+                self.ui.lblStatusHasil.setStyleSheet(
+                    "color: red; font-weight: bold;"
+                )
+
+                self.load_jadwal_terpakai()
+
+                return False
+
+            self.ui.lblStatusHasil.setText(
+                "Ruangan tersedia pada waktu tersebut."
             )
 
-            bentrok = (
-                cursor.fetchone()[0] > 0
+            self.ui.lblStatusHasil.setStyleSheet(
+                "color: green; font-weight: bold;"
             )
+
+            self.load_jadwal_terpakai()
+
+            return True
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal mengecek ketersediaan.\n\n{e}"
+            )
+
+            return False
 
         finally:
-            cursor.close()
-            conn.close()
+            if cursor:
+                cursor.close()
 
-        if self.lbl_status_cek:
+            if conn:
+                conn.close()
 
-            if bentrok:
+    def update_info_jadwal(self):
+        if self.ui.comboRuang.currentIndex() < 0:
+            return
 
-                self.lbl_status_cek.setText(
-                    "Bentrok / Tidak Tersedia!"
+        self.load_jadwal_terpakai()
+
+    def load_jadwal_terpakai(self):
+        id_ruang = self.get_selected_room_id()
+
+        if id_ruang is None:
+            self.ui.tableWidget.setRowCount(0)
+            return
+
+        tanggal = self.ui.dateTglPinjam.date().toPyDate()
+
+        conn = None
+        cursor = None
+
+        try:
+            conn = get_db_connection()
+
+            if conn is None:
+                raise Exception("Koneksi database gagal.")
+
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                SELECT
+                    p.nama_kegiatan,
+                    p.tanggal_mulai,
+                    p.tanggal_selesai,
+                    p.status_pengajuan
+                FROM pengajuan_peminjaman p
+                WHERE p.id_ruang = %s
+                  AND DATE(p.tanggal_mulai) = DATE(%s)
+                  AND p.status_pengajuan IN (
+                      'Menunggu',
+                      'Disetujui'
+                  )
+                ORDER BY p.tanggal_mulai ASC
+            """, (
+                id_ruang,
+                tanggal
+            ))
+
+            rows = cursor.fetchall() or []
+
+            self.ui.tableWidget.setRowCount(0)
+
+            for row in rows:
+                nama_kegiatan = row[0]
+                mulai = row[1]
+                selesai = row[2]
+                status = row[3]
+
+                row_index = (
+                    self.ui.tableWidget.rowCount()
                 )
 
-                self.lbl_status_cek.setStyleSheet(
-                    "color: #C0392B; font-weight: bold;"
+                self.ui.tableWidget.insertRow(
+                    row_index
                 )
 
-            else:
+                values = [
+                    str(nama_kegiatan or "-"),
+                    mulai.strftime("%H:%M")
+                    if mulai else "-",
+                    selesai.strftime("%H:%M")
+                    if selesai else "-",
+                    str(status or "-")
+                ]
 
-                self.lbl_status_cek.setText(
-                    "Tersedia!"
+                for col, value in enumerate(values):
+                    self.ui.tableWidget.setItem(
+                        row_index,
+                        col,
+                        QTableWidgetItem(value)
+                    )
+
+            kode = self.get_selected_room_code()
+
+            if kode:
+                self.ui.lblRuangTglIsi.setText(
+                    f"{kode} - "
+                    f"{tanggal.strftime('%d-%m-%Y')}"
                 )
 
-                self.lbl_status_cek.setStyleSheet(
-                    "color: #1E8449; font-weight: bold;"
-                )
+        except Exception as e:
+            traceback.print_exc()
 
-        return not bentrok
+        finally:
+            if cursor:
+                cursor.close()
 
-    # ==============================================================
-    # PILIH FILE SURAT
-    # ==============================================================
+            if conn:
+                conn.close()
 
-    def pilih_file_surat(self):
-
+    def pilih_surat(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "Pilih Surat Pengajuan",
             "",
-            "Dokumen (*.pdf *.jpg *.jpeg *.png);;"
-            "Semua File (*.*)"
+            "PDF Files (*.pdf)"
         )
 
         if not file_path:
             return
 
-        if os.path.getsize(file_path) > 10 * 1024 * 1024:
-
-            QMessageBox.warning(
-                self,
-                "Ukuran File",
-                "Maksimal ukuran file surat adalah 10 MB."
-            )
-
-            return
-
-        self.path_surat = file_path
-
-        if self.lbl_file:
-
-            self.lbl_file.setText(
-                os.path.basename(file_path)
-            )
-
-    # ==============================================================
-    # SIMPAN PENGAJUAN
-    # ==============================================================
-
-    def simpan_pengajuan(self):
-
-        nama_kegiatan = (
-            self.inp_kegiatan.text().strip()
-            if self.inp_kegiatan
-            else ""
-        )
-
-        id_ruang = (
-            self.cmb_ruang.currentData()
-            if self.cmb_ruang
-            else None
-        )
-
-        dt_mulai, dt_selesai = (
-            self._ambil_waktu_mulai_selesai()
-        )
-
-        # ----------------------------------------------------------
-        # KEPERLUAN
-        # ----------------------------------------------------------
-
-        if isinstance(
-            self.inp_keperluan,
-            (QTextEdit, QPlainTextEdit)
-        ):
-
-            keperluan = (
-                self.inp_keperluan
-                .toPlainText()
-                .strip()
-            )
-
-        elif isinstance(
-            self.inp_keperluan,
-            QLineEdit
-        ):
-
-            keperluan = (
-                self.inp_keperluan
-                .text()
-                .strip()
-            )
-
-        else:
-
-            keperluan = nama_kegiatan
-
-        # ----------------------------------------------------------
-        # VALIDASI
-        # ----------------------------------------------------------
-
-        if not nama_kegiatan:
-
-            QMessageBox.warning(
-                self,
-                "Validasi",
-                "Nama kegiatan wajib diisi!"
-            )
-
-            return
-
-        if not id_ruang:
-
-            QMessageBox.warning(
-                self,
-                "Validasi",
-                "Pilih ruangan terlebih dahulu!"
-            )
-
-            return
-
-        if dt_selesai <= dt_mulai:
-
-            QMessageBox.warning(
-                self,
-                "Validasi",
-                "Waktu selesai harus lebih akhir "
-                "dari waktu mulai!"
-            )
-
-            return
-
-        if (
-            not self.path_surat
-            or not os.path.exists(self.path_surat)
-        ):
-
-            QMessageBox.warning(
-                self,
-                "Validasi",
-                "Pilih file surat pengajuan terlebih dahulu!"
-            )
-
-            return
-
-        # ----------------------------------------------------------
-        # CEK BENTROK
-        # ----------------------------------------------------------
-
-        if not self.cek_ketersediaan_jadwal():
-
-            QMessageBox.warning(
-                self,
-                "Jadwal Bentrok",
-                "Ruangan sudah dipakai pada jam tersebut!"
-            )
-
-            return
-
-        # ----------------------------------------------------------
-        # BACA FILE
-        # ----------------------------------------------------------
-
         try:
-
-            nama_file = os.path.basename(
-                self.path_surat
-            )
-
             with open(
-                self.path_surat,
+                file_path,
                 "rb"
             ) as file:
+                self.blob_surat = file.read()
 
-                blob_surat = file.read()
+            self.nama_file = os.path.basename(
+                file_path
+            )
+
+            self.ui.editSurat.setText(
+                self.nama_file
+            )
 
         except Exception as e:
+            traceback.print_exc()
 
             QMessageBox.critical(
                 self,
-                "Error File",
-                f"Gagal membaca file surat:\n{e}"
+                "Error",
+                f"Gagal membaca file.\n\n{e}"
             )
 
+    def simpan_pengajuan(self):
+        nama_kegiatan = self.ui.editNamaKegiatan.text().strip()
+        id_ruang = self.get_selected_room_id()
+
+        if not nama_kegiatan:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Nama kegiatan wajib diisi."
+            )
             return
 
-        # ----------------------------------------------------------
-        # INSERT DATABASE
-        # ----------------------------------------------------------
+        if id_ruang is None:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Pilih ruang terlebih dahulu."
+            )
+            return
 
-        sukses = self.model.insert_pengajuan_oki(
-            id_oki=self.user["id_pengguna"],
-            id_ruang=id_ruang,
-            nama_kegiatan=nama_kegiatan,
-            tanggal_mulai=dt_mulai,
-            tanggal_selesai=dt_selesai,
-            keperluan=keperluan,
-            nama_file=nama_file,
-            blob_surat=blob_surat,
-        )
+        mulai, selesai = self.get_selected_datetime()
 
-        if sukses:
+        if selesai <= mulai:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Jam selesai harus lebih besar dari jam mulai."
+            )
+            return
+
+        if self.blob_surat is None:
+            QMessageBox.warning(
+                self,
+                "Peringatan",
+                "Surat pengajuan wajib dilampirkan."
+            )
+            return
+
+        if not self.cek_ketersediaan():
+            return
+
+        try:
+            self.model.insert_pengajuan_oki(
+                id_oki=self.user["id_pengguna"],
+                id_ruang=id_ruang,
+                nama_kegiatan=nama_kegiatan,
+                tanggal_mulai=mulai,
+                tanggal_selesai=selesai,
+                keperluan=nama_kegiatan,
+                nama_file=self.nama_file,
+                blob_surat=self.blob_surat
+            )
 
             QMessageBox.information(
                 self,
                 "Berhasil",
-                "Pengajuan peminjaman ruang berhasil dikirim!"
+                "Pengajuan peminjaman berhasil dikirim."
             )
 
             self.reset_form()
 
-        else:
+        except Exception as e:
+            traceback.print_exc()
 
             QMessageBox.critical(
                 self,
-                "Gagal",
-                "Gagal menyimpan pengajuan ke database."
+                "Error",
+                f"Gagal menyimpan pengajuan.\n\n{e}"
             )
-
-    # ==============================================================
-    # RESET FORM
-    # ==============================================================
 
     def reset_form(self):
+        self.ui.editNamaKegiatan.clear()
 
-        if self.inp_kegiatan:
-            self.inp_kegiatan.clear()
+        self.nama_file = None
+        self.blob_surat = None
 
-        if isinstance(
-            self.inp_keperluan,
-            (QTextEdit, QPlainTextEdit, QLineEdit)
-        ):
+        self.ui.editSurat.clear()
 
-            self.inp_keperluan.clear()
+        self.ui.lblStatusHasil.clear()
 
-        self.path_surat = ""
+        self.ui.tableWidget.setRowCount(0)
 
-        if self.lbl_file:
+        self.ui.dateTglPinjam.setDate(
+            QDate.currentDate()
+        )
 
-            self.lbl_file.setText(
-                "Belum ada file dipilih"
-            )
+        self.ui.timeJamMulai.setTime(
+            QTime(8, 0)
+        )
 
-        if self.lbl_status_cek:
+        self.ui.timeJamSelesai.setTime(
+            QTime(10, 00)
+        )
 
-            self.lbl_status_cek.clear()
-
-    # ==============================================================
-    # NAVIGASI DASHBOARD
-    # ==============================================================
+        self.load_jadwal_terpakai()
 
     def buka_dashboard(self):
+        try:
+            from controller.dashboard_oki import OkiDashboardController
 
-        from controller.dashboard_oki import (
-            DashboardOKIController
-        )
+            self.win = OkiDashboardController(
+                self.user
+            )
 
-        self.win = DashboardOKIController(
-            self.user
-        )
+            self.win.show()
+            self.close()
 
-        self.win.show()
-        self.close()
+        except Exception as e:
+            traceback.print_exc()
 
-    # ==============================================================
-    # NAVIGASI DAFTAR RUANG
-    # ==============================================================
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka dashboard.\n\n{e}"
+            )
 
     def buka_daftar_ruang(self):
+        try:
+            from controller.oki_lihat_ruang import (
+                OkiLihatRuangController
+            )
 
-        from controller.oki_lihat_ruang import (
-            OkiLihatRuangController
-        )
+            self.win = OkiLihatRuangController(
+                self.user
+            )
 
-        self.win = OkiLihatRuangController(
-            self.user
-        )
+            self.win.show()
+            self.close()
 
-        self.win.show()
-        self.close()
+        except Exception as e:
+            traceback.print_exc()
 
-    # ==============================================================
-    # NAVIGASI RIWAYAT
-    # ==============================================================
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka daftar ruang.\n\n{e}"
+            )
 
     def buka_riwayat(self):
+        try:
+            from controller.oki_riwayat_pengajuan import (
+                OkiRiwayatController
+            )
 
-        from controller.oki_riwayat_pengajuan import (
-            OkiRiwayatPengajuanController
-        )
+            self.win = OkiRiwayatController(
+                self.user
+            )
 
-        self.win = OkiRiwayatPengajuanController(
-            self.user
-        )
+            self.win.show()
+            self.close()
 
-        self.win.show()
-        self.close()
+        except Exception as e:
+            traceback.print_exc()
 
-    # ==============================================================
-    # NAVIGASI JADWAL
-    # ==============================================================
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka riwayat.\n\n{e}"
+            )
 
     def buka_jadwal(self):
+        try:
+            from controller.oki_jadwal_disetujui import (
+                OkiJadwalController
+            )
 
-        from controller.oki_jadwal_disetujui import (
-            OKIJadwalDisetujuiController
-        )
+            self.win = OkiJadwalController(
+                self.user
+            )
 
-        self.win = OKIJadwalDisetujuiController(
-            self.user
-        )
+            self.win.show()
+            self.close()
 
-        self.win.show()
-        self.close()
+        except Exception as e:
+            traceback.print_exc()
 
-    # ==============================================================
-    # NAVIGASI PROFIL
-    # ==============================================================
-
-    def buka_profil(self):
-
-        from controller.oki_lihat_profil import (
-            OkiLihatProfilController
-        )
-
-        self.win = OkiLihatProfilController(
-            self.user
-        )
-
-        self.win.show()
-        self.close()
-
-    # ==============================================================
-    # LOGOUT
-    # ==============================================================
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka jadwal.\n\n{e}"
+            )
 
     def logout(self):
-
-        reply = QMessageBox.question(
+        jawaban = QMessageBox.question(
             self,
-            "Konfirmasi Logout",
-            "Apakah Anda yakin ingin keluar dari sistem?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
+            "Logout",
+            "Apakah kamu yakin ingin logout?",
+            QMessageBox.Yes | QMessageBox.No
         )
 
-        if reply == QMessageBox.Yes:
+        if jawaban != QMessageBox.Yes:
+            return
 
+        try:
             from controller.login import LoginController
 
             self.win = LoginController()
             self.win.show()
-
             self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal logout.\n\n{e}"
+            )
