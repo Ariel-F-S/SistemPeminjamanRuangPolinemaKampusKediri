@@ -140,6 +140,7 @@ QPushButton:hover {
     <property name="font">
      <font>
       <pointsize>10</pointsize>
+      <weight>75</weight>
       <bold>true</bold>
      </font>
     </property>
@@ -220,6 +221,7 @@ QPushButton:hover {
     </property>
     <property name="font">
      <font>
+      <weight>75</weight>
       <bold>true</bold>
      </font>
     </property>
@@ -361,6 +363,7 @@ QPushButton:hover {
     </property>
     <property name="font">
      <font>
+      <weight>75</weight>
       <bold>true</bold>
      </font>
     </property>
@@ -489,8 +492,20 @@ QPushButton:hover {
      <height>26</height>
     </rect>
    </property>
+   <widget class="QMenu" name="menuAdmin">
+    <property name="title">
+     <string>Admin</string>
+    </property>
+    <addaction name="actionLihat_Profil"/>
+   </widget>
+   <addaction name="menuAdmin"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionLihat_Profil">
+   <property name="text">
+    <string>Lihat Profil</string>
+   </property>
+  </action>
  </widget>
  <resources/>
  <connections/>

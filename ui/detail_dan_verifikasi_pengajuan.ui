@@ -134,9 +134,14 @@ QLabel {
      <rect>
       <x>100</x>
       <y>20</y>
-      <width>201</width>
+      <width>161</width>
       <height>16</height>
      </rect>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>6</pointsize>
+     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -147,9 +152,14 @@ QLabel {
      <rect>
       <x>100</x>
       <y>40</y>
-      <width>211</width>
+      <width>161</width>
       <height>16</height>
      </rect>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>6</pointsize>
+     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -160,9 +170,14 @@ QLabel {
      <rect>
       <x>100</x>
       <y>60</y>
-      <width>221</width>
+      <width>161</width>
       <height>16</height>
      </rect>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>6</pointsize>
+     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -173,9 +188,14 @@ QLabel {
      <rect>
       <x>100</x>
       <y>80</y>
-      <width>171</width>
+      <width>161</width>
       <height>16</height>
      </rect>
+    </property>
+    <property name="font">
+     <font>
+      <pointsize>6</pointsize>
+     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -225,7 +245,7 @@ QLabel {
      <rect>
       <x>410</x>
       <y>20</y>
-      <width>151</width>
+      <width>191</width>
       <height>16</height>
      </rect>
     </property>
@@ -252,11 +272,14 @@ QLabel {
       <x>410</x>
       <y>60</y>
       <width>181</width>
-      <height>21</height>
+      <height>41</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
     </property>
    </widget>
   </widget>
@@ -389,7 +412,7 @@ padding: 4px;</string>
      <rect>
       <x>10</x>
       <y>20</y>
-      <width>291</width>
+      <width>391</width>
       <height>16</height>
      </rect>
     </property>

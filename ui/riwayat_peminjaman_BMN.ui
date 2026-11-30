@@ -388,8 +388,20 @@ QPushButton:hover {
      <height>26</height>
     </rect>
    </property>
+   <widget class="QMenu" name="menuBMN">
+    <property name="title">
+     <string>BMN</string>
+    </property>
+    <addaction name="actionLihat_Profil"/>
+   </widget>
+   <addaction name="menuBMN"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionLihat_Profil">
+   <property name="text">
+    <string>Lihat Profil</string>
+   </property>
+  </action>
  </widget>
  <resources/>
  <connections/>

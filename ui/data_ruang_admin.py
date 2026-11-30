@@ -200,10 +200,16 @@ class Ui_MainWindow(object):
         self.menubar = QtWidgets.QMenuBar(MainWindow)
         self.menubar.setGeometry(QtCore.QRect(0, 0, 800, 26))
         self.menubar.setObjectName("menubar")
+        self.menuAdmin = QtWidgets.QMenu(self.menubar)
+        self.menuAdmin.setObjectName("menuAdmin")
         MainWindow.setMenuBar(self.menubar)
         self.statusbar = QtWidgets.QStatusBar(MainWindow)
         self.statusbar.setObjectName("statusbar")
         MainWindow.setStatusBar(self.statusbar)
+        self.actionLihat_Profil = QtWidgets.QAction(MainWindow)
+        self.actionLihat_Profil.setObjectName("actionLihat_Profil")
+        self.menuAdmin.addAction(self.actionLihat_Profil)
+        self.menubar.addAction(self.menuAdmin.menuAction())
 
         self.retranslateUi(MainWindow)
         QtCore.QMetaObject.connectSlotsByName(MainWindow)
@@ -223,6 +229,8 @@ class Ui_MainWindow(object):
         self.label.setText(_translate("MainWindow", "Pencarian & Filter Ruang"))
         self.pushButton_7.setText(_translate("MainWindow", "Cari"))
         self.label_5.setText(_translate("MainWindow", "Daftar Ruang"))
+        self.menuAdmin.setTitle(_translate("MainWindow", "Admin"))
+        self.actionLihat_Profil.setText(_translate("MainWindow", "Lihat Profil"))
 
 
 if __name__ == "__main__":

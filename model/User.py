@@ -471,3 +471,89 @@ class User:
 
         finally:
             conn.close()
+
+    # --- PROFIL PENGGUNA (OKI / ADMIN / BMN) ---
+    def get_profil_by_id(self, id_pengguna):
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT id_pengguna, nama, username, no_telepon,
+                       role, nama_organisasi, status_aktif
+                FROM pengguna
+                WHERE id_pengguna = %s
+                """,
+                (id_pengguna,)
+            )
+            row = cursor.fetchone()
+            if row:
+                return {
+                    "id_pengguna": row[0],
+                    "nama": row[1],
+                    "username": row[2],
+                    "no_telepon": row[3] or "",
+                    "role": row[4],
+                    "nama_organisasi": row[5] or "",
+                    "status_aktif": row[6]
+                }
+            return None
+        finally:
+            conn.close()
+
+    def update_profil(self, id_pengguna, nama, no_telepon, nama_organisasi=None):
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            if nama_organisasi is not None:
+                cursor.execute(
+                    """
+                    UPDATE pengguna
+                    SET nama = %s, no_telepon = %s, nama_organisasi = %s
+                    WHERE id_pengguna = %s
+                    """,
+                    (nama, no_telepon, nama_organisasi, id_pengguna)
+                )
+            else:
+                cursor.execute(
+                    """
+                    UPDATE pengguna
+                    SET nama = %s, no_telepon = %s
+                    WHERE id_pengguna = %s
+                    """,
+                    (nama, no_telepon, id_pengguna)
+                )
+            conn.commit()
+            return True
+        except Exception as e:
+            print(f"[SQL Error] {e}")
+            conn.rollback()
+            return False
+        finally:
+            conn.close()
+
+    def ubah_password_profil(self, id_pengguna, password_lama, password_baru):
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT password FROM pengguna WHERE id_pengguna = %s",
+                (id_pengguna,)
+            )
+            row = cursor.fetchone()
+
+            if not row or row[0] != password_lama:
+                return False, "Password lama tidak sesuai!"
+
+            cursor.execute(
+                "UPDATE pengguna SET password = %s WHERE id_pengguna = %s",
+                (password_baru, id_pengguna)
+            )
+            conn.commit()
+            return True, "Password berhasil diperbarui!"
+        except Exception as e:
+            print(f"[SQL Error] {e}")
+            conn.rollback()
+            return False, f"Terjadi kesalahan: {e}"
+        finally:
+            conn.close()

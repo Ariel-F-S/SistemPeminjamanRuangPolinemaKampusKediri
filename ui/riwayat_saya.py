@@ -11,17 +11,19 @@
 from PyQt5 import QtCore, QtGui, QtWidgets
 
 
-class Ui_RiwayatSaya(object):
-    def setupUi(self, RiwayatSaya):
-        RiwayatSaya.setObjectName("RiwayatSaya")
-        RiwayatSaya.resize(1000, 620)
+class Ui_MainWindow(object):
+    def setupUi(self, MainWindow):
+        MainWindow.setObjectName("MainWindow")
+        MainWindow.resize(1000, 645)
         icon = QtGui.QIcon()
         icon.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\icons/app.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        RiwayatSaya.setWindowIcon(icon)
-        RiwayatSaya.setStyleSheet("QWidget#RiwayatSaya {\n"
+        MainWindow.setWindowIcon(icon)
+        MainWindow.setStyleSheet("QMainWindow#MainWindow, QWidget#centralwidget {\n"
 "    background-color: #F2EFE7;\n"
 "}")
-        self.lblBrand = QtWidgets.QLabel(RiwayatSaya)
+        self.centralwidget = QtWidgets.QWidget(MainWindow)
+        self.centralwidget.setObjectName("centralwidget")
+        self.lblBrand = QtWidgets.QLabel(self.centralwidget)
         self.lblBrand.setGeometry(QtCore.QRect(10, 15, 180, 30))
         font = QtGui.QFont()
         font.setBold(True)
@@ -30,7 +32,7 @@ class Ui_RiwayatSaya(object):
         self.lblBrand.setStyleSheet("color: #3368A0;")
         self.lblBrand.setAlignment(QtCore.Qt.AlignCenter)
         self.lblBrand.setObjectName("lblBrand")
-        self.btnDashboard = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnDashboard = QtWidgets.QPushButton(self.centralwidget)
         self.btnDashboard.setGeometry(QtCore.QRect(10, 60, 180, 40))
         self.btnDashboard.setStyleSheet("QPushButton {\n"
 "    background-color: #C8DFDB;\n"
@@ -48,7 +50,7 @@ class Ui_RiwayatSaya(object):
         self.btnDashboard.setCheckable(True)
         self.btnDashboard.setAutoExclusive(True)
         self.btnDashboard.setObjectName("btnDashboard")
-        self.btnDaftarRuang = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnDaftarRuang = QtWidgets.QPushButton(self.centralwidget)
         self.btnDaftarRuang.setGeometry(QtCore.QRect(10, 110, 180, 40))
         self.btnDaftarRuang.setStyleSheet("QPushButton {\n"
 "    background-color: #C8DFDB;\n"
@@ -66,7 +68,7 @@ class Ui_RiwayatSaya(object):
         self.btnDaftarRuang.setCheckable(True)
         self.btnDaftarRuang.setAutoExclusive(True)
         self.btnDaftarRuang.setObjectName("btnDaftarRuang")
-        self.btnAjukanPinjam = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnAjukanPinjam = QtWidgets.QPushButton(self.centralwidget)
         self.btnAjukanPinjam.setGeometry(QtCore.QRect(10, 160, 180, 40))
         self.btnAjukanPinjam.setStyleSheet("QPushButton {\n"
 "    background-color: #C8DFDB;\n"
@@ -84,7 +86,7 @@ class Ui_RiwayatSaya(object):
         self.btnAjukanPinjam.setCheckable(True)
         self.btnAjukanPinjam.setAutoExclusive(True)
         self.btnAjukanPinjam.setObjectName("btnAjukanPinjam")
-        self.btnRiwayat = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnRiwayat = QtWidgets.QPushButton(self.centralwidget)
         self.btnRiwayat.setGeometry(QtCore.QRect(10, 210, 180, 40))
         self.btnRiwayat.setStyleSheet("QPushButton {\n"
 "    background-color: #3368A0;\n"
@@ -100,7 +102,7 @@ class Ui_RiwayatSaya(object):
         self.btnRiwayat.setChecked(True)
         self.btnRiwayat.setAutoExclusive(True)
         self.btnRiwayat.setObjectName("btnRiwayat")
-        self.btnJadwal = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnJadwal = QtWidgets.QPushButton(self.centralwidget)
         self.btnJadwal.setGeometry(QtCore.QRect(10, 260, 180, 40))
         self.btnJadwal.setStyleSheet("QPushButton {\n"
 "    background-color: #C8DFDB;\n"
@@ -116,7 +118,7 @@ class Ui_RiwayatSaya(object):
         self.btnJadwal.setCheckable(True)
         self.btnJadwal.setAutoExclusive(True)
         self.btnJadwal.setObjectName("btnJadwal")
-        self.btnLogout = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnLogout = QtWidgets.QPushButton(self.centralwidget)
         self.btnLogout.setGeometry(QtCore.QRect(10, 310, 180, 40))
         self.btnLogout.setStyleSheet("QPushButton {\n"
 "    background-color: #C8DFDB;\n"
@@ -132,13 +134,13 @@ class Ui_RiwayatSaya(object):
         self.btnLogout.setIcon(icon5)
         self.btnLogout.setIconSize(QtCore.QSize(20, 20))
         self.btnLogout.setObjectName("btnLogout")
-        self.garisSidebar = QtWidgets.QFrame(RiwayatSaya)
+        self.garisSidebar = QtWidgets.QFrame(self.centralwidget)
         self.garisSidebar.setGeometry(QtCore.QRect(198, 0, 2, 620))
         self.garisSidebar.setStyleSheet("background-color: #C8DFDB;")
         self.garisSidebar.setFrameShape(QtWidgets.QFrame.VLine)
         self.garisSidebar.setFrameShadow(QtWidgets.QFrame.Sunken)
         self.garisSidebar.setObjectName("garisSidebar")
-        self.lblJudul = QtWidgets.QLabel(RiwayatSaya)
+        self.lblJudul = QtWidgets.QLabel(self.centralwidget)
         self.lblJudul.setGeometry(QtCore.QRect(215, 15, 540, 30))
         font = QtGui.QFont()
         font.setBold(True)
@@ -146,19 +148,19 @@ class Ui_RiwayatSaya(object):
         self.lblJudul.setFont(font)
         self.lblJudul.setStyleSheet("color: #3368A0;")
         self.lblJudul.setObjectName("lblJudul")
-        self.lblOki = QtWidgets.QLabel(RiwayatSaya)
+        self.lblOki = QtWidgets.QLabel(self.centralwidget)
         self.lblOki.setGeometry(QtCore.QRect(790, 15, 190, 30))
         self.lblOki.setStyleSheet("color: #3368A0;\n"
 "font-weight: bold;")
         self.lblOki.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignTrailing|QtCore.Qt.AlignVCenter)
         self.lblOki.setObjectName("lblOki")
-        self.garisHeader = QtWidgets.QFrame(RiwayatSaya)
+        self.garisHeader = QtWidgets.QFrame(self.centralwidget)
         self.garisHeader.setGeometry(QtCore.QRect(215, 50, 765, 2))
         self.garisHeader.setStyleSheet("background-color: #C8DFDB;")
         self.garisHeader.setFrameShape(QtWidgets.QFrame.HLine)
         self.garisHeader.setFrameShadow(QtWidgets.QFrame.Sunken)
         self.garisHeader.setObjectName("garisHeader")
-        self.lblFilterTitle = QtWidgets.QLabel(RiwayatSaya)
+        self.lblFilterTitle = QtWidgets.QLabel(self.centralwidget)
         self.lblFilterTitle.setGeometry(QtCore.QRect(215, 62, 450, 24))
         font = QtGui.QFont()
         font.setBold(True)
@@ -166,11 +168,11 @@ class Ui_RiwayatSaya(object):
         self.lblFilterTitle.setFont(font)
         self.lblFilterTitle.setStyleSheet("color: #3368A0;")
         self.lblFilterTitle.setObjectName("lblFilterTitle")
-        self.lblStatus = QtWidgets.QLabel(RiwayatSaya)
+        self.lblStatus = QtWidgets.QLabel(self.centralwidget)
         self.lblStatus.setGeometry(QtCore.QRect(215, 95, 60, 26))
         self.lblStatus.setStyleSheet("color: #3368A0;")
         self.lblStatus.setObjectName("lblStatus")
-        self.comboStatus = QtWidgets.QComboBox(RiwayatSaya)
+        self.comboStatus = QtWidgets.QComboBox(self.centralwidget)
         self.comboStatus.setGeometry(QtCore.QRect(280, 95, 250, 26))
         self.comboStatus.setStyleSheet("background-color: #FFFFFF;\n"
 "border: 1px solid #66A3BF;\n"
@@ -185,13 +187,13 @@ class Ui_RiwayatSaya(object):
         self.comboStatus.setItemText(2, "")
         self.comboStatus.addItem("")
         self.comboStatus.setItemText(3, "")
-        self.garisFilter = QtWidgets.QFrame(RiwayatSaya)
+        self.garisFilter = QtWidgets.QFrame(self.centralwidget)
         self.garisFilter.setGeometry(QtCore.QRect(215, 140, 765, 2))
         self.garisFilter.setStyleSheet("background-color: #C8DFDB;")
         self.garisFilter.setFrameShape(QtWidgets.QFrame.HLine)
         self.garisFilter.setFrameShadow(QtWidgets.QFrame.Sunken)
         self.garisFilter.setObjectName("garisFilter")
-        self.lblRiwayatTitle = QtWidgets.QLabel(RiwayatSaya)
+        self.lblRiwayatTitle = QtWidgets.QLabel(self.centralwidget)
         self.lblRiwayatTitle.setGeometry(QtCore.QRect(215, 152, 500, 24))
         font = QtGui.QFont()
         font.setBold(True)
@@ -199,7 +201,7 @@ class Ui_RiwayatSaya(object):
         self.lblRiwayatTitle.setFont(font)
         self.lblRiwayatTitle.setStyleSheet("color: #3368A0;")
         self.lblRiwayatTitle.setObjectName("lblRiwayatTitle")
-        self.btnCetakBukti = QtWidgets.QPushButton(RiwayatSaya)
+        self.btnCetakBukti = QtWidgets.QPushButton(self.centralwidget)
         self.btnCetakBukti.setGeometry(QtCore.QRect(220, 540, 240, 36))
         self.btnCetakBukti.setStyleSheet("QPushButton {\n"
 "    background-color: #3368A0;\n"
@@ -214,7 +216,7 @@ class Ui_RiwayatSaya(object):
         icon6.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/verifikasi.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.btnCetakBukti.setIcon(icon6)
         self.btnCetakBukti.setObjectName("btnCetakBukti")
-        self.tableWidget = QtWidgets.QTableWidget(RiwayatSaya)
+        self.tableWidget = QtWidgets.QTableWidget(self.centralwidget)
         self.tableWidget.setGeometry(QtCore.QRect(210, 180, 781, 351))
         self.tableWidget.setStyleSheet("QTableWidget {\n"
 "    background-color: #FFFFFF;\n"
@@ -230,33 +232,67 @@ class Ui_RiwayatSaya(object):
         self.tableWidget.setObjectName("tableWidget")
         self.tableWidget.setColumnCount(0)
         self.tableWidget.setRowCount(0)
+        MainWindow.setCentralWidget(self.centralwidget)
+        self.menubar = QtWidgets.QMenuBar(MainWindow)
+        self.menubar.setGeometry(QtCore.QRect(0, 0, 1000, 26))
+        self.menubar.setObjectName("menubar")
+        self.menuKelola = QtWidgets.QMenu(self.menubar)
+        self.menuKelola.setObjectName("menuKelola")
+        MainWindow.setMenuBar(self.menubar)
+        self.statusbar = QtWidgets.QStatusBar(MainWindow)
+        self.statusbar.setObjectName("statusbar")
+        MainWindow.setStatusBar(self.statusbar)
+        self.actionDashboard = QtWidgets.QAction(MainWindow)
+        self.actionDashboard.setObjectName("actionDashboard")
+        self.actionDaftarRuang = QtWidgets.QAction(MainWindow)
+        self.actionDaftarRuang.setObjectName("actionDaftarRuang")
+        self.actionAjukanPinjam = QtWidgets.QAction(MainWindow)
+        self.actionAjukanPinjam.setObjectName("actionAjukanPinjam")
+        self.actionRiwayatSaya = QtWidgets.QAction(MainWindow)
+        self.actionRiwayatSaya.setObjectName("actionRiwayatSaya")
+        self.actionJadwalKampus = QtWidgets.QAction(MainWindow)
+        self.actionJadwalKampus.setObjectName("actionJadwalKampus")
+        self.actionLogout = QtWidgets.QAction(MainWindow)
+        self.actionLogout.setObjectName("actionLogout")
+        self.actionLihat_Profil = QtWidgets.QAction(MainWindow)
+        self.actionLihat_Profil.setObjectName("actionLihat_Profil")
+        self.menuKelola.addAction(self.actionLihat_Profil)
+        self.menubar.addAction(self.menuKelola.menuAction())
 
-        self.retranslateUi(RiwayatSaya)
-        QtCore.QMetaObject.connectSlotsByName(RiwayatSaya)
+        self.retranslateUi(MainWindow)
+        QtCore.QMetaObject.connectSlotsByName(MainWindow)
 
-    def retranslateUi(self, RiwayatSaya):
+    def retranslateUi(self, MainWindow):
         _translate = QtCore.QCoreApplication.translate
-        RiwayatSaya.setWindowTitle(_translate("RiwayatSaya", "POLINEMA PSDKU KEDIRI - Riwayat Pengajuan OKI"))
-        self.lblBrand.setText(_translate("RiwayatSaya", "Peminjaman Ruang"))
-        self.btnDashboard.setText(_translate("RiwayatSaya", "Dashboard"))
-        self.btnDaftarRuang.setText(_translate("RiwayatSaya", "Daftar Ruang"))
-        self.btnAjukanPinjam.setText(_translate("RiwayatSaya", "Ajukan Pinjam"))
-        self.btnRiwayat.setText(_translate("RiwayatSaya", "Riwayat Saya"))
-        self.btnJadwal.setText(_translate("RiwayatSaya", "Jadwal Kampus"))
-        self.btnLogout.setText(_translate("RiwayatSaya", "Logout"))
-        self.lblJudul.setText(_translate("RiwayatSaya", "POLINEMA PSDKU KEDIRI – Riwayat Pengajuan OKI"))
-        self.lblOki.setText(_translate("RiwayatSaya", "OKI: HMTI Polinema"))
-        self.lblFilterTitle.setText(_translate("RiwayatSaya", "FILTER RIWAYAT PENGAJUAN ORGANISASI"))
-        self.lblStatus.setText(_translate("RiwayatSaya", "Status :"))
-        self.lblRiwayatTitle.setText(_translate("RiwayatSaya", "RIWAYAT PENGAJUAN ORGANISASI ANDA"))
-        self.btnCetakBukti.setText(_translate("RiwayatSaya", "CETAK BUKTI PEMINJAMAN"))
+        MainWindow.setWindowTitle(_translate("MainWindow", "POLINEMA PSDKU KEDIRI - Riwayat Pengajuan OKI"))
+        self.lblBrand.setText(_translate("MainWindow", "Peminjaman Ruang"))
+        self.btnDashboard.setText(_translate("MainWindow", "Dashboard"))
+        self.btnDaftarRuang.setText(_translate("MainWindow", "Daftar Ruang"))
+        self.btnAjukanPinjam.setText(_translate("MainWindow", "Ajukan Pinjam"))
+        self.btnRiwayat.setText(_translate("MainWindow", "Riwayat Saya"))
+        self.btnJadwal.setText(_translate("MainWindow", "Jadwal Kampus"))
+        self.btnLogout.setText(_translate("MainWindow", "Logout"))
+        self.lblJudul.setText(_translate("MainWindow", "POLINEMA PSDKU KEDIRI – Riwayat Pengajuan OKI"))
+        self.lblOki.setText(_translate("MainWindow", "OKI: HMTI Polinema"))
+        self.lblFilterTitle.setText(_translate("MainWindow", "FILTER RIWAYAT PENGAJUAN ORGANISASI"))
+        self.lblStatus.setText(_translate("MainWindow", "Status :"))
+        self.lblRiwayatTitle.setText(_translate("MainWindow", "RIWAYAT PENGAJUAN ORGANISASI ANDA"))
+        self.btnCetakBukti.setText(_translate("MainWindow", "CETAK BUKTI PEMINJAMAN"))
+        self.menuKelola.setTitle(_translate("MainWindow", "OKI"))
+        self.actionDashboard.setText(_translate("MainWindow", "Dashboard"))
+        self.actionDaftarRuang.setText(_translate("MainWindow", "Daftar Ruang"))
+        self.actionAjukanPinjam.setText(_translate("MainWindow", "Ajukan Pinjam"))
+        self.actionRiwayatSaya.setText(_translate("MainWindow", "Riwayat Saya"))
+        self.actionJadwalKampus.setText(_translate("MainWindow", "Jadwal Kampus"))
+        self.actionLogout.setText(_translate("MainWindow", "Logout"))
+        self.actionLihat_Profil.setText(_translate("MainWindow", "Lihat Profil"))
 
 
 if __name__ == "__main__":
     import sys
     app = QtWidgets.QApplication(sys.argv)
-    RiwayatSaya = QtWidgets.QWidget()
-    ui = Ui_RiwayatSaya()
-    ui.setupUi(RiwayatSaya)
-    RiwayatSaya.show()
+    MainWindow = QtWidgets.QMainWindow()
+    ui = Ui_MainWindow()
+    ui.setupUi(MainWindow)
+    MainWindow.show()
     sys.exit(app.exec_())
