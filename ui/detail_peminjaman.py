@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'D:\kuliah\SMT 3\PBO\UAS\ui\detail_peminjaman.ui'
+# Form implementation generated from reading ui file 'detail_peminjaman.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -159,7 +159,7 @@ class Ui_Dialog(object):
         self.label_26.setObjectName("label_26")
         self.scrollArea.setWidget(self.scrollAreaWidgetContents)
         self.label_27 = QtWidgets.QLabel(Dialog)
-        self.label_27.setGeometry(QtCore.QRect(20, 360, 161, 16))
+        self.label_27.setGeometry(QtCore.QRect(30, 370, 161, 16))
         font = QtGui.QFont()
         font.setBold(True)
         font.setWeight(75)
@@ -167,11 +167,11 @@ class Ui_Dialog(object):
         self.label_27.setStyleSheet("color: #3368A0;")
         self.label_27.setObjectName("label_27")
         self.label_28 = QtWidgets.QLabel(Dialog)
-        self.label_28.setGeometry(QtCore.QRect(30, 390, 55, 16))
+        self.label_28.setGeometry(QtCore.QRect(30, 410, 55, 16))
         self.label_28.setStyleSheet("color: #3368A0;")
         self.label_28.setObjectName("label_28")
         self.pushButton = QtWidgets.QPushButton(Dialog)
-        self.pushButton.setGeometry(QtCore.QRect(250, 390, 121, 28))
+        self.pushButton.setGeometry(QtCore.QRect(250, 360, 121, 28))
         self.pushButton.setStyleSheet("QPushButton {\n"
 "    background-color: #66A3BF;\n"
 "    color: #FFFFFF;\n"
@@ -182,7 +182,7 @@ class Ui_Dialog(object):
 "    background-color: #3368A0;\n"
 "}")
         icon = QtGui.QIcon()
-        icon.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon.addPixmap(QtGui.QPixmap("../icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton.setIcon(icon)
         self.pushButton.setObjectName("pushButton")
 
