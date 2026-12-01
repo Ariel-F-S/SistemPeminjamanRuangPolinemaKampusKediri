@@ -205,3 +205,4 @@ class OKIJadwalDisetujuiController(_BaseClass):
 
 
 OkiJadwalDisetujuiController = OKIJadwalDisetujuiController
+OkiJadwalController = OKIJadwalDisetujuiController

@@ -108,3 +108,6 @@ class OkiLihatProfilController(_BaseClass):
             self.win = LoginController()
             self.win.show()
             self.close()
+
+
+OkiProfilController = OkiLihatProfilController

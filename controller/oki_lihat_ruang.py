@@ -34,6 +34,7 @@ class OkiLihatRuangController(QMainWindow):
         self.ui.lblOki.setText(f"OKI: {nama_oki}")
 
         self.setup_table()
+        self.load_dropdown_gedung()
         self.connect_signals()
         self.load_data_ruang()
 
@@ -65,9 +66,66 @@ class OkiLihatRuangController(QMainWindow):
             QAbstractItemView.NoEditTriggers
         )
 
+    def load_dropdown_gedung(self):
+        pilihan_sebelumnya = self.ui.comboGedung.currentText().strip()
+
+        self.ui.comboGedung.blockSignals(True)
+        self.ui.comboGedung.clear()
+        self.ui.comboGedung.addItem("Semua")
+
+        conn = None
+        cursor = None
+
+        try:
+            conn = get_db_connection()
+
+            if conn is None:
+                raise Exception("Koneksi database gagal.")
+
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT DISTINCT lokasi_gedung
+                FROM ruang
+                WHERE lokasi_gedung IS NOT NULL
+                  AND TRIM(lokasi_gedung) != ''
+                ORDER BY lokasi_gedung ASC
+            """)
+
+            rows = cursor.fetchall() or []
+
+            for row in rows:
+                gedung = row[0] if not isinstance(row, dict) else row.get("lokasi_gedung")
+                if gedung:
+                    self.ui.comboGedung.addItem(str(gedung).strip())
+
+            # Pertahankan pilihan sebelumnya jika masih ada di daftar
+            if pilihan_sebelumnya:
+                idx = self.ui.comboGedung.findText(
+                    pilihan_sebelumnya,
+                    Qt.MatchFixedString
+                )
+                if idx >= 0:
+                    self.ui.comboGedung.setCurrentIndex(idx)
+
+        except Exception as e:
+            traceback.print_exc()
+            print(f"Gagal memuat dropdown gedung: {e}")
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
+            self.ui.comboGedung.blockSignals(False)
+
+    def refresh_halaman(self):
+        self.load_dropdown_gedung()
+        self.load_data_ruang()
+
     def connect_signals(self):
         self.ui.btnDashboard.clicked.connect(self.buka_dashboard)
-        self.ui.btnDaftarRuang.clicked.connect(self.load_data_ruang)
+        self.ui.btnDaftarRuang.clicked.connect(self.refresh_halaman)
         self.ui.btnAjukanPinjam.clicked.connect(self.buka_ajukan_kosong)
         self.ui.btnRiwayat.clicked.connect(self.buka_riwayat)
         self.ui.btnJadwal.clicked.connect(self.buka_jadwal)
@@ -113,7 +171,7 @@ class OkiLihatRuangController(QMainWindow):
                 action.triggered.connect(self.buka_dashboard)
 
             elif "daftar" in text and "ruang" in text:
-                action.triggered.connect(self.load_data_ruang)
+                action.triggered.connect(self.refresh_halaman)
 
             elif "ajukan" in text:
                 action.triggered.connect(self.buka_ajukan_kosong)

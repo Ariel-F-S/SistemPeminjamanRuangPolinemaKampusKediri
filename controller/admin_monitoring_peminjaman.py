@@ -1,11 +1,15 @@
+import os
 from datetime import datetime
 from PyQt5.QtWidgets import (
     QMainWindow, QMessageBox, QTableWidgetItem, QHeaderView,
     QAbstractItemView, QFileDialog, QLabel, QAction
 )
-from PyQt5.QtGui import QStandardItemModel, QStandardItem, QTextDocument
+from PyQt5.QtGui import (
+    QStandardItemModel, QStandardItem, QDesktopServices,
+    QPainter, QFont, QColor, QPen
+)
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QUrl, QRect
 from ui.data_peminjaman_admin import Ui_MainWindow
 from model.User import User
 from model.connectiondb import get_db_connection
@@ -192,64 +196,106 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         if not file_path:
             return
 
-        baris_html = ""
-        for no, row in enumerate(rows, start=1):
-            waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')} s/d {row[6].strftime('%H:%M')}"
-            baris_html += f"""
-            <tr>
-                <td align="center">{no}</td>
-                <td>{row[1]}</td>
-                <td>{row[2]}</td>
-                <td>{row[3]} - {row[4]}</td>
-                <td>{waktu}</td>
-                <td align="center">{row[7]}</td>
-            </tr>
-            """
-
-        html = f"""
-        <html>
-        <head>
-            <style>
-                body {{ font-family: Arial, sans-serif; font-size: 10pt; }}
-                h2, h3 {{ text-align: center; margin: 2px 0; }}
-                p.meta {{ text-align: center; font-size: 9pt; color: #555; margin-bottom: 14px; }}
-                table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
-                th {{ background-color: #3368A0; color: white; padding: 6px; border: 1px solid #333; }}
-                td {{ padding: 6px; border: 1px solid #333; }}
-            </style>
-        </head>
-        <body>
-            <h2>POLITEKNIK NEGERI MALANG - PSDKU KEDIRI</h2>
-            <h3>LAPORAN RIWAYAT PEMINJAMAN RUANG KAMPUS</h3>
-            <p class="meta">Dicetak oleh: {self.user['nama']} (Admin) | Tanggal Cetak: {datetime.now().strftime('%d-%m-%Y %H:%M')}</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th width="5%">No</th>
-                        <th width="20%">Organisasi (OKI)</th>
-                        <th width="25%">Nama Kegiatan</th>
-                        <th width="20%">Ruang</th>
-                        <th width="20%">Waktu Pinjam</th>
-                        <th width="10%">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {baris_html}
-                </tbody>
-            </table>
-        </body>
-        </html>
-        """
-
         printer = QPrinter(QPrinter.HighResolution)
         printer.setOutputFormat(QPrinter.PdfFormat)
         printer.setOutputFileName(file_path)
+        printer.setOrientation(QPrinter.Landscape)
 
-        doc = QTextDocument()
-        doc.setHtml(html)
-        doc.print_(printer)
+        painter = QPainter()
+        if not painter.begin(printer):
+            QMessageBox.critical(self, "Error", "Gagal membuat file PDF.")
+            return
+
+        page_rect = printer.pageRect()
+        margin = int(page_rect.width() * 0.04)
+        usable_w = page_rect.width() - (2 * margin)
+        y = margin
+
+        # Judul Laporan
+        painter.setPen(QColor("#3368A0"))
+        painter.setFont(QFont("Arial", 14, QFont.Bold))
+        painter.drawText(QRect(margin, y, usable_w, 320), Qt.AlignCenter, "POLITEKNIK NEGERI MALANG - PSDKU KEDIRI")
+        y += 300
+
+        painter.setPen(QColor("#1E293B"))
+        painter.setFont(QFont("Arial", 11, QFont.Bold))
+        painter.drawText(QRect(margin, y, usable_w, 280), Qt.AlignCenter, "LAPORAN RIWAYAT PEMINJAMAN RUANG KAMPUS")
+        y += 280
+
+        nama_admin = self.user.get("nama", "Administrator Kampus (Admin)") if isinstance(self.user, dict) else "Administrator Kampus (Admin)"
+        tgl_cetak = datetime.now().strftime("%d-%m-%Y %H:%M")
+        painter.setPen(QColor("#475569"))
+        painter.setFont(QFont("Arial", 8))
+        painter.drawText(
+            QRect(margin, y, usable_w, 240),
+            Qt.AlignCenter,
+            f"Dicetak oleh: {nama_admin} (Admin) | Tanggal Cetak: {tgl_cetak}"
+        )
+        y += 260
+
+        painter.setPen(QPen(QColor("#3368A0"), 25))
+        painter.drawLine(margin, y, margin + usable_w, y)
+        y += 180
+
+        # Proporsi lebar 6 kolom (total = 1.0)
+        rasio = [0.06, 0.20, 0.24, 0.20, 0.18, 0.12]
+        col_widths = [int(usable_w * r) for r in rasio]
+        headers = ["No", "Organisasi (OKI)", "Nama Kegiatan", "Ruang", "Waktu Pinjam", "Status"]
+
+        def gambar_header(pos_y):
+            row_h = 420
+            x = margin
+            painter.setFont(QFont("Arial", 9, QFont.Bold))
+            for i, h_text in enumerate(headers):
+                rect = QRect(x, pos_y, col_widths[i], row_h)
+                painter.fillRect(rect, QColor("#3368A0"))
+                painter.setPen(QPen(QColor("#94A3B8"), 10))
+                painter.drawRect(rect)
+                painter.setPen(QColor("#FFFFFF"))
+                painter.drawText(rect, Qt.AlignCenter | Qt.TextWordWrap, h_text)
+                x += col_widths[i]
+            return pos_y + row_h
+
+        y = gambar_header(y)
+        painter.setFont(QFont("Arial", 8))
+
+        for no, row in enumerate(rows, start=1):
+            waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')}\ns/d {row[6].strftime('%H:%M')}"
+            isi_kolom = [
+                str(no),
+                str(row[1] or "-"),
+                str(row[2] or "-"),
+                f"{row[3]} - {row[4]}",
+                waktu,
+                str(row[7] or "-")
+            ]
+
+            row_h = 520
+            if y + row_h > page_rect.height() - margin:
+                printer.newPage()
+                y = gambar_header(margin)
+                painter.setFont(QFont("Arial", 8))
+
+            x = margin
+            bg_color = QColor("#F4F7FA") if no % 2 == 0 else QColor("#FFFFFF")
+            for i, val in enumerate(isi_kolom):
+                rect = QRect(x, y, col_widths[i], row_h)
+                painter.fillRect(rect, bg_color)
+                painter.setPen(QPen(QColor("#CBD5E1"), 10))
+                painter.drawRect(rect)
+
+                painter.setPen(QColor("#1E293B"))
+                text_rect = rect.adjusted(60, 30, -60, -30)
+                align = (Qt.AlignCenter if i in (0, 4, 5) else (Qt.AlignLeft | Qt.AlignVCenter)) | Qt.TextWordWrap
+                painter.drawText(text_rect, align, val)
+                x += col_widths[i]
+
+            y += row_h
+
+        painter.end()
 
         QMessageBox.information(self, "Berhasil", f"Laporan riwayat peminjaman berhasil disimpan di:\n{file_path}")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(file_path)))
 
     def buka_detail_pengajuan(self):
         id_pengajuan = None

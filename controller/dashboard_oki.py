@@ -160,3 +160,4 @@ class DashboardOKIController(_BaseClass):
             self.close()
 
 DashboardOkiController = DashboardOKIController
+OkiDashboardController = DashboardOKIController

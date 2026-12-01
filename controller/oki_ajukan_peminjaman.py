@@ -1,11 +1,13 @@
 import os
 import traceback
+from datetime import datetime
 
 from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QFileDialog,
-    QTableWidgetItem
+    QTableWidgetItem,
+    QAction
 )
 from PyQt5.QtCore import QDate, QTime
 
@@ -55,7 +57,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
         )
 
         self.ui.timeJamSelesai.setTime(
-            QTime(10, 00)
+            QTime(10, 0)
         )
 
         self.setup_table()
@@ -124,6 +126,30 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.ui.dateTglPinjam.dateChanged.connect(
             self.update_info_jadwal
         )
+
+        self.connect_menu()
+
+    def connect_menu(self):
+        semua_action = list(self.findChildren(QAction))
+        if hasattr(self, "menuBar") and self.menuBar():
+            semua_action.extend(self.menuBar().actions())
+
+        for act in dict.fromkeys(semua_action):
+            teks = act.text().lower().replace("&", "").strip()
+            if "dashboard" in teks:
+                act.triggered.connect(self.buka_dashboard)
+            elif "daftar ruang" in teks:
+                act.triggered.connect(self.buka_daftar_ruang)
+            elif "ajukan" in teks:
+                act.triggered.connect(self.reset_form)
+            elif "riwayat" in teks:
+                act.triggered.connect(self.buka_riwayat)
+            elif "jadwal" in teks:
+                act.triggered.connect(self.buka_jadwal)
+            elif "profil" in teks:
+                act.triggered.connect(self.buka_profil)
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(self.logout)
 
     def load_daftar_ruang(self):
         conn = None
@@ -284,8 +310,6 @@ class OkiAjukanPeminjamanController(QMainWindow):
         jam_selesai = self.ui.timeJamSelesai.time()
 
         dt_mulai = tanggal.toPyDate()
-
-        from datetime import datetime
 
         mulai = datetime.combine(
             dt_mulai,
@@ -617,16 +641,16 @@ class OkiAjukanPeminjamanController(QMainWindow):
         )
 
         self.ui.timeJamSelesai.setTime(
-            QTime(10, 00)
+            QTime(10, 0)
         )
 
         self.load_jadwal_terpakai()
 
     def buka_dashboard(self):
         try:
-            from controller.dashboard_oki import OkiDashboardController
+            from controller.dashboard_oki import DashboardOKIController
 
-            self.win = OkiDashboardController(
+            self.win = DashboardOKIController(
                 self.user
             )
 
@@ -667,10 +691,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
     def buka_riwayat(self):
         try:
             from controller.oki_riwayat_pengajuan import (
-                OkiRiwayatController
+                OkiRiwayatPengajuanController
             )
 
-            self.win = OkiRiwayatController(
+            self.win = OkiRiwayatPengajuanController(
                 self.user
             )
 
@@ -689,10 +713,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
     def buka_jadwal(self):
         try:
             from controller.oki_jadwal_disetujui import (
-                OkiJadwalController
+                OKIJadwalDisetujuiController
             )
 
-            self.win = OkiJadwalController(
+            self.win = OKIJadwalDisetujuiController(
                 self.user
             )
 
@@ -706,6 +730,28 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 self,
                 "Error",
                 f"Gagal membuka jadwal.\n\n{e}"
+            )
+
+    def buka_profil(self):
+        try:
+            from controller.oki_lihat_profil import (
+                OkiLihatProfilController
+            )
+
+            self.win = OkiLihatProfilController(
+                self.user
+            )
+
+            self.win.show()
+            self.close()
+
+        except Exception as e:
+            traceback.print_exc()
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                f"Gagal membuka profil.\n\n{e}"
             )
 
     def logout(self):

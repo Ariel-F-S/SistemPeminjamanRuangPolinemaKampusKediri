@@ -307,3 +307,5 @@ class OkiRiwayatPengajuanController(_BaseClass):
             self.login_win = LoginController()
             self.login_win.show()
             self.close()
+
+OkiRiwayatController = OkiRiwayatPengajuanController

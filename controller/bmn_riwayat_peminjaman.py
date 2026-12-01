@@ -3,9 +3,9 @@ from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QComboBox, QSpinBox, QPushButton, QLabel, QFileDialog, QAction
 )
-from PyQt5.QtGui import QTextDocument, QDesktopServices
+from PyQt5.QtGui import QTextDocument, QDesktopServices, QPainter, QFont, QColor, QPen
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt, QUrl, QDate
+from PyQt5.QtCore import Qt, QUrl, QDate, QRect
 import ui.riwayat_peminjaman_BMN as _ui_form
 from model.connectiondb import get_db_connection
 
@@ -240,52 +240,93 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         if not save_path:
             return
 
-        baris_html = ""
-        for idx, r in enumerate(self.data_terakhir, start=1):
-            waktu = f"{r[5].strftime('%d-%m-%Y %H:%M')} s/d {r[6].strftime('%H:%M')}"
-            baris_html += f"""
-            <tr>
-                <td style="border: 1px solid #999; padding: 6px; text-align: center;">{idx}</td>
-                <td style="border: 1px solid #999; padding: 6px;">{r[1]}</td>
-                <td style="border: 1px solid #999; padding: 6px;">{r[2]}</td>
-                <td style="border: 1px solid #999; padding: 6px;">{r[3]} - {r[4]}</td>
-                <td style="border: 1px solid #999; padding: 6px; text-align: center;">{waktu}</td>
-                <td style="border: 1px solid #999; padding: 6px; text-align: center;">{r[7]}</td>
-                <td style="border: 1px solid #999; padding: 6px;">{r[8]}</td>
-            </tr>
-            """
-
-        html = f"""
-        <html>
-        <body style="font-family: Arial, sans-serif; margin: 20px;">
-            <div style="text-align: center; border-bottom: 2px solid #3368A0; padding-bottom: 8px;">
-                <h2 style="margin: 0; color: #3368A0;">POLITEKNIK NEGERI MALANG - PSDKU KEDIRI</h2>
-                <h3 style="margin: 4px 0;">LAPORAN RIWAYAT PEMINJAMAN RUANG (BMN)</h3>
-            </div>
-            <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 11px;">
-                <thead>
-                    <tr style="background-color: #3368A0; color: #FFFFFF;">
-                        <th style="border: 1px solid #999; padding: 6px;">No</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Organisasi</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Kegiatan</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Ruang</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Waktu</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Status</th>
-                        <th style="border: 1px solid #999; padding: 6px;">Catatan BMN</th>
-                    </tr>
-                </thead>
-                <tbody>{baris_html}</tbody>
-            </table>
-        </body>
-        </html>
-        """
-
         printer = QPrinter(QPrinter.HighResolution)
         printer.setOutputFormat(QPrinter.PdfFormat)
         printer.setOutputFileName(save_path)
-        doc = QTextDocument()
-        doc.setHtml(html)
-        doc.print_(printer)
+        printer.setOrientation(QPrinter.Landscape)
+
+        painter = QPainter()
+        if not painter.begin(printer):
+            QMessageBox.critical(self, "Error", "Gagal membuat file PDF.")
+            return
+
+        page_rect = printer.pageRect()
+        margin = int(page_rect.width() * 0.04)
+        usable_w = page_rect.width() - (2 * margin)
+        y = margin
+
+        # Judul Laporan
+        painter.setPen(QColor("#3368A0"))
+        painter.setFont(QFont("Arial", 14, QFont.Bold))
+        painter.drawText(QRect(margin, y, usable_w, 350), Qt.AlignCenter, "POLITEKNIK NEGERI MALANG - PSDKU KEDIRI")
+        y += 320
+
+        painter.setPen(QColor("#1E293B"))
+        painter.setFont(QFont("Arial", 11, QFont.Bold))
+        painter.drawText(QRect(margin, y, usable_w, 300), Qt.AlignCenter, "LAPORAN RIWAYAT PEMINJAMAN RUANG (BMN)")
+        y += 350
+
+        painter.setPen(QPen(QColor("#3368A0"), 25))
+        painter.drawLine(margin, y, margin + usable_w, y)
+        y += 200
+
+        # Proporsi lebar 7 kolom (total = 1.0)
+        rasio = [0.05, 0.16, 0.21, 0.18, 0.17, 0.10, 0.13]
+        col_widths = [int(usable_w * r) for r in rasio]
+        headers = ["No", "Organisasi", "Kegiatan", "Ruang", "Waktu", "Status", "Catatan BMN"]
+
+        def gambar_header(pos_y):
+            row_h = 420
+            x = margin
+            painter.setFont(QFont("Arial", 9, QFont.Bold))
+            for i, h_text in enumerate(headers):
+                rect = QRect(x, pos_y, col_widths[i], row_h)
+                painter.fillRect(rect, QColor("#3368A0"))
+                painter.setPen(QPen(QColor("#94A3B8"), 10))
+                painter.drawRect(rect)
+                painter.setPen(QColor("#FFFFFF"))
+                painter.drawText(rect, Qt.AlignCenter | Qt.TextWordWrap, h_text)
+                x += col_widths[i]
+            return pos_y + row_h
+
+        y = gambar_header(y)
+        painter.setFont(QFont("Arial", 8))
+
+        for idx, r in enumerate(self.data_terakhir, start=1):
+            waktu = f"{r[5].strftime('%d-%m-%Y %H:%M')}\ns/d {r[6].strftime('%H:%M')}"
+            isi_kolom = [
+                str(idx),
+                str(r[1] or "-"),
+                str(r[2] or "-"),
+                f"{r[3]} - {r[4]}",
+                waktu,
+                str(r[7] or "-"),
+                str(r[8] or "-")
+            ]
+
+            row_h = 520
+            if y + row_h > page_rect.height() - margin:
+                printer.newPage()
+                y = gambar_header(margin)
+                painter.setFont(QFont("Arial", 8))
+
+            x = margin
+            bg_color = QColor("#F4F7FA") if idx % 2 == 0 else QColor("#FFFFFF")
+            for i, val in enumerate(isi_kolom):
+                rect = QRect(x, y, col_widths[i], row_h)
+                painter.fillRect(rect, bg_color)
+                painter.setPen(QPen(QColor("#CBD5E1"), 10))
+                painter.drawRect(rect)
+
+                painter.setPen(QColor("#1E293B"))
+                text_rect = rect.adjusted(60, 30, -60, -30)
+                align = (Qt.AlignCenter if i in (0, 4, 5) else (Qt.AlignLeft | Qt.AlignVCenter)) | Qt.TextWordWrap
+                painter.drawText(text_rect, align, val)
+                x += col_widths[i]
+
+            y += row_h
+
+        painter.end()
 
         QMessageBox.information(self, "Berhasil", f"Laporan berhasil dicetak ke:\n{save_path}")
         QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(save_path)))
