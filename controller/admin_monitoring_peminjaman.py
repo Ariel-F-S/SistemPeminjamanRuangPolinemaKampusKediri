@@ -1,266 +1,1152 @@
+
 import os
 from datetime import datetime
+
 from PyQt5.QtWidgets import (
-    QMainWindow, QMessageBox, QTableWidgetItem, QHeaderView,
-    QAbstractItemView, QFileDialog, QLabel, QAction
+    QMainWindow,
+    QMessageBox,
+    QTableWidgetItem,
+    QHeaderView,
+    QAbstractItemView,
+    QFileDialog,
+    QLabel,
+    QAction,
+    QWidget,
+    QFrame,
+    QPushButton,
+    QLineEdit,
+    QTextEdit,
+    QPlainTextEdit,
+    QSizePolicy
 )
+
 from PyQt5.QtGui import (
-    QStandardItemModel, QStandardItem, QDesktopServices,
-    QPainter, QFont, QColor, QPen
+    QStandardItemModel,
+    QStandardItem,
+    QDesktopServices,
+    QPainter,
+    QFont,
+    QColor,
+    QPen
 )
+
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt, QUrl, QRect
+from PyQt5.QtCore import Qt, QUrl, QRect, QTimer
+
 from ui.data_peminjaman_admin import Ui_MainWindow
 from model.User import User
 from model.connectiondb import get_db_connection
 
 
 class AdminMonitoringPeminjamanController(QMainWindow):
+
     def __init__(self, user_data):
         super().__init__()
+
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
+
         self.user = user_data
         self.model = User()
+        self.win = None
 
-        self.setWindowTitle("POLINEMA PSDKU KEDIRI - Data Peminjaman")
+        self.setWindowTitle(
+            "POLINEMA PSDKU KEDIRI - Data Peminjaman"
+        )
+
+        self._central = self.centralWidget()
+
+        if self._central is None:
+            self._central = self
+
+
+        self._geometry_awal = {}
+        self._font_awal = {}
+        self._style_awal = {}
+        self._minmax_awal = {}
+
+        self._sedang_mengatur = False
+        self._mode_max_sebelumnya = False
+
+        self._simpan_tampilan_awal()
+
 
         if hasattr(self.ui, "label_11"):
-            self.ui.label_11.setText("Data Peminjaman Ruang (Disetujui & Selesai)")
+            self.ui.label_11.setText(
+                "Data Peminjaman Ruang (Disetujui & Selesai)"
+            )
 
         lbl_judul = sorted(
-            [lbl for lbl in self.findChildren(QLabel) if "akun oki" in lbl.text().lower()],
-            key=lambda w: w.mapToGlobal(w.rect().topLeft()).x()
+            [
+                lbl
+                for lbl in self.findChildren(QLabel)
+                if "akun oki" in lbl.text().lower()
+            ],
+            key=lambda w: w.geometry().x()
         )
+
         if len(lbl_judul) >= 3:
             lbl_judul[0].setText("Akun OKI :")
             lbl_judul[1].setText("Total Ruang :")
             lbl_judul[2].setText("Menunggu :")
 
         self.label_angka = sorted(
-            [lbl for lbl in self.findChildren(QLabel) if lbl.text().strip().lower() == "textlabel"],
+            [
+                lbl
+                for lbl in self.findChildren(QLabel)
+                if lbl.text().strip().lower() == "textlabel"
+            ],
             key=lambda w: (
-                round(w.mapToGlobal(w.rect().topLeft()).y() / 15),
-                w.mapToGlobal(w.rect().topLeft()).x()
+                round(w.geometry().y() / 15),
+                w.geometry().x()
             )
         )
 
+        # =================================================
+        # TABLE WIDGET
+        # =================================================
         if hasattr(self.ui, "tableWidget"):
+
             self.ui.tableWidget.setColumnCount(6)
+
             self.ui.tableWidget.setHorizontalHeaderLabels([
-                "ID", "OKI", "Kegiatan", "Ruang", "Waktu Pinjam", "Status"
+                "ID",
+                "OKI",
+                "Kegiatan",
+                "Ruang",
+                "Waktu Pinjam",
+                "Status"
             ])
-            self._atur_proporsi_kolom(self.ui.tableWidget.horizontalHeader())
-            self.ui.tableWidget.verticalHeader().setVisible(False)
+
+            self._atur_proporsi_kolom(
+                self.ui.tableWidget.horizontalHeader()
+            )
+
+            self.ui.tableWidget.verticalHeader().setVisible(
+                False
+            )
+
             self.ui.tableWidget.setWordWrap(True)
-            self.ui.tableWidget.setSelectionBehavior(QAbstractItemView.SelectRows)
-            self.ui.tableWidget.setSelectionMode(QAbstractItemView.SingleSelection)
-            self.ui.tableWidget.setEditTriggers(QAbstractItemView.NoEditTriggers)
-            self.ui.tableWidget.doubleClicked.connect(self.buka_detail_pengajuan)
+
+            self.ui.tableWidget.setSelectionBehavior(
+                QAbstractItemView.SelectRows
+            )
+
+            self.ui.tableWidget.setSelectionMode(
+                QAbstractItemView.SingleSelection
+            )
+
+            self.ui.tableWidget.setEditTriggers(
+                QAbstractItemView.NoEditTriggers
+            )
+
+            self.ui.tableWidget.setSizePolicy(
+                QSizePolicy.Expanding,
+                QSizePolicy.Expanding
+            )
+
+            self.ui.tableWidget.doubleClicked.connect(
+                self.buka_detail_pengajuan
+            )
+
+        # =================================================
+        # TABLE VIEW
+        # =================================================
         elif hasattr(self.ui, "tableView"):
+
             self.table_model = QStandardItemModel()
-            self.ui.tableView.setModel(self.table_model)
-            self.ui.tableView.verticalHeader().setVisible(False)
+
+            self.ui.tableView.setModel(
+                self.table_model
+            )
+
+            self.ui.tableView.verticalHeader().setVisible(
+                False
+            )
+
             self.ui.tableView.setWordWrap(True)
-            self.ui.tableView.setSelectionBehavior(QAbstractItemView.SelectRows)
-            self.ui.tableView.setSelectionMode(QAbstractItemView.SingleSelection)
-            self.ui.tableView.setEditTriggers(QAbstractItemView.NoEditTriggers)
-            self.ui.tableView.doubleClicked.connect(self.buka_detail_pengajuan)
 
+            self.ui.tableView.setSelectionBehavior(
+                QAbstractItemView.SelectRows
+            )
+
+            self.ui.tableView.setSelectionMode(
+                QAbstractItemView.SingleSelection
+            )
+
+            self.ui.tableView.setEditTriggers(
+                QAbstractItemView.NoEditTriggers
+            )
+
+            self.ui.tableView.setSizePolicy(
+                QSizePolicy.Expanding,
+                QSizePolicy.Expanding
+            )
+
+            self.ui.tableView.doubleClicked.connect(
+                self.buka_detail_pengajuan
+            )
+
+        # =================================================
+        # BUTTON CETAK PDF
+        # =================================================
         if hasattr(self.ui, "pushButton_7"):
-            self.ui.pushButton_7.clicked.connect(self.cetak_riwayat_pdf)
+            self.ui.pushButton_7.clicked.connect(
+                self.cetak_riwayat_pdf
+            )
 
-        self.ui.pushButton.clicked.connect(self.buka_dashboard)
-        self.ui.pushButton_2.clicked.connect(self.buka_kelola_akun)
-        self.ui.pushButton_3.clicked.connect(self.buka_monitoring_ruang)
-        self.ui.pushButton_4.clicked.connect(self.buka_monitoring_pengajuan)
-        self.ui.pushButton_5.clicked.connect(self.load_data)
-        self.ui.pushButton_6.clicked.connect(self.logout)
+        # =================================================
+        # BUTTON NAVIGASI
+        # =================================================
+        self.ui.pushButton.clicked.connect(
+            self.buka_dashboard
+        )
+
+        self.ui.pushButton_2.clicked.connect(
+            self.buka_kelola_akun
+        )
+
+        self.ui.pushButton_3.clicked.connect(
+            self.buka_monitoring_ruang
+        )
+
+        self.ui.pushButton_4.clicked.connect(
+            self.buka_monitoring_pengajuan
+        )
+
+        self.ui.pushButton_5.clicked.connect(
+            self.load_data
+        )
+
+        self.ui.pushButton_6.clicked.connect(
+            self.logout
+        )
 
         self._setup_menubar()
+
         self.load_data()
 
-    def _setup_menubar(self):
-        for act in self.findChildren(QAction):
-            teks = act.text().lower().replace("&", "").strip()
-            if "dashboard" in teks:
-                act.triggered.connect(self.buka_dashboard)
-            elif "kelola akun" in teks:
-                act.triggered.connect(self.buka_kelola_akun)
-            elif "ruang" in teks:
-                act.triggered.connect(self.buka_monitoring_ruang)
-            elif "pengajuan" in teks or "ajuan" in teks:
-                act.triggered.connect(self.buka_monitoring_pengajuan)
-            elif "peminjaman" in teks or "riwayat" in teks:
-                act.triggered.connect(self.load_data)
-            elif "profil" in teks:
-                act.triggered.connect(self.buka_profil)
-            elif "logout" in teks or "keluar" in teks:
-                act.triggered.connect(self.logout)
+    # =====================================================
+    # SIMPAN GEOMETRY, FONT, STYLE ASLI
+    # =====================================================
+    def _simpan_tampilan_awal(self):
 
-    def _atur_proporsi_kolom(self, header):
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.Stretch)
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        self._geometry_awal.clear()
+        self._font_awal.clear()
+        self._style_awal.clear()
+        self._minmax_awal.clear()
 
-    def _update_statistik_kartu(self):
-        conn = get_db_connection()
-        cursor = conn.cursor()
+        for widget in self._central.findChildren(QWidget):
 
-        cursor.execute("SELECT COUNT(*) FROM pengguna WHERE role = 'oki'")
-        jml_oki = cursor.fetchone()[0]
+            self._geometry_awal[widget] = (
+                widget.geometry()
+            )
 
-        cursor.execute("SELECT COUNT(*) FROM ruang")
-        jml_ruang = cursor.fetchone()[0]
+            self._font_awal[widget] = (
+                widget.font()
+            )
 
-        cursor.execute("SELECT COUNT(*) FROM pengajuan_peminjaman WHERE status_pengajuan = 'Menunggu'")
-        jml_menunggu = cursor.fetchone()[0]
+            self._style_awal[widget] = (
+                widget.styleSheet()
+            )
 
-        cursor.execute(
-            "SELECT COUNT(*) FROM pengajuan_peminjaman WHERE status_pengajuan IN ('Disetujui', 'Selesai')"
-        )
-        jml_disetujui = cursor.fetchone()[0]
-        conn.close()
+            self._minmax_awal[widget] = (
+                widget.minimumSize(),
+                widget.maximumSize()
+            )
 
-        if len(self.label_angka) >= 4:
-            self.label_angka[0].setText(str(jml_oki))
-            self.label_angka[1].setText(str(jml_ruang))
-            self.label_angka[2].setText(str(jml_menunggu))
-            self.label_angka[3].setText(str(jml_disetujui))
-
-    def _ambil_data_peminjaman(self):
-        data = (self.model.select_pengajuan_admin("Disetujui") or []) + (
-            self.model.select_pengajuan_admin("Selesai") or []
-        )
-        return sorted(data, key=lambda r: r[0])
-
-    def load_data(self):
-        self._update_statistik_kartu()
-        rows = self._ambil_data_peminjaman()
-        headers = ["ID", "Organisasi (OKI)", "Nama Kegiatan", "Ruang", "Waktu Pinjam", "Status"]
+    # =====================================================
+    # MENCARI TABEL AKTIF
+    # =====================================================
+    def _ambil_tabel(self):
 
         if hasattr(self.ui, "tableWidget"):
-            self.ui.tableWidget.setRowCount(len(rows))
+            return self.ui.tableWidget
+
+        if hasattr(self.ui, "tableView"):
+            return self.ui.tableView
+
+        return None
+
+    # =====================================================
+    # RESPONSIVE MAXIMIZE
+    # =====================================================
+    def _atur_responsif_max(self):
+
+        if self._sedang_mengatur:
+            return
+
+        if not self.isMaximized():
+            return
+
+        width = self._central.width()
+        height = self._central.height()
+
+        if width <= 0 or height <= 0:
+            return
+
+        self._sedang_mengatur = True
+
+        try:
+
+            tabel = self._ambil_tabel()
+
+            if tabel is None:
+                return
+
+            # =================================================
+            # GEOMETRY ASLI TABEL
+            # =================================================
+            geo_tabel = self._geometry_awal.get(
+                tabel,
+                tabel.geometry()
+            )
+
+            # =================================================
+            # TENTUKAN AREA KONTEN
+            # =================================================
+            margin_kiri = max(
+                18,
+                geo_tabel.x()
+            )
+
+            margin_kanan = 24
+            margin_bawah = 22
+
+            # Posisi atas tabel tetap mengikuti Designer.
+            # Tabel hanya mengambil ruang kosong tambahan.
+            tabel_x = margin_kiri
+            tabel_y = geo_tabel.y()
+
+            tabel_width = max(
+                300,
+                width - tabel_x - margin_kanan
+            )
+
+            tabel_height = max(
+                180,
+                height - tabel_y - margin_bawah
+            )
+
+            tabel.setGeometry(
+                tabel_x,
+                tabel_y,
+                tabel_width,
+                tabel_height
+            )
+
+            # =================================================
+            # HEADER TABEL
+            # =================================================
+            header = tabel.horizontalHeader()
+
+            self._atur_proporsi_kolom(
+                header
+            )
+
+            header.setMinimumSectionSize(
+                55
+            )
+
+            header.setDefaultAlignment(
+                Qt.AlignCenter
+            )
+
+            # =================================================
+            # BARIS TABEL
+            # =================================================
+            tabel.verticalHeader().setSectionResizeMode(
+                QHeaderView.ResizeToContents
+            )
+
+            # =================================================
+            # FONT TABEL
+            # =================================================
+            font_tabel = QFont(
+                self._font_awal.get(
+                    tabel,
+                    tabel.font()
+                )
+            )
+
+            ukuran = font_tabel.pointSizeF()
+
+            if ukuran <= 0:
+                ukuran = 10
+
+            font_tabel.setPointSizeF(
+                min(ukuran + 1, 13)
+            )
+
+            tabel.setFont(
+                font_tabel
+            )
+
+            # =================================================
+            # FONT KOMPONEN LAIN
+            # =================================================
+            for widget, font_awal in self._font_awal.items():
+
+                if widget is None or widget is tabel:
+                    continue
+
+                font = QFont(
+                    font_awal
+                )
+
+                ukuran = font_awal.pointSizeF()
+
+                if ukuran <= 0:
+                    ukuran = 10
+
+                # Font hanya dinaikkan sedikit.
+                # Tidak mengikuti rasio ukuran window.
+                if isinstance(widget, QLabel):
+
+                    font.setPointSizeF(
+                        min(ukuran + 1, 15)
+                    )
+
+                elif isinstance(widget, QPushButton):
+
+                    font.setPointSizeF(
+                        min(ukuran + 1, 13)
+                    )
+
+                widget.setFont(
+                    font
+                )
+
+            # =================================================
+            # HEADER HALAMAN
+            # =================================================
+            if hasattr(self.ui, "label_11"):
+
+                label = self.ui.label_11
+
+                geo = self._geometry_awal.get(
+                    label,
+                    label.geometry()
+                )
+
+                label.setGeometry(
+                    geo.x(),
+                    geo.y(),
+                    max(
+                        geo.width(),
+                        width - geo.x() - 30
+                    ),
+                    geo.height()
+                )
+
+            # =================================================
+            # BUTTON CETAK
+            # =================================================
+            if hasattr(self.ui, "pushButton_7"):
+
+                tombol = self.ui.pushButton_7
+
+                geo = self._geometry_awal.get(
+                    tombol,
+                    tombol.geometry()
+                )
+
+                tombol_width = geo.width()
+                tombol_height = geo.height()
+
+                # Tetap di area bawah, ukuran tombol tidak
+                # ikut membesar berdasarkan ukuran layar.
+                tombol_x = max(
+                    geo.x(),
+                    width - tombol_width - 25
+                )
+
+                tombol_y = max(
+                    geo.y(),
+                    height - tombol_height - 20
+                )
+
+                tombol.setGeometry(
+                    tombol_x,
+                    tombol_y,
+                    tombol_width,
+                    tombol_height
+                )
+
+                # Tabel tidak menutupi tombol cetak.
+                tabel.setGeometry(
+                    tabel_x,
+                    tabel_y,
+                    tabel_width,
+                    max(
+                        180,
+                        tombol_y - tabel_y - 18
+                    )
+                )
+
+        finally:
+            self._sedang_mengatur = False
+
+    # =====================================================
+    # RESTORE TAMPILAN DESIGNER
+    # =====================================================
+    def _kembalikan_tampilan_awal(self):
+
+        if self._sedang_mengatur:
+            return
+
+        self._sedang_mengatur = True
+
+        try:
+
+            for widget, geometry in self._geometry_awal.items():
+
+                if widget is not None:
+                    widget.setGeometry(
+                        geometry
+                    )
+
+            for widget, font in self._font_awal.items():
+
+                if widget is not None:
+                    widget.setFont(
+                        font
+                    )
+
+            for widget, style in self._style_awal.items():
+
+                if widget is not None:
+                    widget.setStyleSheet(
+                        style
+                    )
+
+            for widget, ukuran in self._minmax_awal.items():
+
+                if widget is not None:
+
+                    minimum, maximum = ukuran
+
+                    widget.setMinimumSize(
+                        minimum
+                    )
+
+                    widget.setMaximumSize(
+                        maximum
+                    )
+
+            tabel = self._ambil_tabel()
+
+            if tabel is not None:
+
+                self._atur_proporsi_kolom(
+                    tabel.horizontalHeader()
+                )
+
+                tabel.verticalHeader().setSectionResizeMode(
+                    QHeaderView.Interactive
+                )
+
+        finally:
+            self._sedang_mengatur = False
+
+    # =====================================================
+    # RESIZE EVENT
+    # =====================================================
+    def resizeEvent(self, event):
+
+        super().resizeEvent(event)
+
+        if self.isMaximized():
+
+            QTimer.singleShot(
+                0,
+                self._atur_responsif_max
+            )
+
+        else:
+
+            self._kembalikan_tampilan_awal()
+
+    # =====================================================
+    # WINDOW STATE EVENT
+    # =====================================================
+    def changeEvent(self, event):
+
+        super().changeEvent(event)
+
+        if event.type() == event.WindowStateChange:
+
+            if self.isMaximized():
+
+                QTimer.singleShot(
+                    0,
+                    self._atur_responsif_max
+                )
+
+            else:
+
+                self._kembalikan_tampilan_awal()
+
+    # =====================================================
+    # MENU BAR
+    # =====================================================
+    def _setup_menubar(self):
+
+        for act in self.findChildren(QAction):
+
+            teks = (
+                act.text()
+                .lower()
+                .replace("&", "")
+                .strip()
+            )
+
+            if "dashboard" in teks:
+
+                act.triggered.connect(
+                    self.buka_dashboard
+                )
+
+            elif "kelola akun" in teks:
+
+                act.triggered.connect(
+                    self.buka_kelola_akun
+                )
+
+            elif "ruang" in teks:
+
+                act.triggered.connect(
+                    self.buka_monitoring_ruang
+                )
+
+            elif "pengajuan" in teks or "ajuan" in teks:
+
+                act.triggered.connect(
+                    self.buka_monitoring_pengajuan
+                )
+
+            elif "peminjaman" in teks or "riwayat" in teks:
+
+                act.triggered.connect(
+                    self.load_data
+                )
+
+            elif "profil" in teks:
+
+                act.triggered.connect(
+                    self.buka_profil
+                )
+
+            elif "logout" in teks or "keluar" in teks:
+
+                act.triggered.connect(
+                    self.logout
+                )
+
+    # =====================================================
+    # PROPORSI KOLOM
+    # =====================================================
+    def _atur_proporsi_kolom(self, header):
+
+        header.setSectionResizeMode(
+            0,
+            QHeaderView.ResizeToContents
+        )
+
+        header.setSectionResizeMode(
+            1,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            2,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            3,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            4,
+            QHeaderView.ResizeToContents
+        )
+
+        header.setSectionResizeMode(
+            5,
+            QHeaderView.ResizeToContents
+        )
+
+    # =====================================================
+    # UPDATE STATISTIK
+    # =====================================================
+    def _update_statistik_kartu(self):
+
+        conn = None
+        cursor = None
+
+        try:
+
+            conn = get_db_connection()
+            cursor = conn.cursor()
+
+            cursor.execute(
+                "SELECT COUNT(*) FROM pengguna WHERE role = 'oki'"
+            )
+
+            jml_oki = cursor.fetchone()[0]
+
+            cursor.execute(
+                "SELECT COUNT(*) FROM ruang"
+            )
+
+            jml_ruang = cursor.fetchone()[0]
+
+            cursor.execute(
+                """
+                SELECT COUNT(*)
+                FROM pengajuan_peminjaman
+                WHERE status_pengajuan = 'Menunggu'
+                """
+            )
+
+            jml_menunggu = cursor.fetchone()[0]
+
+            cursor.execute(
+                """
+                SELECT COUNT(*)
+                FROM pengajuan_peminjaman
+                WHERE status_pengajuan IN ('Disetujui', 'Selesai')
+                """
+            )
+
+            jml_disetujui = cursor.fetchone()[0]
+
+        finally:
+
+            if cursor:
+                cursor.close()
+
+            if conn:
+                conn.close()
+
+        if len(self.label_angka) >= 4:
+
+            self.label_angka[0].setText(
+                str(jml_oki)
+            )
+
+            self.label_angka[1].setText(
+                str(jml_ruang)
+            )
+
+            self.label_angka[2].setText(
+                str(jml_menunggu)
+            )
+
+            self.label_angka[3].setText(
+                str(jml_disetujui)
+            )
+
+    # =====================================================
+    # AMBIL DATA PEMINJAMAN
+    # =====================================================
+    def _ambil_data_peminjaman(self):
+
+        data = (
+            self.model.select_pengajuan_admin("Disetujui")
+            or []
+        ) + (
+            self.model.select_pengajuan_admin("Selesai")
+            or []
+        )
+
+        return sorted(
+            data,
+            key=lambda r: r[0]
+        )
+
+    # =====================================================
+    # LOAD DATA
+    # =====================================================
+    def load_data(self):
+
+        self._update_statistik_kartu()
+
+        rows = self._ambil_data_peminjaman()
+
+        headers = [
+            "ID",
+            "Organisasi (OKI)",
+            "Nama Kegiatan",
+            "Ruang",
+            "Waktu Pinjam",
+            "Status"
+        ]
+
+        if hasattr(self.ui, "tableWidget"):
+
+            table = self.ui.tableWidget
+
+            table.setRowCount(
+                len(rows)
+            )
+
             for idx, row in enumerate(rows):
-                waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')} s/d {row[6].strftime('%H:%M')}"
-                items = [str(row[0]), row[1], row[2], f"{row[3]} - {row[4]}", waktu, row[7]]
+
+                waktu = (
+                    f"{row[5].strftime('%d-%m-%Y %H:%M')} "
+                    f"s/d {row[6].strftime('%H:%M')}"
+                )
+
+                items = [
+                    str(row[0]),
+                    row[1],
+                    row[2],
+                    f"{row[3]} - {row[4]}",
+                    waktu,
+                    row[7]
+                ]
+
                 for col, val in enumerate(items):
-                    item = QTableWidgetItem(val)
-                    item.setData(Qt.UserRole, row[0])
+
+                    item = QTableWidgetItem(
+                        str(val or "-")
+                    )
+
+                    item.setData(
+                        Qt.UserRole,
+                        row[0]
+                    )
+
                     if col in (0, 4, 5):
-                        item.setTextAlignment(Qt.AlignCenter)
-                    self.ui.tableWidget.setItem(idx, col, item)
-            self.ui.tableWidget.resizeRowsToContents()
+
+                        item.setTextAlignment(
+                            Qt.AlignCenter
+                        )
+
+                    table.setItem(
+                        idx,
+                        col,
+                        item
+                    )
+
+            table.resizeRowsToContents()
 
         elif hasattr(self.ui, "tableView"):
+
             self.table_model.clear()
-            self.table_model.setHorizontalHeaderLabels(headers)
-            self._atur_proporsi_kolom(self.ui.tableView.horizontalHeader())
+
+            self.table_model.setHorizontalHeaderLabels(
+                headers
+            )
+
+            self._atur_proporsi_kolom(
+                self.ui.tableView.horizontalHeader()
+            )
 
             for row in rows:
-                waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')} s/d {row[6].strftime('%H:%M')}"
 
-                item_id = QStandardItem(str(row[0]))
-                item_id.setData(row[0], Qt.UserRole)
-                item_id.setTextAlignment(Qt.AlignCenter)
+                waktu = (
+                    f"{row[5].strftime('%d-%m-%Y %H:%M')} "
+                    f"s/d {row[6].strftime('%H:%M')}"
+                )
 
-                item_waktu = QStandardItem(waktu)
-                item_waktu.setTextAlignment(Qt.AlignCenter)
+                item_id = QStandardItem(
+                    str(row[0])
+                )
 
-                item_status = QStandardItem(row[7])
-                item_status.setTextAlignment(Qt.AlignCenter)
+                item_id.setData(
+                    row[0],
+                    Qt.UserRole
+                )
+
+                item_id.setTextAlignment(
+                    Qt.AlignCenter
+                )
+
+                item_waktu = QStandardItem(
+                    waktu
+                )
+
+                item_waktu.setTextAlignment(
+                    Qt.AlignCenter
+                )
+
+                item_status = QStandardItem(
+                    str(row[7] or "-")
+                )
+
+                item_status.setTextAlignment(
+                    Qt.AlignCenter
+                )
 
                 self.table_model.appendRow([
                     item_id,
-                    QStandardItem(row[1]),
-                    QStandardItem(row[2]),
-                    QStandardItem(f"{row[3]} - {row[4]}"),
+                    QStandardItem(str(row[1] or "-")),
+                    QStandardItem(str(row[2] or "-")),
+                    QStandardItem(
+                        f"{row[3]} - {row[4]}"
+                    ),
                     item_waktu,
-                    item_status,
+                    item_status
                 ])
+
             self.ui.tableView.resizeRowsToContents()
 
+    # =====================================================
+    # CETAK PDF
+    # =====================================================
     def cetak_riwayat_pdf(self):
+
         rows = self._ambil_data_peminjaman()
+
         if not rows:
-            QMessageBox.warning(self, "Data Kosong", "Belum ada data peminjaman untuk dicetak.")
+
+            QMessageBox.warning(
+                self,
+                "Data Kosong",
+                "Belum ada data peminjaman untuk dicetak."
+            )
+
             return
 
-        default_name = f"Riwayat_Peminjaman_Ruang_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
-        file_path, _ = QFileDialog.getSaveFileName(
-            self, "Simpan Laporan Riwayat Peminjaman", default_name, "PDF Files (*.pdf)"
+        default_name = (
+            "Riwayat_Peminjaman_Ruang_"
+            f"{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
         )
+
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Simpan Laporan Riwayat Peminjaman",
+            default_name,
+            "PDF Files (*.pdf)"
+        )
+
         if not file_path:
             return
 
-        printer = QPrinter(QPrinter.HighResolution)
-        printer.setOutputFormat(QPrinter.PdfFormat)
-        printer.setOutputFileName(file_path)
-        printer.setOrientation(QPrinter.Landscape)
+        printer = QPrinter(
+            QPrinter.HighResolution
+        )
+
+        printer.setOutputFormat(
+            QPrinter.PdfFormat
+        )
+
+        printer.setOutputFileName(
+            file_path
+        )
+
+        printer.setOrientation(
+            QPrinter.Landscape
+        )
 
         painter = QPainter()
+
         if not painter.begin(printer):
-            QMessageBox.critical(self, "Error", "Gagal membuat file PDF.")
+
+            QMessageBox.critical(
+                self,
+                "Error",
+                "Gagal membuat file PDF."
+            )
+
             return
 
         page_rect = printer.pageRect()
-        margin = int(page_rect.width() * 0.04)
-        usable_w = page_rect.width() - (2 * margin)
+
+        margin = int(
+            page_rect.width() * 0.04
+        )
+
+        usable_w = (
+            page_rect.width()
+            - (2 * margin)
+        )
+
         y = margin
 
-        # Judul Laporan
-        painter.setPen(QColor("#3368A0"))
-        painter.setFont(QFont("Arial", 14, QFont.Bold))
-        painter.drawText(QRect(margin, y, usable_w, 320), Qt.AlignCenter, "POLITEKNIK NEGERI MALANG - PSDKU KEDIRI")
+        painter.setPen(
+            QColor("#3368A0")
+        )
+
+        painter.setFont(
+            QFont("Arial", 14, QFont.Bold)
+        )
+
+        painter.drawText(
+            QRect(
+                margin,
+                y,
+                usable_w,
+                320
+            ),
+            Qt.AlignCenter,
+            "POLITEKNIK NEGERI MALANG - PSDKU KEDIRI"
+        )
+
         y += 300
 
-        painter.setPen(QColor("#1E293B"))
-        painter.setFont(QFont("Arial", 11, QFont.Bold))
-        painter.drawText(QRect(margin, y, usable_w, 280), Qt.AlignCenter, "LAPORAN RIWAYAT PEMINJAMAN RUANG KAMPUS")
+        painter.setPen(
+            QColor("#1E293B")
+        )
+
+        painter.setFont(
+            QFont("Arial", 11, QFont.Bold)
+        )
+
+        painter.drawText(
+            QRect(
+                margin,
+                y,
+                usable_w,
+                280
+            ),
+            Qt.AlignCenter,
+            "LAPORAN RIWAYAT PEMINJAMAN RUANG KAMPUS"
+        )
+
         y += 280
 
-        nama_admin = self.user.get("nama", "Administrator Kampus (Admin)") if isinstance(self.user, dict) else "Administrator Kampus (Admin)"
-        tgl_cetak = datetime.now().strftime("%d-%m-%Y %H:%M")
-        painter.setPen(QColor("#475569"))
-        painter.setFont(QFont("Arial", 8))
-        painter.drawText(
-            QRect(margin, y, usable_w, 240),
-            Qt.AlignCenter,
-            f"Dicetak oleh: {nama_admin} (Admin) | Tanggal Cetak: {tgl_cetak}"
+        nama_admin = (
+            self.user.get(
+                "nama",
+                "Administrator Kampus (Admin)"
+            )
+            if isinstance(self.user, dict)
+            else "Administrator Kampus (Admin)"
         )
+
+        tgl_cetak = datetime.now().strftime(
+            "%d-%m-%Y %H:%M"
+        )
+
+        painter.setPen(
+            QColor("#475569")
+        )
+
+        painter.setFont(
+            QFont("Arial", 8)
+        )
+
+        painter.drawText(
+            QRect(
+                margin,
+                y,
+                usable_w,
+                240
+            ),
+            Qt.AlignCenter,
+            (
+                f"Dicetak oleh: {nama_admin} (Admin) "
+                f"| Tanggal Cetak: {tgl_cetak}"
+            )
+        )
+
         y += 260
 
-        painter.setPen(QPen(QColor("#3368A0"), 25))
-        painter.drawLine(margin, y, margin + usable_w, y)
+        painter.setPen(
+            QPen(
+                QColor("#3368A0"),
+                25
+            )
+        )
+
+        painter.drawLine(
+            margin,
+            y,
+            margin + usable_w,
+            y
+        )
+
         y += 180
 
-        # Proporsi lebar 6 kolom (total = 1.0)
-        rasio = [0.06, 0.20, 0.24, 0.20, 0.18, 0.12]
-        col_widths = [int(usable_w * r) for r in rasio]
-        headers = ["No", "Organisasi (OKI)", "Nama Kegiatan", "Ruang", "Waktu Pinjam", "Status"]
+        rasio = [
+            0.06,
+            0.20,
+            0.24,
+            0.20,
+            0.18,
+            0.12
+        ]
+
+        col_widths = [
+            int(usable_w * r)
+            for r in rasio
+        ]
+
+        headers = [
+            "No",
+            "Organisasi (OKI)",
+            "Nama Kegiatan",
+            "Ruang",
+            "Waktu Pinjam",
+            "Status"
+        ]
 
         def gambar_header(pos_y):
+
             row_h = 420
             x = margin
-            painter.setFont(QFont("Arial", 9, QFont.Bold))
+
+            painter.setFont(
+                QFont("Arial", 9, QFont.Bold)
+            )
+
             for i, h_text in enumerate(headers):
-                rect = QRect(x, pos_y, col_widths[i], row_h)
-                painter.fillRect(rect, QColor("#3368A0"))
-                painter.setPen(QPen(QColor("#94A3B8"), 10))
-                painter.drawRect(rect)
-                painter.setPen(QColor("#FFFFFF"))
-                painter.drawText(rect, Qt.AlignCenter | Qt.TextWordWrap, h_text)
+
+                rect = QRect(
+                    x,
+                    pos_y,
+                    col_widths[i],
+                    row_h
+                )
+
+                painter.fillRect(
+                    rect,
+                    QColor("#3368A0")
+                )
+
+                painter.setPen(
+                    QPen(
+                        QColor("#94A3B8"),
+                        10
+                    )
+                )
+
+                painter.drawRect(
+                    rect
+                )
+
+                painter.setPen(
+                    QColor("#FFFFFF")
+                )
+
+                painter.drawText(
+                    rect,
+                    Qt.AlignCenter | Qt.TextWordWrap,
+                    h_text
+                )
+
                 x += col_widths[i]
+
             return pos_y + row_h
 
         y = gambar_header(y)
-        painter.setFont(QFont("Arial", 8))
+
+        painter.setFont(
+            QFont("Arial", 8)
+        )
 
         for no, row in enumerate(rows, start=1):
-            waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')}\ns/d {row[6].strftime('%H:%M')}"
+
+            waktu = (
+                f"{row[5].strftime('%d-%m-%Y %H:%M')}\n"
+                f"s/d {row[6].strftime('%H:%M')}"
+            )
+
             isi_kolom = [
                 str(no),
                 str(row[1] or "-"),
@@ -271,87 +1157,238 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             ]
 
             row_h = 520
+
             if y + row_h > page_rect.height() - margin:
+
                 printer.newPage()
-                y = gambar_header(margin)
-                painter.setFont(QFont("Arial", 8))
+
+                y = gambar_header(
+                    margin
+                )
+
+                painter.setFont(
+                    QFont("Arial", 8)
+                )
 
             x = margin
-            bg_color = QColor("#F4F7FA") if no % 2 == 0 else QColor("#FFFFFF")
-            for i, val in enumerate(isi_kolom):
-                rect = QRect(x, y, col_widths[i], row_h)
-                painter.fillRect(rect, bg_color)
-                painter.setPen(QPen(QColor("#CBD5E1"), 10))
-                painter.drawRect(rect)
 
-                painter.setPen(QColor("#1E293B"))
-                text_rect = rect.adjusted(60, 30, -60, -30)
-                align = (Qt.AlignCenter if i in (0, 4, 5) else (Qt.AlignLeft | Qt.AlignVCenter)) | Qt.TextWordWrap
-                painter.drawText(text_rect, align, val)
+            bg_color = (
+                QColor("#F4F7FA")
+                if no % 2 == 0
+                else QColor("#FFFFFF")
+            )
+
+            for i, val in enumerate(isi_kolom):
+
+                rect = QRect(
+                    x,
+                    y,
+                    col_widths[i],
+                    row_h
+                )
+
+                painter.fillRect(
+                    rect,
+                    bg_color
+                )
+
+                painter.setPen(
+                    QPen(
+                        QColor("#CBD5E1"),
+                        10
+                    )
+                )
+
+                painter.drawRect(
+                    rect
+                )
+
+                painter.setPen(
+                    QColor("#1E293B")
+                )
+
+                text_rect = rect.adjusted(
+                    60,
+                    30,
+                    -60,
+                    -30
+                )
+
+                align = (
+                    Qt.AlignCenter
+                    if i in (0, 4, 5)
+                    else Qt.AlignLeft | Qt.AlignVCenter
+                )
+
+                painter.drawText(
+                    text_rect,
+                    align | Qt.TextWordWrap,
+                    val
+                )
+
                 x += col_widths[i]
 
             y += row_h
 
         painter.end()
 
-        QMessageBox.information(self, "Berhasil", f"Laporan riwayat peminjaman berhasil disimpan di:\n{file_path}")
-        QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(file_path)))
+        QMessageBox.information(
+            self,
+            "Berhasil",
+            (
+                "Laporan riwayat peminjaman berhasil "
+                f"disimpan di:\n{file_path}"
+            )
+        )
 
+        QDesktopServices.openUrl(
+            QUrl.fromLocalFile(
+                os.path.abspath(file_path)
+            )
+        )
+
+    # =====================================================
+    # DETAIL PENGAJUAN
+    # =====================================================
     def buka_detail_pengajuan(self):
+
         id_pengajuan = None
+
         if hasattr(self.ui, "tableWidget"):
-            row_idx = self.ui.tableWidget.currentRow()
+
+            row_idx = (
+                self.ui.tableWidget.currentRow()
+            )
+
             if row_idx < 0:
                 return
-            id_pengajuan = self.ui.tableWidget.item(row_idx, 0).data(Qt.UserRole)
+
+            item = self.ui.tableWidget.item(
+                row_idx,
+                0
+            )
+
+            if item:
+                id_pengajuan = item.data(
+                    Qt.UserRole
+                )
+
         elif hasattr(self.ui, "tableView"):
-            indexes = self.ui.tableView.selectionModel().selectedRows()
+
+            indexes = (
+                self.ui.tableView
+                .selectionModel()
+                .selectedRows()
+            )
+
             if not indexes:
                 return
-            id_pengajuan = self.table_model.item(indexes[0].row(), 0).data(Qt.UserRole)
+
+            id_pengajuan = (
+                self.table_model
+                .item(indexes[0].row(), 0)
+                .data(Qt.UserRole)
+            )
 
         if id_pengajuan:
-            from controller.dialog_detail_pengajuan import DialogDetailPengajuanController
-            dialog = DialogDetailPengajuanController(id_pengajuan, parent=self)
+
+            from controller.dialog_detail_pengajuan import (
+                DialogDetailPengajuanController
+            )
+
+            dialog = DialogDetailPengajuanController(
+                id_pengajuan,
+                parent=self
+            )
+
             dialog.exec_()
 
-    def buka_dashboard(self):
-        from controller.dashboard_admin import DashboardAdminController
-        self.win = DashboardAdminController(self.user)
+    # =====================================================
+    # NAVIGASI
+    # =====================================================
+    def _pindah_halaman(self, controller):
+
+        sebelumnya_max = self.isMaximized()
+
+        self.win = controller
         self.win.show()
+
+        if sebelumnya_max:
+            self.win.showMaximized()
+
         self.close()
+
+    def buka_dashboard(self):
+
+        from controller.dashboard_admin import (
+            DashboardAdminController
+        )
+
+        self._pindah_halaman(
+            DashboardAdminController(self.user)
+        )
 
     def buka_kelola_akun(self):
-        from controller.admin_kelola_akun import AdminKelolaAkunController
-        self.win = AdminKelolaAkunController(self.user)
-        self.win.show()
-        self.close()
+
+        from controller.admin_kelola_akun import (
+            AdminKelolaAkunController
+        )
+
+        self._pindah_halaman(
+            AdminKelolaAkunController(self.user)
+        )
 
     def buka_monitoring_ruang(self):
-        from controller.admin_monitoring_ruang import AdminMonitoringRuangController
-        self.win = AdminMonitoringRuangController(self.user)
-        self.win.show()
-        self.close()
+
+        from controller.admin_monitoring_ruang import (
+            AdminMonitoringRuangController
+        )
+
+        self._pindah_halaman(
+            AdminMonitoringRuangController(self.user)
+        )
 
     def buka_monitoring_pengajuan(self):
-        from controller.admin_monitoring_pengajuan import AdminMonitoringPengajuanController
-        self.win = AdminMonitoringPengajuanController(self.user)
-        self.win.show()
-        self.close()
+
+        from controller.admin_monitoring_pengajuan import (
+            AdminMonitoringPengajuanController
+        )
+
+        self._pindah_halaman(
+            AdminMonitoringPengajuanController(self.user)
+        )
 
     def buka_profil(self):
-        from controller.admin_lihat_profil import AdminLihatProfilController
-        self.win = AdminLihatProfilController(self.user)
-        self.win.show()
-        self.close()
 
-    def logout(self):
-        reply = QMessageBox.question(
-            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        from controller.admin_lihat_profil import (
+            AdminLihatProfilController
         )
+
+        self._pindah_halaman(
+            AdminLihatProfilController(self.user)
+        )
+
+    # =====================================================
+    # LOGOUT
+    # =====================================================
+    def logout(self):
+
+        reply = QMessageBox.question(
+            self,
+            "Konfirmasi Logout",
+            "Apakah Anda yakin ingin keluar dari sistem?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
         if reply == QMessageBox.Yes:
-            from controller.login import LoginController
+
+            from controller.login import (
+                LoginController
+            )
+
             self.win = LoginController()
+
             self.win.show()
+
             self.close()

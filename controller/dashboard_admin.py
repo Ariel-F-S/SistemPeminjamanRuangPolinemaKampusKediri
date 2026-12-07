@@ -1,5 +1,18 @@
-from PyQt5.QtWidgets import QMainWindow, QMessageBox, QTableWidgetItem, QHeaderView, QAbstractItemView, QAction
+
+from PyQt5.QtWidgets import (
+    QMainWindow,
+    QMessageBox,
+    QTableWidgetItem,
+    QHeaderView,
+    QAbstractItemView,
+    QAction,
+    QVBoxLayout,
+    QHBoxLayout,
+    QGridLayout,
+    QSizePolicy
+)
 from PyQt5.QtCore import Qt
+
 from ui.dashboard_admin import Ui_MainWindow
 from model.User import User
 
@@ -7,131 +20,649 @@ from model.User import User
 class DashboardAdminController(QMainWindow):
     def __init__(self, user_data):
         super().__init__()
+
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
+
         self.user = user_data
         self.model = User()
 
+        # Susunan dashboard mengikuti file UI Designer
+        self._setup_responsive_layout()
+
+        # Pengaturan tabel
+        self._setup_table()
+
+        # Label kartu ringkasan
         self.ui.label_2.setText("Akun OKI :")
         self.ui.label_5.setText("Akun BMN :")
         self.ui.label_7.setText("Akun Admin :")
-        self.ui.label_7.setStyleSheet(self.ui.label_7.styleSheet() + "\npadding-left: 8px;")
 
-        self.ui.tableWidget.setColumnCount(6)
-        self.ui.tableWidget.setHorizontalHeaderLabels([
-            "ID", "OKI", "Kegiatan", "Ruang", "Waktu Pinjam", "Status"
-        ])
+        # Angka ringkasan
+        self.ui.label_4.setAlignment(Qt.AlignCenter)
+        self.ui.label_6.setAlignment(Qt.AlignCenter)
+        self.ui.label_8.setAlignment(Qt.AlignCenter)
+        self.ui.label_10.setAlignment(Qt.AlignCenter)
 
-        header = self.ui.tableWidget.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.Stretch)
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        # Klik dua kali tabel untuk detail pengajuan
+        self.ui.tableWidget.doubleClicked.connect(
+            self.buka_detail_pengajuan
+        )
 
-        self.ui.tableWidget.verticalHeader().setVisible(False)
-        self.ui.tableWidget.setWordWrap(True)
-        self.ui.tableWidget.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.ui.tableWidget.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.ui.tableWidget.doubleClicked.connect(self.buka_detail_pengajuan)
+        # Tombol sidebar
+        self.ui.pushButton.clicked.connect(
+            self.load_data
+        )
 
-        self.ui.pushButton.clicked.connect(self.load_data)
-        self.ui.pushButton_2.clicked.connect(self.buka_kelola_akun)
-        self.ui.pushButton_3.clicked.connect(self.buka_monitoring_ruang)
-        self.ui.pushButton_4.clicked.connect(self.buka_monitoring_pengajuan)
-        self.ui.pushButton_5.clicked.connect(self.buka_monitoring_peminjaman)
-        self.ui.pushButton_6.clicked.connect(self.logout)
+        self.ui.pushButton_2.clicked.connect(
+            self.buka_kelola_akun
+        )
+
+        self.ui.pushButton_3.clicked.connect(
+            self.buka_monitoring_ruang
+        )
+
+        self.ui.pushButton_4.clicked.connect(
+            self.buka_monitoring_pengajuan
+        )
+
+        self.ui.pushButton_5.clicked.connect(
+            self.buka_monitoring_peminjaman
+        )
+
+        self.ui.pushButton_6.clicked.connect(
+            self.logout
+        )
 
         self._setup_menubar()
         self.load_data()
 
+    # =====================================================
+    # RESPONSIVE LAYOUT DASHBOARD
+    # =====================================================
+    def _setup_responsive_layout(self):
+        central = self.ui.centralwidget
+
+        # Hindari layout bertumpuk
+        if central.layout() is not None:
+            return
+
+        root_layout = QVBoxLayout(central)
+        root_layout.setContentsMargins(
+            20, 12, 20, 18
+        )
+        root_layout.setSpacing(14)
+
+        # HEADER
+        root_layout.addWidget(self.ui.label_3)
+
+        # BODY: SIDEBAR + KONTEN
+        body_layout = QHBoxLayout()
+        body_layout.setSpacing(22)
+
+        # ================= SIDEBAR =================
+        sidebar_layout = QVBoxLayout()
+        sidebar_layout.setSpacing(12)
+
+        sidebar_buttons = [
+            self.ui.pushButton,
+            self.ui.pushButton_2,
+            self.ui.pushButton_3,
+            self.ui.pushButton_4,
+            self.ui.pushButton_5,
+            self.ui.pushButton_6
+        ]
+
+        for button in sidebar_buttons:
+            button.setMinimumWidth(130)
+            button.setMaximumWidth(165)
+            button.setFixedHeight(34)
+
+            sidebar_layout.addWidget(button)
+
+        sidebar_layout.addStretch(1)
+
+        # ================= KONTEN UTAMA =================
+        content_layout = QVBoxLayout()
+        content_layout.setSpacing(12)
+
+        content_layout.addWidget(self.ui.label)
+
+        # KARTU RINGKASAN
+        cards_layout = QGridLayout()
+        cards_layout.setHorizontalSpacing(14)
+        cards_layout.setVerticalSpacing(12)
+
+        frames = [
+            self.ui.frame,
+            self.ui.frame_2,
+            self.ui.frame_3
+        ]
+
+        label_pairs = [
+            (self.ui.label_2, self.ui.label_4),
+            (self.ui.label_5, self.ui.label_6),
+            (self.ui.label_7, self.ui.label_8)
+        ]
+
+        for index, frame in enumerate(frames):
+            frame.setMinimumHeight(48)
+            frame.setSizePolicy(
+                QSizePolicy.Expanding,
+                QSizePolicy.Fixed
+            )
+
+            frame_layout = frame.layout()
+
+            if frame_layout is None:
+                frame_layout = QHBoxLayout(frame)
+                frame_layout.setContentsMargins(
+                    10, 4, 10, 4
+                )
+                frame_layout.setSpacing(4)
+
+            label_judul, label_angka = label_pairs[index]
+
+            # Label kategori dibuat cukup untuk teksnya
+            label_judul.setMinimumWidth(85)
+            label_judul.setMaximumWidth(105)
+            label_judul.setSizePolicy(
+                QSizePolicy.Preferred,
+                QSizePolicy.Preferred
+            )
+
+            # Angka mengambil sisa ruang kartu
+            label_angka.setMinimumWidth(35)
+            label_angka.setSizePolicy(
+                QSizePolicy.Expanding,
+                QSizePolicy.Preferred
+            )
+
+            frame_layout.addWidget(
+                label_judul,
+                0
+            )
+
+            frame_layout.addWidget(
+                label_angka,
+                1
+            )
+
+            cards_layout.addWidget(
+                frame,
+                0,
+                index
+            )
+
+        # Semua kartu memiliki lebar seimbang
+        for column in range(3):
+            cards_layout.setColumnStretch(
+                column,
+                1
+            )
+
+        content_layout.addLayout(cards_layout)
+
+        # KARTU TOTAL PEMINJAMAN DISETUJUI
+        self.ui.frame_4.setMinimumHeight(48)
+        self.ui.frame_4.setMaximumHeight(60)
+
+        self.ui.frame_4.setSizePolicy(
+            QSizePolicy.Expanding,
+            QSizePolicy.Fixed
+        )
+
+        frame4_layout = self.ui.frame_4.layout()
+
+        if frame4_layout is None:
+            frame4_layout = QHBoxLayout(
+                self.ui.frame_4
+            )
+
+            frame4_layout.setContentsMargins(
+                12, 4, 12, 4
+            )
+
+            frame4_layout.setSpacing(8)
+
+        self.ui.label_9.setSizePolicy(
+            QSizePolicy.Expanding,
+            QSizePolicy.Preferred
+        )
+
+        self.ui.label_10.setMinimumWidth(50)
+        self.ui.label_10.setMaximumWidth(100)
+
+        self.ui.label_10.setSizePolicy(
+            QSizePolicy.Preferred,
+            QSizePolicy.Preferred
+        )
+
+        frame4_layout.addWidget(
+            self.ui.label_9,
+            1
+        )
+
+        frame4_layout.addWidget(
+            self.ui.label_10
+        )
+
+        content_layout.addWidget(
+            self.ui.frame_4
+        )
+
+        # JUDUL AKTIVITAS
+        content_layout.addWidget(
+            self.ui.label_11
+        )
+
+        # TABEL
+        # Tabel akan mengisi sisa ruang konten
+        self.ui.tableWidget.setMinimumHeight(260)
+
+        self.ui.tableWidget.setSizePolicy(
+            QSizePolicy.Expanding,
+            QSizePolicy.Expanding
+        )
+
+        content_layout.addWidget(
+            self.ui.tableWidget,
+            stretch=1
+        )
+
+        # GABUNGKAN SIDEBAR DAN KONTEN
+        body_layout.addLayout(
+            sidebar_layout
+        )
+
+        body_layout.addLayout(
+            content_layout,
+            stretch=1
+        )
+
+        root_layout.addLayout(
+            body_layout,
+            stretch=1
+        )
+
+    # =====================================================
+    # PENGATURAN TABEL
+    # =====================================================
+    def _setup_table(self):
+        table = self.ui.tableWidget
+
+        table.setColumnCount(6)
+
+        table.setHorizontalHeaderLabels([
+            "ID",
+            "OKI",
+            "Kegiatan",
+            "Ruang",
+            "Waktu Pinjam",
+            "Status"
+        ])
+
+        # Ukuran tabel mengikuti ruang konten
+        table.setMinimumHeight(260)
+
+        table.setSizePolicy(
+            QSizePolicy.Expanding,
+            QSizePolicy.Expanding
+        )
+
+        # Pengaturan header kolom
+        header = table.horizontalHeader()
+
+        header.setMinimumHeight(38)
+
+        header.setSectionResizeMode(
+            0,
+            QHeaderView.ResizeToContents
+        )
+
+        header.setSectionResizeMode(
+            1,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            2,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            3,
+            QHeaderView.Stretch
+        )
+
+        header.setSectionResizeMode(
+            4,
+            QHeaderView.ResizeToContents
+        )
+
+        header.setSectionResizeMode(
+            5,
+            QHeaderView.ResizeToContents
+        )
+
+        # Pengaturan baris
+        table.verticalHeader().setVisible(False)
+
+        table.verticalHeader().setDefaultSectionSize(
+            42
+        )
+
+        table.verticalHeader().setMinimumSectionSize(
+            35
+        )
+
+        # Interaksi tabel
+        table.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
+
+        table.setSelectionMode(
+            QAbstractItemView.SingleSelection
+        )
+
+        table.setEditTriggers(
+            QAbstractItemView.NoEditTriggers
+        )
+
+        table.setWordWrap(True)
+        table.setAlternatingRowColors(True)
+
+        # Tampilan tabel
+        table.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                border: 2px solid #C8DFDB;
+                border-radius: 8px;
+                gridline-color: #E5ECEA;
+                selection-background-color: #DCEAF5;
+                selection-color: #263F55;
+                font-size: 10pt;
+            }
+
+            QHeaderView::section {
+                background-color: #3368A0;
+                color: #FFFFFF;
+                font-weight: bold;
+                padding: 8px;
+                border: none;
+            }
+
+            QTableWidget::item {
+                padding: 6px;
+            }
+        """)
+
+    # =====================================================
+    # MENU BAR
+    # =====================================================
     def _setup_menubar(self):
         for act in self.findChildren(QAction):
-            teks = act.text().lower().replace("&", "").strip()
+            teks = (
+                act.text()
+                .lower()
+                .replace("&", "")
+                .strip()
+            )
+
             if "dashboard" in teks:
-                act.triggered.connect(self.load_data)
+                act.triggered.connect(
+                    self.load_data
+                )
+
             elif "kelola akun" in teks:
-                act.triggered.connect(self.buka_kelola_akun)
+                act.triggered.connect(
+                    self.buka_kelola_akun
+                )
+
             elif "ruang" in teks:
-                act.triggered.connect(self.buka_monitoring_ruang)
-            elif "pengajuan" in teks or "ajuan" in teks:
-                act.triggered.connect(self.buka_monitoring_pengajuan)
-            elif "peminjaman" in teks or "riwayat" in teks:
-                act.triggered.connect(self.buka_monitoring_peminjaman)
+                act.triggered.connect(
+                    self.buka_monitoring_ruang
+                )
+
+            elif (
+                "pengajuan" in teks
+                or "ajuan" in teks
+            ):
+                act.triggered.connect(
+                    self.buka_monitoring_pengajuan
+                )
+
+            elif (
+                "peminjaman" in teks
+                or "riwayat" in teks
+            ):
+                act.triggered.connect(
+                    self.buka_monitoring_peminjaman
+                )
+
             elif "profil" in teks:
-                act.triggered.connect(self.buka_profil)
-            elif "logout" in teks or "keluar" in teks:
-                act.triggered.connect(self.logout)
+                act.triggered.connect(
+                    self.buka_profil
+                )
 
+            elif (
+                "logout" in teks
+                or "keluar" in teks
+            ):
+                act.triggered.connect(
+                    self.logout
+                )
+
+    # =====================================================
+    # LOAD DATA DASHBOARD
+    # =====================================================
     def load_data(self):
-        stat = self.model.get_statistik_dashboard()
-        self.ui.label_4.setText(str(stat["OKI"]))
-        self.ui.label_6.setText(str(stat["BMN"]))
-        self.ui.label_8.setText(str(stat["Admin"]))
-        self.ui.label_10.setText(str(stat["Disetujui"]))
-        self.ui.label_11.setText("Aktivitas Pengajuan Terbaru")
+        try:
+            stat = self.model.get_statistik_dashboard()
 
-        rows = self.model.select_pengajuan_admin("Semua")
-        self.ui.tableWidget.setRowCount(len(rows))
-        for idx, row in enumerate(rows):
-            waktu = f"{row[5].strftime('%d-%m-%Y %H:%M')} s/d {row[6].strftime('%H:%M')}"
-            items = [str(row[0]), row[1], row[2], f"{row[3]} - {row[4]}", waktu, row[7]]
-            for col, val in enumerate(items):
-                item = QTableWidgetItem(val)
-                item.setData(Qt.UserRole, row[0])
-                if col in (0, 5):
-                    item.setTextAlignment(Qt.AlignCenter)
-                self.ui.tableWidget.setItem(idx, col, item)
+            self.ui.label_4.setText(
+                str(stat.get("OKI", 0))
+            )
 
-        self.ui.tableWidget.resizeRowsToContents()
+            self.ui.label_6.setText(
+                str(stat.get("BMN", 0))
+            )
 
+            self.ui.label_8.setText(
+                str(stat.get("Admin", 0))
+            )
+
+            self.ui.label_10.setText(
+                str(stat.get("Disetujui", 0))
+            )
+
+            self.ui.label_11.setText(
+                "Aktivitas Pengajuan Terbaru"
+            )
+
+            rows = self.model.select_pengajuan_admin(
+                "Semua"
+            )
+
+            table = self.ui.tableWidget
+
+            table.setRowCount(
+                len(rows)
+            )
+
+            for idx, row in enumerate(rows):
+
+                if row[5] and row[6]:
+                    waktu = (
+                        f"{row[5].strftime('%d-%m-%Y %H:%M')} "
+                        f"s/d {row[6].strftime('%H:%M')}"
+                    )
+                else:
+                    waktu = "-"
+
+                items = [
+                    str(row[0]),
+                    str(row[1] or "-"),
+                    str(row[2] or "-"),
+                    f"{row[3] or '-'} - {row[4] or '-'}",
+                    waktu,
+                    str(row[7] or "-")
+                ]
+
+                for col, val in enumerate(items):
+                    item = QTableWidgetItem(val)
+
+                    item.setData(
+                        Qt.UserRole,
+                        row[0]
+                    )
+
+                    # Kolom ID dan status rata tengah
+                    if col in (0, 5):
+                        item.setTextAlignment(
+                            Qt.AlignCenter
+                        )
+
+                    table.setItem(
+                        idx,
+                        col,
+                        item
+                    )
+
+            # Jangan resize semua baris berdasarkan isi,
+            # agar tinggi baris tetap konsisten dan rapi.
+            table.verticalHeader().setDefaultSectionSize(
+                42
+            )
+
+        except Exception as e:
+            QMessageBox.warning(
+                self,
+                "Gagal Memuat Dashboard",
+                f"Data dashboard gagal dimuat:\n{e}"
+            )
+
+    # =====================================================
+    # DETAIL PENGAJUAN
+    # =====================================================
     def buka_detail_pengajuan(self):
         row_idx = self.ui.tableWidget.currentRow()
+
         if row_idx < 0:
             return
-        id_pengajuan = self.ui.tableWidget.item(row_idx, 0).data(Qt.UserRole)
-        from controller.dialog_detail_pengajuan import DialogDetailPengajuanController
-        dialog = DialogDetailPengajuanController(id_pengajuan, parent=self)
+
+        item = self.ui.tableWidget.item(
+            row_idx,
+            0
+        )
+
+        if item is None:
+            return
+
+        id_pengajuan = item.data(
+            Qt.UserRole
+        )
+
+        from controller.dialog_detail_pengajuan import (
+            DialogDetailPengajuanController
+        )
+
+        dialog = DialogDetailPengajuanController(
+            id_pengajuan,
+            parent=self
+        )
+
         dialog.exec_()
 
-    def buka_kelola_akun(self):
-        from controller.admin_kelola_akun import AdminKelolaAkunController
-        self.win = AdminKelolaAkunController(self.user)
-        self.win.show()
+        self.load_data()
+
+    # =====================================================
+    # PINDAH HALAMAN
+    # =====================================================
+    def _pindah_halaman(
+        self,
+        controller_cls,
+        *args
+    ):
+        kondisi_maximize = self.isMaximized()
+
+        self.win = controller_cls(*args)
+
+        if kondisi_maximize:
+            self.win.showMaximized()
+        else:
+            self.win.show()
+
         self.close()
+
+    # =====================================================
+    # NAVIGASI
+    # =====================================================
+    def buka_kelola_akun(self):
+        from controller.admin_kelola_akun import (
+            AdminKelolaAkunController
+        )
+
+        self._pindah_halaman(
+            AdminKelolaAkunController,
+            self.user
+        )
 
     def buka_monitoring_ruang(self):
-        from controller.admin_monitoring_ruang import AdminMonitoringRuangController
-        self.win = AdminMonitoringRuangController(self.user)
-        self.win.show()
-        self.close()
+        from controller.admin_monitoring_ruang import (
+            AdminMonitoringRuangController
+        )
+
+        self._pindah_halaman(
+            AdminMonitoringRuangController,
+            self.user
+        )
 
     def buka_monitoring_pengajuan(self):
-        from controller.admin_monitoring_pengajuan import AdminMonitoringPengajuanController
-        self.win = AdminMonitoringPengajuanController(self.user)
-        self.win.show()
-        self.close()
+        from controller.admin_monitoring_pengajuan import (
+            AdminMonitoringPengajuanController
+        )
+
+        self._pindah_halaman(
+            AdminMonitoringPengajuanController,
+            self.user
+        )
 
     def buka_monitoring_peminjaman(self):
-        from controller.admin_monitoring_peminjaman import AdminMonitoringPeminjamanController
-        self.win = AdminMonitoringPeminjamanController(self.user)
-        self.win.show()
-        self.close()
+        from controller.admin_monitoring_peminjaman import (
+            AdminMonitoringPeminjamanController
+        )
+
+        self._pindah_halaman(
+            AdminMonitoringPeminjamanController,
+            self.user
+        )
 
     def buka_profil(self):
-        from controller.admin_lihat_profil import AdminLihatProfilController
-        self.win = AdminLihatProfilController(self.user)
-        self.win.show()
-        self.close()
+        from controller.admin_lihat_profil import (
+            AdminLihatProfilController
+        )
 
+        self._pindah_halaman(
+            AdminLihatProfilController,
+            self.user
+        )
+
+    # =====================================================
+    # LOGOUT
+    # =====================================================
     def logout(self):
         reply = QMessageBox.question(
-            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+            self,
+            "Konfirmasi Logout",
+            "Apakah Anda yakin ingin keluar dari sistem?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
         )
+
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
+
             self.win = LoginController()
             self.win.show()
             self.close()
