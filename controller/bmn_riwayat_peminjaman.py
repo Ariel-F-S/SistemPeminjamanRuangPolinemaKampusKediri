@@ -1,4 +1,3 @@
-
 import os
 from datetime import datetime
 
@@ -16,6 +15,7 @@ from PyQt5.QtWidgets import (
     QLabel,
     QFileDialog,
     QAction,
+    QApplication,
 )
 
 from PyQt5.QtGui import (
@@ -32,15 +32,14 @@ from PyQt5.QtCore import (
     QUrl,
     QDate,
     QTimer,
+    QPoint,
 )
 
 import ui.riwayat_peminjaman_BMN as _ui_form
 from model.connectiondb import get_db_connection
 
 
-# =========================================================
 # MENENTUKAN CLASS UI
-# =========================================================
 _ui_name = [
     n for n in dir(_ui_form)
     if n.startswith("Ui_")
@@ -55,10 +54,8 @@ _BaseClass = (
 )
 
 
-# =========================================================
 # STYLE FILTER
 # Warna tetap mengikuti file UI Designer
-# =========================================================
 _COMBO_STYLE = """
 QComboBox {
     background-color: #FFFFFF;
@@ -112,12 +109,17 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self._sedang_mengatur = False
         self._geometry_awal = {}
+        self._geometry_lbl_bmn_awal = None
         self._column_width_awal = []
 
         # =================================================
         # WIDGET SESUAI FILE UI DESIGNER
         # =================================================
-        self.central = self.ui.centralwidget
+        self.central = (
+            self.ui.centralwidget
+            if hasattr(self.ui, "centralwidget")
+            else self
+        )
 
         self.cmb_bulan = self.ui.comboBox
         self.spin_tahun = self.ui.spinBox
@@ -142,23 +144,12 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             "Petugas BMN"
         )
 
-        for nama_label in (
-            "lblBmn",
-            "lblUser",
-            "label_user",
-            "label_bmn",
-        ):
-            label = getattr(
-                self.ui,
-                nama_label,
-                None
+        self._lbl_bmn = self._temukan_label_bmn()
+        if isinstance(self._lbl_bmn, QLabel):
+            self._lbl_bmn.setText(
+                f"BMN: {nama_bmn}"
             )
-
-            if isinstance(label, QLabel):
-                label.setText(
-                    f"BMN: {nama_bmn}"
-                )
-                break
+            self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
 
         # =================================================
         # FILTER BULAN
@@ -242,6 +233,64 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         # LOAD DATA AWAL
         # =================================================
         self.load_data()
+
+        QTimer.singleShot(0, self._perbarui_layout_tabel)
+        QTimer.singleShot(80, self._perbarui_layout_tabel)
+        QTimer.singleShot(180, self._perbarui_layout_tabel)
+
+    # =====================================================
+    # LABEL BMN POJOK KANAN ATAS
+    # =====================================================
+    def _temukan_label_bmn(self):
+        for nama_label in (
+            "lblBmn",
+            "lblBMN",
+            "lblUser",
+            "label_user",
+            "label_bmn",
+            "lblOki",
+        ):
+            label = getattr(
+                self.ui,
+                nama_label,
+                None
+            )
+            if isinstance(label, QLabel):
+                return label
+        return None
+
+    def _rapikan_lbl_bmn(self, maximized):
+        lbl = self._lbl_bmn or self._temukan_label_bmn()
+        if not isinstance(lbl, QLabel) or self._geometry_lbl_bmn_awal is None:
+            return
+
+        if not maximized:
+            lbl.setGeometry(self._geometry_lbl_bmn_awal)
+            lbl.raise_()
+            return
+
+        parent_lbl = lbl.parentWidget()
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self.central
+        if parent_lbl is None or central is None:
+            return
+
+        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+        tinggi_lbl = max(self._geometry_lbl_bmn_awal.height(), lbl.height(), 24)
+
+        top_right_in_central = QPoint(
+            max(16, central.width() - lebar_lbl - 24),
+            max(8, self._geometry_lbl_bmn_awal.y()),
+        )
+        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+
+        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        lbl.setGeometry(
+            pos_in_parent.x(),
+            pos_in_parent.y(),
+            lebar_lbl,
+            tinggi_lbl,
+        )
+        lbl.raise_()
 
     # =====================================================
     # SETUP FILTER BULAN
@@ -369,6 +418,9 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 widget.geometry()
             )
 
+        if isinstance(self._lbl_bmn, QLabel):
+            self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
+
         self._column_width_awal = [
             self.tabel.columnWidth(i)
             for i in range(
@@ -391,6 +443,16 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         if not self.tabel:
             return
 
+        QApplication.processEvents()
+
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self.central
+        if central is not None and central.layout() is None and self.screen():
+            avail = self.screen().availableGeometry()
+            target_w = max(self.width(), avail.width())
+            target_h = max(self.height(), avail.height())
+            if target_w > central.width() and target_h > central.height():
+                central.resize(target_w, target_h)
+
         width = self.central.width()
         height = self.central.height()
 
@@ -400,6 +462,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self._sedang_mengatur = True
 
         try:
+            self._rapikan_lbl_bmn(True)
 
             # =================================================
             # FILTER
@@ -504,7 +567,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             tinggi_tombol_cetak = 30
             jarak_tabel_cetak = 20
 
-            table_width = (
+            table_width = max(
+                350,
                 width
                 - table_x
                 - margin_kanan
@@ -601,6 +665,12 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         finally:
             self._sedang_mengatur = False
 
+    def _perbarui_layout_tabel(self):
+        if self.isMaximized():
+            self._atur_responsif_max()
+        else:
+            self._kembalikan_geometry_awal()
+
     # =====================================================
     # KEMBALIKAN GEOMETRY ASLI
     # =====================================================
@@ -621,6 +691,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     widget.setGeometry(
                         geometry
                     )
+
+            self._rapikan_lbl_bmn(False)
 
             # Kembalikan lebar kolom asli
             for index, lebar in enumerate(
@@ -668,6 +740,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     0,
                     self._atur_responsif_max
                 )
+                QTimer.singleShot(
+                    80,
+                    self._atur_responsif_max
+                )
 
             else:
 
@@ -678,20 +754,50 @@ class BmnRiwayatPeminjamanController(_BaseClass):
     # =====================================================
     def _setup_menubar(self):
 
-        action_profil = getattr(
-            self.ui,
-            "actionLihat_Profil",
-            None
+        semua_action = list(
+            self.findChildren(QAction)
         )
 
-        if isinstance(
-            action_profil,
-            QAction
-        ):
-
-            action_profil.triggered.connect(
-                self.buka_profil
+        if hasattr(self, "menuBar") and self.menuBar():
+            semua_action.extend(
+                self.menuBar().actions()
             )
+
+        for act in dict.fromkeys(semua_action):
+            if not isinstance(act, QAction):
+                continue
+
+            teks = (
+                act.text()
+                .lower()
+                .replace("&", "")
+                .strip()
+            )
+
+            if "dashboard" in teks:
+                act.triggered.connect(
+                    self.buka_dashboard
+                )
+            elif "kelola ruang" in teks or "ruang" in teks:
+                act.triggered.connect(
+                    self.buka_kelola_ruang
+                )
+            elif "verifikasi" in teks or "pengajuan" in teks or "ajuan" in teks:
+                act.triggered.connect(
+                    self.buka_kelola_pengajuan
+                )
+            elif "riwayat" in teks:
+                act.triggered.connect(
+                    self.reset_dan_muat_semua
+                )
+            elif "profil" in teks:
+                act.triggered.connect(
+                    self.buka_profil
+                )
+            elif "logout" in teks or "keluar" in teks:
+                act.triggered.connect(
+                    self.logout
+                )
 
     # =====================================================
     # LOAD FILTER RUANG
@@ -1163,18 +1269,28 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         )
 
     # =====================================================
-    # PINDAH HALAMAN
+    # PINDAH HALAMAN (PERTAHANKAN MAXIMIZED)
     # =====================================================
-    def _pindah_halaman(self, controller):
+    def _pindah_halaman(self, controller_baru):
+        sedang_max = self.isMaximized()
+        geometri_normal = self.normalGeometry()
 
-        sebelumnya_max = self.isMaximized()
+        self.win = controller_baru
 
-        self.win = controller
-        self.win.show()
-
-        if sebelumnya_max:
+        if sedang_max:
             self.win.showMaximized()
+            for delay in (0, 80, 180):
+                if hasattr(self.win, "_atur_responsif_max"):
+                    QTimer.singleShot(delay, self.win._atur_responsif_max)
+                elif hasattr(self.win, "_perbarui_layout_tabel"):
+                    QTimer.singleShot(delay, self.win._perbarui_layout_tabel)
+        else:
+            if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                self.win.setGeometry(geometri_normal)
+            self.win.show()
 
+        self.win.raise_()
+        self.win.activateWindow()
         self.close()
 
     # =====================================================
@@ -1263,9 +1379,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self.close()
 
 
-# =========================================================
 # ALIAS CLASS
-# =========================================================
 RiwayatPeminjamanBMNController = (
     BmnRiwayatPeminjamanController
 )

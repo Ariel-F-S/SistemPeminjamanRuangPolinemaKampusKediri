@@ -1,4 +1,3 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -7,8 +6,9 @@ from PyQt5.QtWidgets import (
     QHeaderView,
     QAbstractItemView,
     QLabel,
+    QApplication,
 )
-from PyQt5.QtCore import Qt, QTimer, QEvent
+from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint
 
 import ui.verifikasi_ajuan_BMN as _ui_form
 from model.connectiondb import get_db_connection
@@ -44,17 +44,18 @@ class BmnKelolaPengajuanController(_BaseClass):
         self.ui.setupUi(self)
 
         self.user = user_data or {}
+        self.win = None
 
         # Simpan ukuran asli dari Qt Designer
         self._ukuran_awal = {}
+        self._lbl_bmn = None
+        self._geometry_lbl_bmn_awal = None
         self._simpan_geometry_awal()
 
         # Hindari penyesuaian berulang
         self._sedang_menyesuaikan = False
 
-        # ==========================================
         # TABEL
-        # ==========================================
 
         self.tabel = self.ui.tableWidget
 
@@ -107,9 +108,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             QHeaderView.ResizeToContents
         )
 
-        # ==========================================
         # FILTER
-        # ==========================================
 
         self.cmb_oki = self.ui.comboBox
         self.inp_cari = self.ui.lineEdit
@@ -126,9 +125,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             self.load_data
         )
 
-        # ==========================================
         # DETAIL PENGAJUAN
-        # ==========================================
 
         self.ui.pushButton_7.clicked.connect(
             self.buka_dialog_verifikasi
@@ -138,9 +135,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             self.buka_dialog_verifikasi
         )
 
-        # ==========================================
         # NAVIGASI
-        # ==========================================
 
         self.ui.pushButton.clicked.connect(
             self.buka_dashboard
@@ -162,20 +157,63 @@ class BmnKelolaPengajuanController(_BaseClass):
             self.logout
         )
 
-        self.ui.actionLihat_Profil.triggered.connect(
-            self.buka_profil
-        )
+        if hasattr(self.ui, "actionLihat_Profil"):
+            self.ui.actionLihat_Profil.triggered.connect(
+                self.buka_profil
+            )
 
-        # ==========================================
         # LOAD AWAL
-        # ==========================================
 
         self._load_filter_oki()
         self.load_data()
 
-    # ==================================================
+        QTimer.singleShot(0, self._sesuaikan_ukuran_window)
+        QTimer.singleShot(80, self._sesuaikan_ukuran_window)
+        QTimer.singleShot(180, self._sesuaikan_ukuran_window)
+
+    def _temukan_label_bmn(self):
+        for nama_lbl in (
+            "lblBmn",
+            "lblBMN",
+            "lblUser",
+            "label_user",
+            "label_bmn",
+            "lblOki",
+        ):
+            lbl = getattr(self.ui, nama_lbl, None)
+            if isinstance(lbl, QLabel):
+                return lbl
+        return None
+
+    def _rapikan_lbl_bmn(self, maximized):
+        lbl = self._lbl_bmn or self._temukan_label_bmn()
+        if not isinstance(lbl, QLabel) or self._geometry_lbl_bmn_awal is None:
+            return
+
+        if not maximized:
+            lbl.setGeometry(self._geometry_lbl_bmn_awal)
+            lbl.raise_()
+            return
+
+        parent_lbl = lbl.parentWidget()
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self.ui.centralwidget
+        if parent_lbl is None or central is None:
+            return
+
+        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+        tinggi_lbl = max(self._geometry_lbl_bmn_awal.height(), lbl.height(), 24)
+
+        top_right_in_central = QPoint(
+            max(16, central.width() - lebar_lbl - 24),
+            max(8, self._geometry_lbl_bmn_awal.y()),
+        )
+        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+
+        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.raise_()
+
     # SIMPAN GEOMETRY ASLI
-    # ==================================================
 
     def _simpan_geometry_awal(self):
 
@@ -198,39 +236,44 @@ class BmnKelolaPengajuanController(_BaseClass):
         ]
 
         for widget in widget_list:
-            self._ukuran_awal[widget] = (
-                widget.geometry()
-            )
+            if widget is not None:
+                self._ukuran_awal[widget] = (
+                    widget.geometry()
+                )
 
-    # ==================================================
+        self._lbl_bmn = self._temukan_label_bmn()
+        if isinstance(self._lbl_bmn, QLabel):
+            nama_bmn = self.user.get("nama", "Petugas BMN")
+            self._lbl_bmn.setText(f"BMN: {nama_bmn}")
+            self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
+
     # SHOW EVENT
-    # ==================================================
 
     def showEvent(self, event):
 
         super().showEvent(event)
 
+        if self.isMaximized():
+            self._sesuaikan_ukuran_window()
         QTimer.singleShot(
             150,
             self._sesuaikan_ukuran_window
         )
 
-    # ==================================================
     # RESIZE EVENT
-    # ==================================================
 
     def resizeEvent(self, event):
 
         super().resizeEvent(event)
 
+        if self.isMaximized():
+            self._sesuaikan_ukuran_window()
         QTimer.singleShot(
             50,
             self._sesuaikan_ukuran_window
         )
 
-    # ==================================================
     # WINDOW STATE EVENT
-    # ==================================================
 
     def changeEvent(self, event):
 
@@ -238,14 +281,17 @@ class BmnKelolaPengajuanController(_BaseClass):
 
         if event.type() == QEvent.WindowStateChange:
 
+            if self.isMaximized():
+                self._sesuaikan_ukuran_window()
             QTimer.singleShot(
                 150,
                 self._sesuaikan_ukuran_window
             )
 
-    # ==================================================
     # RESPONSIVE WINDOW
-    # ==================================================
+
+    def _atur_responsif_max(self):
+        self._sesuaikan_ukuran_window()
 
     def _sesuaikan_ukuran_window(self):
 
@@ -258,25 +304,35 @@ class BmnKelolaPengajuanController(_BaseClass):
 
             central = self.ui.centralwidget
 
-            lebar = central.width()
-            tinggi = central.height()
-
-            # ==========================================
             # MODE NORMAL
-            # ==========================================
 
             if not self.isMaximized():
 
                 for widget, geometry in (
                     self._ukuran_awal.items()
                 ):
-                    widget.setGeometry(geometry)
+                    if widget is not None:
+                        widget.setGeometry(geometry)
+
+                self._rapikan_lbl_bmn(False)
 
                 return
 
-            # ==========================================
+            QApplication.processEvents()
+
+            if central is not None and central.layout() is None and self.screen():
+                avail = self.screen().availableGeometry()
+                target_w = max(self.width(), avail.width())
+                target_h = max(self.height(), avail.height())
+                if target_w > central.width() and target_h > central.height():
+                    central.resize(target_w, target_h)
+
+            lebar = central.width()
+            tinggi = central.height()
+
+            self._rapikan_lbl_bmn(True)
+
             # AREA KONTEN
-            # ==========================================
 
             x_konten = 180
             margin_kanan = 30
@@ -286,9 +342,7 @@ class BmnKelolaPengajuanController(_BaseClass):
                 lebar - x_konten - margin_kanan
             )
 
-            # ==========================================
             # INPUT PENCARIAN
-            # ==========================================
 
             x_tombol_cari = lebar - 105
 
@@ -313,9 +367,7 @@ class BmnKelolaPengajuanController(_BaseClass):
                 22
             )
 
-            # ==========================================
             # TABEL
-            # ==========================================
 
             y_tabel = 170
 
@@ -339,9 +391,7 @@ class BmnKelolaPengajuanController(_BaseClass):
                 tinggi_tabel
             )
 
-            # ==========================================
             # TOMBOL DETAIL
-            # ==========================================
 
             posisi_tombol = (
                 y_tabel
@@ -360,9 +410,7 @@ class BmnKelolaPengajuanController(_BaseClass):
 
             self._sedang_menyesuaikan = False
 
-    # ==================================================
     # FILTER OKI
-    # ==================================================
 
     def _load_filter_oki(self):
 
@@ -423,9 +471,7 @@ class BmnKelolaPengajuanController(_BaseClass):
 
             self.cmb_oki.blockSignals(False)
 
-    # ==================================================
     # LOAD DATA
-    # ==================================================
 
     def load_data(self):
 
@@ -596,9 +642,7 @@ class BmnKelolaPengajuanController(_BaseClass):
 
         self.tabel.setUpdatesEnabled(True)
 
-    # ==================================================
     # DETAIL VERIFIKASI
-    # ==================================================
 
     def buka_dialog_verifikasi(self):
 
@@ -650,24 +694,41 @@ class BmnKelolaPengajuanController(_BaseClass):
                 str(e)
             )
 
-    # ==================================================
     # NAVIGASI HALAMAN
-    # ==================================================
+
+    def _pindah_halaman(self, controller_baru):
+        sedang_max = self.isMaximized()
+        geometri_normal = self.normalGeometry()
+
+        self.win = controller_baru
+
+        if sedang_max:
+            self.win.showMaximized()
+            for delay in (0, 80, 180):
+                if hasattr(self.win, "_atur_responsif_max"):
+                    QTimer.singleShot(delay, self.win._atur_responsif_max)
+                elif hasattr(self.win, "_sesuaikan_ukuran_window"):
+                    QTimer.singleShot(delay, self.win._sesuaikan_ukuran_window)
+                elif hasattr(self.win, "_perbarui_layout_tabel"):
+                    QTimer.singleShot(delay, self.win._perbarui_layout_tabel)
+        else:
+            if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                self.win.setGeometry(geometri_normal)
+            self.win.show()
+
+        self.win.raise_()
+        self.win.activateWindow()
+        self.close()
 
     def _buka_halaman(self, controller_class):
 
         try:
 
-            self.win = controller_class(
-                self.user
+            self._pindah_halaman(
+                controller_class(
+                    self.user
+                )
             )
-
-            if self.isMaximized():
-                self.win.showMaximized()
-            else:
-                self.win.show()
-
-            self.close()
 
         except Exception as e:
 
@@ -677,9 +738,7 @@ class BmnKelolaPengajuanController(_BaseClass):
                 str(e)
             )
 
-    # ==================================================
     # DASHBOARD
-    # ==================================================
 
     def buka_dashboard(self):
 
@@ -691,9 +750,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             DashboardBMNController
         )
 
-    # ==================================================
     # KELOLA RUANG
-    # ==================================================
 
     def buka_kelola_ruang(self):
 
@@ -705,9 +762,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             BmnKelolaRuangController
         )
 
-    # ==================================================
     # RIWAYAT
-    # ==================================================
 
     def buka_riwayat_bmn(self):
 
@@ -719,9 +774,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             RiwayatPeminjamanBMNController
         )
 
-    # ==================================================
     # PROFIL
-    # ==================================================
 
     def buka_profil(self):
 
@@ -733,9 +786,7 @@ class BmnKelolaPengajuanController(_BaseClass):
             BmnLihatProfilController
         )
 
-    # ==================================================
     # LOGOUT
-    # ==================================================
 
     def logout(self):
 

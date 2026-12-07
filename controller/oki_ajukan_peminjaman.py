@@ -7,9 +7,21 @@ from PyQt5.QtWidgets import (
     QMessageBox,
     QFileDialog,
     QTableWidgetItem,
-    QAction
+    QAction,
+    QHeaderView,
+    QAbstractItemView,
+    QSizePolicy,
+    QLabel,
+    QApplication,
 )
-from PyQt5.QtCore import QDate, QTime
+from PyQt5.QtCore import (
+    Qt,
+    QDate,
+    QTime,
+    QEvent,
+    QTimer,
+    QPoint,
+)
 
 from ui.ajukan_pinjam import Ui_MainWindow
 from model.User import User
@@ -29,6 +41,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.ui.setupUi(self)
 
         self.user = user_data or {}
+        self.win = None
 
         self.id_ruang_terpilih = id_ruang_terpilih
         self.kode_ruang_terpilih = kode_ruang_terpilih
@@ -38,45 +51,410 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.nama_file = None
         self.blob_surat = None
 
+        self.setWindowTitle("Ajukan Peminjaman - OKI")
+
         nama_oki = (
             self.user.get("nama_organisasi")
             or self.user.get("nama")
             or "OKI"
         )
 
-        self.ui.lblOki.setText(
-            f"OKI: {nama_oki}"
+        self.ui.lblOki.setText(f"OKI: {nama_oki}")
+
+        self.ui.dateTglPinjam.setDate(QDate.currentDate())
+        self.ui.timeJamMulai.setTime(QTime(8, 0))
+        self.ui.timeJamSelesai.setTime(QTime(10, 0))
+
+        self._geometry_tabel_awal = (
+            self.ui.tableWidget.geometry()
         )
 
-        self.ui.dateTglPinjam.setDate(
-            QDate.currentDate()
+        self._geometry_label_awal = (
+            self.ui.lblRuangTglIsi.geometry()
         )
 
-        self.ui.timeJamMulai.setTime(
-            QTime(8, 0)
+        self._geometry_status_awal = (
+            self.ui.lblStatusHasil.geometry()
         )
 
-        self.ui.timeJamSelesai.setTime(
-            QTime(10, 0)
+        self._geometry_lbl_oki_awal = (
+            self.ui.lblOki.geometry()
+            if hasattr(self.ui, "lblOki") and self.ui.lblOki is not None
+            else None
         )
+
+        self._lbl_catatan_jadwal = self._temukan_label_catatan_jadwal()
+        self._geometry_catatan_awal = (
+            self._lbl_catatan_jadwal.geometry()
+            if self._lbl_catatan_jadwal is not None
+            else None
+        )
+
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        self._geometry_parent_tabel_awal = (
+            parent_tabel.geometry()
+            if parent_tabel is not None
+            else None
+        )
+
+        self._margin_kanan_awal = max(
+            24,
+            parent_tabel.width()
+            - self._geometry_tabel_awal.right()
+        ) if parent_tabel is not None else 24
+
+        self._margin_bawah_awal = max(
+            28,
+            parent_tabel.height()
+            - self._geometry_tabel_awal.bottom()
+        ) if parent_tabel is not None else 28
 
         self.setup_table()
         self.connect_signals()
         self.load_daftar_ruang()
 
-    def setup_table(self):
-        self.ui.tableWidget.setColumnCount(4)
+        QTimer.singleShot(0, self._inisialisasi_layout)
+        QTimer.singleShot(80, self._inisialisasi_layout)
+        QTimer.singleShot(180, self._inisialisasi_layout)
 
-        self.ui.tableWidget.setHorizontalHeaderLabels([
+    def _rapikan_lbl_oki(self, maximized):
+        lbl = getattr(self.ui, "lblOki", None)
+        if not isinstance(lbl, QLabel) or self._geometry_lbl_oki_awal is None:
+            return
+
+        if not maximized:
+            lbl.setGeometry(self._geometry_lbl_oki_awal)
+            lbl.raise_()
+            return
+
+        parent_lbl = lbl.parentWidget()
+        central = self.centralWidget() or self
+        if parent_lbl is None or central is None:
+            return
+
+        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+        tinggi_lbl = max(self._geometry_lbl_oki_awal.height(), lbl.height(), 24)
+
+        top_right_in_central = QPoint(
+            max(16, central.width() - lebar_lbl - 24),
+            max(8, self._geometry_lbl_oki_awal.y())
+        )
+        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+
+        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.raise_()
+
+    def _temukan_label_catatan_jadwal(self):
+        for nama_attr in (
+            "lblCatatanJadwal",
+            "lblInfoJadwal",
+            "lblKeteranganJadwal",
+            "lblCatatan",
+        ):
+            if hasattr(self.ui, nama_attr):
+                return getattr(self.ui, nama_attr)
+
+        for lbl in self.findChildren(QLabel):
+            teks = (lbl.text() or "").lower()
+            if (
+                "tidak bertabrakan" in teks
+                or "jadwal di atas" in teks
+            ):
+                return lbl
+
+        return None
+
+    def _rapikan_catatan_jadwal(self):
+        lbl = self._lbl_catatan_jadwal
+        tabel = self.ui.tableWidget
+
+        if lbl is None or tabel is None:
+            return
+
+        parent_tabel = tabel.parentWidget()
+        if parent_tabel is not None and lbl.parentWidget() is not parent_tabel:
+            lbl.setParent(parent_tabel)
+
+        tinggi_lbl = (
+            self._geometry_catatan_awal.height()
+            if self._geometry_catatan_awal is not None
+            else max(24, lbl.height())
+        )
+
+        x_pos = tabel.x()
+        y_pos = tabel.y() + tabel.height() + 8
+        lebar_pos = max(200, tabel.width())
+
+        lbl.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        lbl.setWordWrap(True)
+        lbl.setGeometry(x_pos, y_pos, lebar_pos, tinggi_lbl)
+        lbl.raise_()
+        lbl.show()
+
+    def _inisialisasi_layout(self):
+        if self.isMaximized():
+            self._atur_responsif_max()
+        else:
+            self._kembalikan_geometry_normal()
+
+    def setup_table(self):
+        tabel = self.ui.tableWidget
+
+        tabel.setColumnCount(4)
+
+        tabel.setHorizontalHeaderLabels([
             "Kegiatan",
             "Mulai",
             "Selesai",
             "Status"
         ])
 
-        self.ui.tableWidget.setEditTriggers(
-            self.ui.tableWidget.NoEditTriggers
+        header = tabel.horizontalHeader()
+
+        header.setSectionResizeMode(
+            QHeaderView.Fixed
         )
+        header.setStretchLastSection(False)
+
+        header.setMinimumHeight(35)
+        header.setDefaultAlignment(Qt.AlignCenter)
+
+        tabel.verticalHeader().setVisible(False)
+
+        tabel.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeToContents
+        )
+
+        tabel.setWordWrap(True)
+
+        tabel.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
+
+        tabel.setSelectionMode(
+            QAbstractItemView.SingleSelection
+        )
+
+        tabel.setEditTriggers(
+            QAbstractItemView.NoEditTriggers
+        )
+
+        tabel.setSortingEnabled(False)
+
+        tabel.setSizePolicy(
+            QSizePolicy.Expanding,
+            QSizePolicy.Expanding
+        )
+
+        self._atur_kolom_normal()
+
+    def _atur_kolom_normal(self):
+        tabel = self.ui.tableWidget
+
+        lebar_normal = [
+            260,
+            100,
+            100,
+            130,
+        ]
+
+        for kolom, lebar in enumerate(lebar_normal):
+            tabel.setColumnWidth(kolom, lebar)
+
+    def _atur_kolom_maximize(self):
+        if not self.isMaximized():
+            return
+
+        tabel = self.ui.tableWidget
+
+        lebar_area = tabel.viewport().width()
+        if lebar_area <= 0:
+            lebar_area = max(0, tabel.width() - 2)
+
+        if lebar_area <= 0:
+            return
+
+        minimum = [
+            280,
+            110,
+            110,
+            135,
+        ]
+
+        proporsi = [
+            0.54,
+            0.15,
+            0.15,
+            0.16,
+        ]
+
+        lebar_kolom = [
+            max(
+                minimum[i],
+                int(lebar_area * proporsi[i])
+            )
+            for i in range(4)
+        ]
+
+        selisih = lebar_area - sum(lebar_kolom)
+
+        if selisih < 0:
+            kelebihan = abs(selisih)
+            for kolom in (0, 3, 2, 1):
+                bisa_kurang = max(0, lebar_kolom[kolom] - minimum[kolom])
+                potong = min(kelebihan, bisa_kurang)
+                lebar_kolom[kolom] -= potong
+                kelebihan -= potong
+                if kelebihan <= 0:
+                    break
+
+            while kelebihan > 0:
+                col_terlebar = max(range(4), key=lambda c: lebar_kolom[c])
+                if lebar_kolom[col_terlebar] <= 60:
+                    break
+                potong = min(kelebihan, lebar_kolom[col_terlebar] - 60)
+                if potong <= 0:
+                    break
+                lebar_kolom[col_terlebar] -= potong
+                kelebihan -= potong
+
+        elif selisih > 0:
+            lebar_kolom[0] += selisih
+
+        for kolom, lebar in enumerate(lebar_kolom):
+            tabel.setColumnWidth(
+                kolom,
+                max(1, lebar)
+            )
+
+    def _atur_responsif_max(self):
+        if not self.isMaximized():
+            return
+
+        QApplication.processEvents()
+
+        tabel = self.ui.tableWidget
+        parent_tabel = tabel.parentWidget()
+        central = self.centralWidget() or self
+
+        if parent_tabel is None:
+            return
+
+        if central is not None and central.layout() is None:
+            avail = self.screen().availableGeometry() if self.screen() else None
+            target_w = max(self.width(), avail.width() if avail else 0)
+            target_h = max(self.height(), avail.height() if avail else 0)
+            if target_w > central.width() and target_h > central.height():
+                central.resize(target_w, target_h)
+
+        if (
+            parent_tabel is not central
+            and self._geometry_parent_tabel_awal is not None
+        ):
+            cw = central.width()
+            ch = central.height()
+            px = self._geometry_parent_tabel_awal.x()
+            py = self._geometry_parent_tabel_awal.y()
+            if cw > px and ch > py:
+                parent_tabel.setGeometry(
+                    px,
+                    py,
+                    max(450, cw - px),
+                    max(300, ch - py)
+                )
+
+        self._rapikan_lbl_oki(True)
+
+        parent_width = parent_tabel.width()
+        parent_height = parent_tabel.height()
+
+        x = self._geometry_tabel_awal.x()
+        y = self._geometry_tabel_awal.y()
+
+        margin_kanan = max(
+            24,
+            self._margin_kanan_awal
+        )
+
+        catatan_tinggi = (
+            self._lbl_catatan_jadwal.height() + 14
+            if self._lbl_catatan_jadwal is not None
+            else 0
+        )
+
+        margin_bawah = max(
+            28 + catatan_tinggi,
+            self._margin_bawah_awal
+        )
+
+        lebar_tabel = max(
+            400,
+            parent_width - x - margin_kanan
+        )
+
+        tinggi_tabel = max(
+            180,
+            parent_height - y - margin_bawah
+        )
+
+        tabel.setGeometry(
+            x,
+            y,
+            lebar_tabel,
+            tinggi_tabel
+        )
+
+        self._rapikan_catatan_jadwal()
+        self._atur_kolom_maximize()
+
+        QTimer.singleShot(
+            0,
+            self._atur_kolom_maximize
+        )
+
+    def _kembalikan_geometry_normal(self):
+        if self.isMaximized():
+            return
+
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        central = self.centralWidget() or self
+
+        if (
+            parent_tabel is not None
+            and parent_tabel is not central
+            and self._geometry_parent_tabel_awal is not None
+        ):
+            parent_tabel.setGeometry(
+                self._geometry_parent_tabel_awal
+            )
+
+        self._rapikan_lbl_oki(False)
+
+        self.ui.tableWidget.setGeometry(
+            self._geometry_tabel_awal
+        )
+
+        self._rapikan_catatan_jadwal()
+        self._atur_kolom_normal()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+
+        if self.isMaximized():
+            self._atur_responsif_max()
+        else:
+            self._kembalikan_geometry_normal()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+
+        if event.type() == QEvent.WindowStateChange:
+            if self.isMaximized():
+                QTimer.singleShot(0, self._atur_responsif_max)
+                QTimer.singleShot(80, self._atur_responsif_max)
+            else:
+                self._kembalikan_geometry_normal()
 
     def connect_signals(self):
         self.ui.btnDashboard.clicked.connect(
@@ -130,26 +508,57 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.connect_menu()
 
     def connect_menu(self):
-        semua_action = list(self.findChildren(QAction))
-        if hasattr(self, "menuBar") and self.menuBar():
-            semua_action.extend(self.menuBar().actions())
+        semua_action = list(
+            self.findChildren(QAction)
+        )
+
+        if self.menuBar():
+            semua_action.extend(
+                self.menuBar().actions()
+            )
 
         for act in dict.fromkeys(semua_action):
-            teks = act.text().lower().replace("&", "").strip()
+            teks = (
+                act.text()
+                .lower()
+                .replace("&", "")
+                .strip()
+            )
+
             if "dashboard" in teks:
-                act.triggered.connect(self.buka_dashboard)
+                act.triggered.connect(
+                    self.buka_dashboard
+                )
+
             elif "daftar ruang" in teks:
-                act.triggered.connect(self.buka_daftar_ruang)
+                act.triggered.connect(
+                    self.buka_daftar_ruang
+                )
+
             elif "ajukan" in teks:
-                act.triggered.connect(self.reset_form)
+                act.triggered.connect(
+                    self.reset_form
+                )
+
             elif "riwayat" in teks:
-                act.triggered.connect(self.buka_riwayat)
+                act.triggered.connect(
+                    self.buka_riwayat
+                )
+
             elif "jadwal" in teks:
-                act.triggered.connect(self.buka_jadwal)
+                act.triggered.connect(
+                    self.buka_jadwal
+                )
+
             elif "profil" in teks:
-                act.triggered.connect(self.buka_profil)
+                act.triggered.connect(
+                    self.buka_profil
+                )
+
             elif "logout" in teks or "keluar" in teks:
-                act.triggered.connect(self.logout)
+                act.triggered.connect(
+                    self.logout
+                )
 
     def load_daftar_ruang(self):
         conn = None
@@ -159,7 +568,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
             conn = get_db_connection()
 
             if conn is None:
-                raise Exception("Koneksi database gagal.")
+                raise Exception(
+                    "Koneksi database gagal."
+                )
 
             cursor = conn.cursor()
 
@@ -198,17 +609,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 if status != "tersedia":
                     continue
 
-                kode = str(
-                    kode_ruang or "-"
-                )
-
-                nama = str(
-                    nama_ruang or "-"
-                )
-
-                gedung = str(
-                    lokasi_gedung or "-"
-                )
+                kode = str(kode_ruang or "-")
+                nama = str(nama_ruang or "-")
+                gedung = str(lokasi_gedung or "-")
 
                 teks = (
                     f"{kode} - {nama} "
@@ -254,35 +657,23 @@ class OkiAjukanPeminjamanController(QMainWindow):
         for index in range(
             self.ui.comboRuang.count()
         ):
-            data_id = self.ui.comboRuang.itemData(
-                index
-            )
-
-            teks = self.ui.comboRuang.itemText(
-                index
-            )
+            data_id = self.ui.comboRuang.itemData(index)
+            teks = self.ui.comboRuang.itemText(index)
 
             if (
                 id_ruang is not None
                 and str(data_id) == str(id_ruang)
             ):
-                self.ui.comboRuang.setCurrentIndex(
-                    index
-                )
+                self.ui.comboRuang.setCurrentIndex(index)
                 return
 
             if kode_ruang:
-                kode_item = teks.split(
-                    " - ",
-                    1
-                )[0].strip()
+                kode_item = teks.split(" - ", 1)[0].strip()
 
                 if kode_item.lower() == str(
                     kode_ruang
                 ).strip().lower():
-                    self.ui.comboRuang.setCurrentIndex(
-                        index
-                    )
+                    self.ui.comboRuang.setCurrentIndex(index)
                     return
 
     def get_selected_room_id(self):
@@ -296,10 +687,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
         teks = self.ui.comboRuang.itemText(index)
 
-        return teks.split(
-            " - ",
-            1
-        )[0].strip()
+        return teks.split(" - ", 1)[0].strip()
 
     def get_selected_date(self):
         return self.ui.dateTglPinjam.date().toPyDate()
@@ -340,7 +728,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Peringatan",
-                "Jam selesai harus lebih besar dari jam mulai."
+                "Jam selesai harus lebih besar "
+                "dari jam mulai."
             )
             return False
 
@@ -351,7 +740,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
             conn = get_db_connection()
 
             if conn is None:
-                raise Exception("Koneksi database gagal.")
+                raise Exception(
+                    "Koneksi database gagal."
+                )
 
             cursor = conn.cursor()
 
@@ -377,7 +768,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
             if jumlah > 0:
                 self.ui.lblStatusHasil.setText(
-                    "Ruangan tidak tersedia pada waktu tersebut."
+                    "Ruangan tidak tersedia "
+                    "pada waktu tersebut."
                 )
 
                 self.ui.lblStatusHasil.setStyleSheet(
@@ -385,11 +777,11 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 )
 
                 self.load_jadwal_terpakai()
-
                 return False
 
             self.ui.lblStatusHasil.setText(
-                "Ruangan tersedia pada waktu tersebut."
+                "Ruangan tersedia "
+                "pada waktu tersebut."
             )
 
             self.ui.lblStatusHasil.setStyleSheet(
@@ -397,7 +789,6 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
 
             self.load_jadwal_terpakai()
-
             return True
 
         except Exception as e:
@@ -420,6 +811,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
     def update_info_jadwal(self):
         if self.ui.comboRuang.currentIndex() < 0:
+            self.ui.tableWidget.setRowCount(0)
             return
 
         self.load_jadwal_terpakai()
@@ -431,7 +823,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
             self.ui.tableWidget.setRowCount(0)
             return
 
-        tanggal = self.ui.dateTglPinjam.date().toPyDate()
+        tanggal = (
+            self.ui.dateTglPinjam.date()
+            .toPyDate()
+        )
 
         conn = None
         cursor = None
@@ -440,7 +835,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
             conn = get_db_connection()
 
             if conn is None:
-                raise Exception("Koneksi database gagal.")
+                raise Exception(
+                    "Koneksi database gagal."
+                )
 
             cursor = conn.cursor()
 
@@ -465,7 +862,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
             rows = cursor.fetchall() or []
 
-            self.ui.tableWidget.setRowCount(0)
+            tabel = self.ui.tableWidget
+
+            tabel.setUpdatesEnabled(False)
+            tabel.setRowCount(0)
 
             for row in rows:
                 nama_kegiatan = row[0]
@@ -473,29 +873,40 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 selesai = row[2]
                 status = row[3]
 
-                row_index = (
-                    self.ui.tableWidget.rowCount()
-                )
-
-                self.ui.tableWidget.insertRow(
-                    row_index
-                )
+                row_index = tabel.rowCount()
+                tabel.insertRow(row_index)
 
                 values = [
                     str(nama_kegiatan or "-"),
-                    mulai.strftime("%H:%M")
-                    if mulai else "-",
-                    selesai.strftime("%H:%M")
-                    if selesai else "-",
-                    str(status or "-")
+                    mulai.strftime("%H:%M") if mulai else "-",
+                    selesai.strftime("%H:%M") if selesai else "-",
+                    str(status or "-"),
                 ]
 
                 for col, value in enumerate(values):
-                    self.ui.tableWidget.setItem(
+                    item = QTableWidgetItem(value)
+
+                    if col in (1, 2, 3):
+                        item.setTextAlignment(Qt.AlignCenter)
+
+                    tabel.setItem(
                         row_index,
                         col,
-                        QTableWidgetItem(value)
+                        item
                     )
+
+            tabel.resizeRowsToContents()
+
+            tabel.setUpdatesEnabled(True)
+            tabel.viewport().update()
+
+            if self.isMaximized():
+                QTimer.singleShot(
+                    0,
+                    self._atur_kolom_maximize
+                )
+            else:
+                self._atur_kolom_normal()
 
             kode = self.get_selected_room_code()
 
@@ -505,7 +916,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
                     f"{tanggal.strftime('%d-%m-%Y')}"
                 )
 
-        except Exception as e:
+        except Exception:
+            self.ui.tableWidget.setUpdatesEnabled(True)
             traceback.print_exc()
 
         finally:
@@ -527,15 +939,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
             return
 
         try:
-            with open(
-                file_path,
-                "rb"
-            ) as file:
+            with open(file_path, "rb") as file:
                 self.blob_surat = file.read()
 
-            self.nama_file = os.path.basename(
-                file_path
-            )
+            self.nama_file = os.path.basename(file_path)
 
             self.ui.editSurat.setText(
                 self.nama_file
@@ -551,7 +958,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
 
     def simpan_pengajuan(self):
-        nama_kegiatan = self.ui.editNamaKegiatan.text().strip()
+        nama_kegiatan = (
+            self.ui.editNamaKegiatan.text().strip()
+        )
+
         id_ruang = self.get_selected_room_id()
 
         if not nama_kegiatan:
@@ -576,7 +986,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Peringatan",
-                "Jam selesai harus lebih besar dari jam mulai."
+                "Jam selesai harus lebih besar "
+                "dari jam mulai."
             )
             return
 
@@ -606,7 +1017,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
             QMessageBox.information(
                 self,
                 "Berhasil",
-                "Pengajuan peminjaman berhasil dikirim."
+                "Pengajuan peminjaman "
+                "berhasil dikirim."
             )
 
             self.reset_form()
@@ -627,7 +1039,6 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.blob_surat = None
 
         self.ui.editSurat.clear()
-
         self.ui.lblStatusHasil.clear()
 
         self.ui.tableWidget.setRowCount(0)
@@ -636,26 +1047,45 @@ class OkiAjukanPeminjamanController(QMainWindow):
             QDate.currentDate()
         )
 
-        self.ui.timeJamMulai.setTime(
-            QTime(8, 0)
-        )
-
-        self.ui.timeJamSelesai.setTime(
-            QTime(10, 0)
-        )
+        self.ui.timeJamMulai.setTime(QTime(8, 0))
+        self.ui.timeJamSelesai.setTime(QTime(10, 0))
 
         self.load_jadwal_terpakai()
 
+    def _pindah_halaman(self, controller_baru):
+        sedang_max = self.isMaximized()
+        geometri_normal = self.normalGeometry()
+
+        self.win = controller_baru
+
+        if sedang_max:
+            self.win.showMaximized()
+            if hasattr(self.win, "_atur_responsif_max"):
+                QTimer.singleShot(0, self.win._atur_responsif_max)
+                QTimer.singleShot(80, self.win._atur_responsif_max)
+                QTimer.singleShot(180, self.win._atur_responsif_max)
+            elif hasattr(self.win, "_perbarui_layout_tabel"):
+                QTimer.singleShot(0, self.win._perbarui_layout_tabel)
+                QTimer.singleShot(80, self.win._perbarui_layout_tabel)
+                QTimer.singleShot(180, self.win._perbarui_layout_tabel)
+        else:
+            if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                self.win.setGeometry(geometri_normal)
+            self.win.show()
+
+        self.win.raise_()
+        self.win.activateWindow()
+        self.close()
+
     def buka_dashboard(self):
         try:
-            from controller.dashboard_oki import DashboardOKIController
-
-            self.win = DashboardOKIController(
-                self.user
+            from controller.dashboard_oki import (
+                DashboardOKIController
             )
 
-            self.win.show()
-            self.close()
+            self._pindah_halaman(
+                DashboardOKIController(self.user)
+            )
 
         except Exception as e:
             traceback.print_exc()
@@ -672,12 +1102,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 OkiLihatRuangController
             )
 
-            self.win = OkiLihatRuangController(
-                self.user
+            self._pindah_halaman(
+                OkiLihatRuangController(self.user)
             )
-
-            self.win.show()
-            self.close()
 
         except Exception as e:
             traceback.print_exc()
@@ -694,12 +1121,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 OkiRiwayatPengajuanController
             )
 
-            self.win = OkiRiwayatPengajuanController(
-                self.user
+            self._pindah_halaman(
+                OkiRiwayatPengajuanController(self.user)
             )
-
-            self.win.show()
-            self.close()
 
         except Exception as e:
             traceback.print_exc()
@@ -716,12 +1140,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 OKIJadwalDisetujuiController
             )
 
-            self.win = OKIJadwalDisetujuiController(
-                self.user
+            self._pindah_halaman(
+                OKIJadwalDisetujuiController(self.user)
             )
-
-            self.win.show()
-            self.close()
 
         except Exception as e:
             traceback.print_exc()
@@ -738,12 +1159,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 OkiLihatProfilController
             )
 
-            self.win = OkiLihatProfilController(
-                self.user
+            self._pindah_halaman(
+                OkiLihatProfilController(self.user)
             )
-
-            self.win.show()
-            self.close()
 
         except Exception as e:
             traceback.print_exc()
@@ -755,28 +1173,18 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
 
     def logout(self):
-        jawaban = QMessageBox.question(
+        reply = QMessageBox.question(
             self,
-            "Logout",
-            "Apakah kamu yakin ingin logout?",
-            QMessageBox.Yes | QMessageBox.No
+            "Konfirmasi Logout",
+            "Apakah Anda yakin ingin keluar "
+            "dari sistem?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
         )
 
-        if jawaban != QMessageBox.Yes:
-            return
-
-        try:
+        if reply == QMessageBox.Yes:
             from controller.login import LoginController
 
             self.win = LoginController()
             self.win.show()
             self.close()
-
-        except Exception as e:
-            traceback.print_exc()
-
-            QMessageBox.critical(
-                self,
-                "Error",
-                f"Gagal logout.\n\n{e}"
-            )

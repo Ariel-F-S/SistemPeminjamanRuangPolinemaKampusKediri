@@ -1,10 +1,10 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QDialog, QMessageBox, QTableWidget,
     QTableWidgetItem, QHeaderView, QAbstractItemView, QLineEdit,
-    QComboBox, QSpinBox, QTextEdit, QPushButton, QLabel, QAction
+    QComboBox, QSpinBox, QTextEdit, QPushButton, QLabel, QAction,
+    QApplication
 )
-from PyQt5.QtCore import Qt, QTimer, QEvent
+from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint
 
 import ui.kelola_data_ruang_BMN as _ui_form
 import ui.tambah_ruang_BMN as _ui_tambah_ruang
@@ -16,6 +16,8 @@ from model.connectiondb import get_db_connection
 _ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
 _UiClass = getattr(_ui_form, _ui_name)
 _BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
+
+TINGGI_BARIS_NORMAL = 36
 
 
 def _ambil_daftar_gedung():
@@ -414,11 +416,14 @@ class BmnKelolaRuangController(_BaseClass):
         self.ui = _UiClass()
         self.ui.setupUi(self)
 
-        self.user = user_data
+        self.user = user_data or {}
+        self.win = None
 
         # Simpan geometry asli dari file UI.
         self._geometry_tabel_awal = None
         self._geometry_tombol_awal = {}
+        self._lbl_bmn = None
+        self._geometry_lbl_bmn_awal = None
 
         tabel_awal = self.findChild(QTableWidget, "tableWidget")
 
@@ -431,6 +436,7 @@ class BmnKelolaRuangController(_BaseClass):
 
             if (
                 "ubah ruang" in teks
+                or "edit ruang" in teks
                 or "hapus ruang" in teks
                 or "tambah ruang baru" in teks
             ):
@@ -440,14 +446,18 @@ class BmnKelolaRuangController(_BaseClass):
 
         for nama_lbl in (
             "lblBmn",
+            "lblBMN",
             "lblUser",
             "label_user",
-            "label_bmn"
+            "label_bmn",
+            "lblOki",
         ):
             lbl = getattr(self.ui, nama_lbl, None)
 
             if isinstance(lbl, QLabel):
                 lbl.setText(f"BMN: {nama_bmn}")
+                self._lbl_bmn = lbl
+                self._geometry_lbl_bmn_awal = lbl.geometry()
                 break
 
         daftar_inp = self.findChildren(QLineEdit)
@@ -484,42 +494,25 @@ class BmnKelolaRuangController(_BaseClass):
                 "Status"
             ])
 
-            
             header = self.tabel.horizontalHeader()
+            for kolom in range(7):
+                header.setSectionResizeMode(
+                    kolom, QHeaderView.Fixed
+                )
+            header.setStretchLastSection(False)
+            header.setMinimumHeight(34)
+            header.setDefaultAlignment(Qt.AlignCenter)
 
-            header.setSectionResizeMode(
-                0, QHeaderView.ResizeToContents
-            )
-            header.setSectionResizeMode(
-                1, QHeaderView.ResizeToContents
-            )
-            header.setSectionResizeMode(
-                2, QHeaderView.Stretch
-            )
+            # Tinggi baris normal agar tidak melebar berlebih
+            v_header = self.tabel.verticalHeader()
+            v_header.setVisible(False)
+            v_header.setSectionResizeMode(QHeaderView.Fixed)
+            v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
+            v_header.setMinimumSectionSize(TINGGI_BARIS_NORMAL)
+            v_header.setMaximumSectionSize(TINGGI_BARIS_NORMAL)
 
-            # Kolom Gedung dibuat sedikit lebih lebar
-            header.setSectionResizeMode(
-                3, QHeaderView.Interactive
-            )
-            self.tabel.setColumnWidth(3, 160)
-
-            header.setSectionResizeMode(
-                4, QHeaderView.ResizeToContents
-            )
-
-            header.setSectionResizeMode(
-                5, QHeaderView.Stretch
-            )
-
-            # Kolom Status dibuat sedikit lebih lebar
-            header.setSectionResizeMode(
-                6, QHeaderView.Interactive
-            )
-            self.tabel.setColumnWidth(6, 160)
-
-
-            self.tabel.verticalHeader().setVisible(False)
-            self.tabel.setWordWrap(True)
+            self.tabel.setWordWrap(False)
+            self.tabel.setAlternatingRowColors(True)
 
             self.tabel.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -532,6 +525,8 @@ class BmnKelolaRuangController(_BaseClass):
             self.tabel.setEditTriggers(
                 QAbstractItemView.NoEditTriggers
             )
+
+            self._atur_kolom_normal()
 
             self.tabel.doubleClicked.connect(self.ubah_ruang)
 
@@ -574,6 +569,90 @@ class BmnKelolaRuangController(_BaseClass):
 
         self._setup_menubar()
         self.load_data()
+
+        QTimer.singleShot(0, self._sesuaikan_tabel_maximize)
+        QTimer.singleShot(80, self._sesuaikan_tabel_maximize)
+        QTimer.singleShot(180, self._sesuaikan_tabel_maximize)
+
+    def _atur_kolom_normal(self):
+        if not self.tabel:
+            return
+
+        # Pas untuk lebar tabel mode normal (~790px) agar tidak terpotong
+        lebar_normal = [
+            42,   # ID
+            82,   # Kode Ruang
+            155,  # Nama Ruang
+            95,   # Gedung
+            78,   # Kapasitas
+            220,  # Fasilitas
+            96,   # Status
+        ]
+
+        for kolom, lebar in enumerate(lebar_normal):
+            self.tabel.setColumnWidth(kolom, lebar)
+
+    def _atur_kolom_maximize(self):
+        if not self.tabel or not self.isMaximized():
+            return
+
+        lebar_area = self.tabel.viewport().width()
+        if lebar_area <= 0:
+            lebar_area = max(0, self.tabel.width() - 2)
+        if lebar_area <= 0:
+            return
+
+        proporsi = [0.05, 0.10, 0.21, 0.12, 0.09, 0.31, 0.12]
+        minimum = [45, 85, 160, 100, 80, 220, 100]
+
+        lebar_kolom = [
+            max(minimum[i], int(lebar_area * proporsi[i]))
+            for i in range(7)
+        ]
+        selisih = lebar_area - sum(lebar_kolom)
+
+        if selisih < 0:
+            kelebihan = abs(selisih)
+            for kolom in (5, 2, 3, 6, 1, 4, 0):
+                bisa_kurang = max(0, lebar_kolom[kolom] - minimum[kolom])
+                potong = min(kelebihan, bisa_kurang)
+                lebar_kolom[kolom] -= potong
+                kelebihan -= potong
+                if kelebihan <= 0:
+                    break
+        elif selisih > 0:
+            lebar_kolom[5] += selisih
+
+        for kolom, lebar in enumerate(lebar_kolom):
+            self.tabel.setColumnWidth(kolom, max(1, lebar))
+
+    def _rapikan_lbl_bmn(self, maximized):
+        lbl = self._lbl_bmn
+        if not isinstance(lbl, QLabel) or self._geometry_lbl_bmn_awal is None:
+            return
+
+        if not maximized:
+            lbl.setGeometry(self._geometry_lbl_bmn_awal)
+            lbl.raise_()
+            return
+
+        parent_lbl = lbl.parentWidget()
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self
+        if parent_lbl is None or central is None:
+            return
+
+        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+        tinggi_lbl = max(self._geometry_lbl_bmn_awal.height(), lbl.height(), 24)
+
+        top_right_in_central = QPoint(
+            max(16, central.width() - lebar_lbl - 24),
+            max(8, self._geometry_lbl_bmn_awal.y()),
+        )
+        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+
+        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.raise_()
 
     def _setup_menubar(self):
         for act in self.findChildren(QAction):
@@ -688,6 +767,7 @@ class BmnKelolaRuangController(_BaseClass):
         if not self.tabel:
             return
 
+        self.tabel.setUpdatesEnabled(False)
         self.tabel.setRowCount(len(rows))
 
         for idx, row in enumerate(rows):
@@ -710,7 +790,15 @@ class BmnKelolaRuangController(_BaseClass):
 
                 self.tabel.setItem(idx, col, item)
 
-        self.tabel.resizeRowsToContents()
+            self.tabel.setRowHeight(idx, TINGGI_BARIS_NORMAL)
+
+        self.tabel.setUpdatesEnabled(True)
+        self.tabel.viewport().update()
+
+        if self.isMaximized():
+            QTimer.singleShot(0, self._atur_kolom_maximize)
+        else:
+            self._atur_kolom_normal()
 
     def tambah_ruang(self):
         dialog = _DialogTambahRuangBMN(parent=self)
@@ -835,33 +923,49 @@ class BmnKelolaRuangController(_BaseClass):
                         f"Gagal menghapus ruangan:\n{e}"
                     )
 
+    def _pindah_halaman(self, controller_baru):
+        sedang_max = self.isMaximized()
+        geometri_normal = self.normalGeometry()
+
+        self.win = controller_baru
+
+        if sedang_max:
+            self.win.showMaximized()
+            for delay in (0, 80, 180):
+                if hasattr(self.win, "_atur_responsif_max"):
+                    QTimer.singleShot(delay, self.win._atur_responsif_max)
+                elif hasattr(self.win, "_sesuaikan_tabel_maximize"):
+                    QTimer.singleShot(delay, self.win._sesuaikan_tabel_maximize)
+                elif hasattr(self.win, "_perbarui_layout_tabel"):
+                    QTimer.singleShot(delay, self.win._perbarui_layout_tabel)
+        else:
+            if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                self.win.setGeometry(geometri_normal)
+            self.win.show()
+
+        self.win.raise_()
+        self.win.activateWindow()
+        self.close()
+
     def buka_dashboard(self):
         from controller.dashboard_bmn import DashboardBMNController
 
-        self.win = DashboardBMNController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(DashboardBMNController(self.user))
 
     def buka_kelola_pengajuan(self):
         from controller.bmn_kelola_pengajuan import BmnKelolaPengajuanController
 
-        self.win = BmnKelolaPengajuanController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(BmnKelolaPengajuanController(self.user))
 
     def buka_riwayat_bmn(self):
         from controller.bmn_riwayat_peminjaman import RiwayatPeminjamanBMNController
 
-        self.win = RiwayatPeminjamanBMNController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(RiwayatPeminjamanBMNController(self.user))
 
     def buka_profil(self):
         from controller.bmn_lihat_profil import BmnLihatProfilController
 
-        self.win = BmnLihatProfilController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(BmnLihatProfilController(self.user))
 
     def logout(self):
         reply = QMessageBox.question(
@@ -880,54 +984,60 @@ class BmnKelolaRuangController(_BaseClass):
             self.close()
 
     # ==========================================================
-    # RESPONSIVE MAXIMIZE
+    # RESPONSIVE MAXIMIZE / NORMAL
     # ==========================================================
+
+    def _atur_responsif_max(self):
+        self._sesuaikan_tabel_maximize()
 
     def _sesuaikan_tabel_maximize(self):
         """
         Mengatur tabel dan tombol saat maximize.
-        Saat restore, seluruh geometry kembali ke file .ui.
+        Saat normal (minimize/restore), geometry kembali ke awal dan kolom diatur normal.
         """
 
         tabel = getattr(self, "tabel", None)
-        central = self.centralWidget()
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self
 
         if tabel is None or central is None:
             return
 
-        # Window normal: kembalikan geometry awal.
+        # Window normal: kembalikan geometry awal dan kolom normal.
         if not self.isMaximized():
+            self._rapikan_lbl_bmn(False)
+
             if self._geometry_tabel_awal is not None:
                 tabel.setGeometry(self._geometry_tabel_awal)
 
             for tombol, geometry in self._geometry_tombol_awal.items():
                 tombol.setGeometry(geometry)
 
+            for r in range(tabel.rowCount()):
+                tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
+
+            self._atur_kolom_normal()
             return
+
+        QApplication.processEvents()
+
+        if central.layout() is None and self.screen():
+            avail = self.screen().availableGeometry()
+            target_w = max(self.width(), avail.width())
+            target_h = max(self.height(), avail.height())
+            if target_w > central.width() and target_h > central.height():
+                central.resize(target_w, target_h)
+
+        self._rapikan_lbl_bmn(True)
 
         # Posisi tabel mengikuti layout halaman.
         posisi_x = 180
         posisi_y = 190
 
         margin_kanan = 20
+        margin_bawah = 95
 
-        # Sisakan area untuk tombol bawah.
-        margin_bawah = 115
-
-        lebar_tabel = (
-            central.width()
-            - posisi_x
-            - margin_kanan
-        )
-
-        tinggi_tabel = (
-            central.height()
-            - posisi_y
-            - margin_bawah
-        )
-
-        lebar_tabel = max(300, lebar_tabel)
-        tinggi_tabel = max(180, tinggi_tabel)
+        lebar_tabel = max(300, central.width() - posisi_x - margin_kanan)
+        tinggi_tabel = max(180, central.height() - posisi_y - margin_bawah)
 
         tabel.setGeometry(
             posisi_x,
@@ -935,6 +1045,9 @@ class BmnKelolaRuangController(_BaseClass):
             lebar_tabel,
             tinggi_tabel
         )
+
+        for r in range(tabel.rowCount()):
+            tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
         # Cari tombol berdasarkan teks UI.
         tombol_ubah = None
@@ -997,19 +1110,33 @@ class BmnKelolaRuangController(_BaseClass):
                 posisi_tombol_y
             )
 
+        QTimer.singleShot(0, self._atur_kolom_maximize)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
 
-        QTimer.singleShot(
-            50,
-            self._sesuaikan_tabel_maximize
-        )
+        if self.isMaximized():
+            self._sesuaikan_tabel_maximize()
+            QTimer.singleShot(
+                50,
+                self._sesuaikan_tabel_maximize
+            )
+        else:
+            self._sesuaikan_tabel_maximize()
 
     def changeEvent(self, event):
         super().changeEvent(event)
 
         if event.type() == QEvent.WindowStateChange:
-            QTimer.singleShot(
-                100,
-                self._sesuaikan_tabel_maximize
-            )
+            if self.isMaximized():
+                self._sesuaikan_tabel_maximize()
+                QTimer.singleShot(
+                    0,
+                    self._sesuaikan_tabel_maximize
+                )
+                QTimer.singleShot(
+                    100,
+                    self._sesuaikan_tabel_maximize
+                )
+            else:
+                self._sesuaikan_tabel_maximize()

@@ -1,4 +1,3 @@
-
 import os
 from datetime import datetime
 
@@ -37,6 +36,8 @@ from ui.data_peminjaman_admin import Ui_MainWindow
 from model.User import User
 from model.connectiondb import get_db_connection
 
+TINGGI_BARIS_NORMAL = 36
+
 
 class AdminMonitoringPeminjamanController(QMainWindow):
 
@@ -59,7 +60,6 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         if self._central is None:
             self._central = self
 
-
         self._geometry_awal = {}
         self._font_awal = {}
         self._style_awal = {}
@@ -70,13 +70,12 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
         self._simpan_tampilan_awal()
 
-
         if hasattr(self.ui, "label_11"):
             self.ui.label_11.setText(
                 "Data Peminjaman Ruang (Disetujui & Selesai)"
             )
 
-        lbl_judul = sorted(
+        self.lbl_judul_kartu = sorted(
             [
                 lbl
                 for lbl in self.findChildren(QLabel)
@@ -85,10 +84,10 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             key=lambda w: w.geometry().x()
         )
 
-        if len(lbl_judul) >= 3:
-            lbl_judul[0].setText("Akun OKI :")
-            lbl_judul[1].setText("Total Ruang :")
-            lbl_judul[2].setText("Menunggu :")
+        if len(self.lbl_judul_kartu) >= 3:
+            self.lbl_judul_kartu[0].setText("Akun OKI :")
+            self.lbl_judul_kartu[1].setText("Total Ruang :")
+            self.lbl_judul_kartu[2].setText("Menunggu :")
 
         self.label_angka = sorted(
             [
@@ -122,11 +121,12 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 self.ui.tableWidget.horizontalHeader()
             )
 
-            self.ui.tableWidget.verticalHeader().setVisible(
-                False
-            )
+            v_header = self.ui.tableWidget.verticalHeader()
+            v_header.setVisible(False)
+            v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
 
-            self.ui.tableWidget.setWordWrap(True)
+            self.ui.tableWidget.setWordWrap(False)
+            self.ui.tableWidget.setAlternatingRowColors(True)
 
             self.ui.tableWidget.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -160,11 +160,12 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 self.table_model
             )
 
-            self.ui.tableView.verticalHeader().setVisible(
-                False
-            )
+            v_header = self.ui.tableView.verticalHeader()
+            v_header.setVisible(False)
+            v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
 
-            self.ui.tableView.setWordWrap(True)
+            self.ui.tableView.setWordWrap(False)
+            self.ui.tableView.setAlternatingRowColors(True)
 
             self.ui.tableView.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -268,6 +269,77 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
         return None
 
+    def _rapikan_kartu_ringkasan_max(self, konten_x, konten_lebar):
+        frames = [
+            getattr(self.ui, name, None)
+            for name in ("frame", "frame_2", "frame_3")
+            if getattr(self.ui, name, None) is not None
+        ]
+        frame_4 = getattr(self.ui, "frame_4", None)
+
+        if len(frames) == 3:
+            gap = 16
+            lebar_kartu = max(
+                180,
+                (konten_lebar - (gap * 2)) // 3
+            )
+            sisa = konten_lebar - ((lebar_kartu * 3) + (gap * 2))
+
+            for idx, frm in enumerate(frames):
+                geo_frm = self._geometry_awal.get(frm, frm.geometry())
+                x_frm = konten_x + idx * (lebar_kartu + gap)
+                w_frm = lebar_kartu + (sisa if idx == 2 else 0)
+                frm.setGeometry(x_frm, geo_frm.y(), w_frm, geo_frm.height())
+
+                anak_lbl = [
+                    w for w in frm.findChildren(QLabel)
+                    if w.parentWidget() is frm
+                ]
+                anak_lbl.sort(key=lambda w: self._geometry_awal.get(w, w.geometry()).x())
+
+                if len(anak_lbl) >= 2:
+                    lbl_kiri, lbl_kanan = anak_lbl[0], anak_lbl[-1]
+                    h_lbl = max(20, geo_frm.height() - 8)
+
+                    w_kiri = 125
+                    x_kiri = 16
+                    w_kanan = 60
+                    x_kanan = x_kiri + w_kiri + 12
+                    if x_kanan + w_kanan > w_frm - 12:
+                        x_kanan = max(x_kiri + w_kiri + 4, w_frm - w_kanan - 12)
+
+                    lbl_kiri.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                    lbl_kiri.setGeometry(x_kiri, 4, w_kiri, h_lbl)
+
+                    lbl_kanan.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                    lbl_kanan.setGeometry(x_kanan, 4, w_kanan, h_lbl)
+
+        if frame_4 is not None:
+            geo_f4 = self._geometry_awal.get(frame_4, frame_4.geometry())
+            frame_4.setGeometry(konten_x, geo_f4.y(), konten_lebar, geo_f4.height())
+
+            anak_f4 = [
+                w for w in frame_4.findChildren(QLabel)
+                if w.parentWidget() is frame_4
+            ]
+            anak_f4.sort(key=lambda w: self._geometry_awal.get(w, w.geometry()).x())
+
+            if len(anak_f4) >= 2:
+                lbl_t4, lbl_n4 = anak_f4[0], anak_f4[-1]
+                h_lbl4 = max(20, geo_f4.height() - 8)
+
+                w_t4 = 240
+                w_n4 = 60
+                total_isi = w_t4 + 10 + w_n4
+                x_t4 = max(16, (frame_4.width() - total_isi) // 2)
+                x_n4 = x_t4 + w_t4 + 10
+
+                lbl_t4.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                lbl_t4.setGeometry(x_t4, 4, w_t4, h_lbl4)
+
+                lbl_n4.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                lbl_n4.setGeometry(x_n4, 4, w_n4, h_lbl4)
+
     # =====================================================
     # RESPONSIVE MAXIMIZE
     # =====================================================
@@ -294,17 +366,11 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             if tabel is None:
                 return
 
-            # =================================================
-            # GEOMETRY ASLI TABEL
-            # =================================================
             geo_tabel = self._geometry_awal.get(
                 tabel,
                 tabel.geometry()
             )
 
-            # =================================================
-            # TENTUKAN AREA KONTEN
-            # =================================================
             margin_kiri = max(
                 18,
                 geo_tabel.x()
@@ -313,8 +379,6 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             margin_kanan = 24
             margin_bawah = 22
 
-            # Posisi atas tabel tetap mengikuti Designer.
-            # Tabel hanya mengambil ruang kosong tambahan.
             tabel_x = margin_kiri
             tabel_y = geo_tabel.y()
 
@@ -328,6 +392,19 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 height - tabel_y - margin_bawah
             )
 
+            for lbl_name in ("label", "label_11"):
+                if hasattr(self.ui, lbl_name):
+                    lbl = getattr(self.ui, lbl_name)
+                    geo_l = self._geometry_awal.get(lbl, lbl.geometry())
+                    lbl.setGeometry(
+                        tabel_x,
+                        geo_l.y(),
+                        max(geo_l.width(), tabel_width),
+                        geo_l.height()
+                    )
+
+            self._rapikan_kartu_ringkasan_max(tabel_x, tabel_width)
+
             tabel.setGeometry(
                 tabel_x,
                 tabel_y,
@@ -335,9 +412,6 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 tabel_height
             )
 
-            # =================================================
-            # HEADER TABEL
-            # =================================================
             header = tabel.horizontalHeader()
 
             self._atur_proporsi_kolom(
@@ -352,96 +426,39 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 Qt.AlignCenter
             )
 
-            # =================================================
-            # BARIS TABEL
-            # =================================================
-            tabel.verticalHeader().setSectionResizeMode(
-                QHeaderView.ResizeToContents
+            tabel.verticalHeader().setDefaultSectionSize(
+                TINGGI_BARIS_NORMAL
             )
+            for r in range(tabel.model().rowCount() if tabel.model() else 0):
+                tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
-            # =================================================
-            # FONT TABEL
-            # =================================================
-            font_tabel = QFont(
-                self._font_awal.get(
-                    tabel,
-                    tabel.font()
-                )
-            )
-
-            ukuran = font_tabel.pointSizeF()
-
-            if ukuran <= 0:
-                ukuran = 10
-
-            font_tabel.setPointSizeF(
-                min(ukuran + 1, 13)
-            )
-
-            tabel.setFont(
-                font_tabel
-            )
-
-            # =================================================
-            # FONT KOMPONEN LAIN
-            # =================================================
             for widget, font_awal in self._font_awal.items():
 
-                if widget is None or widget is tabel:
+                if widget is None:
                     continue
 
-                font = QFont(
-                    font_awal
-                )
-
+                font = QFont(font_awal)
                 ukuran = font_awal.pointSizeF()
-
                 if ukuran <= 0:
                     ukuran = 10
 
-                # Font hanya dinaikkan sedikit.
-                # Tidak mengikuti rasio ukuran window.
-                if isinstance(widget, QLabel):
-
-                    font.setPointSizeF(
-                        min(ukuran + 1, 15)
-                    )
-
+                if widget is tabel:
+                    font.setPointSizeF(min(ukuran + 0.5, 11.5))
+                elif isinstance(widget, QLabel):
+                    if widget.parentWidget() in (
+                        getattr(self.ui, "frame", None),
+                        getattr(self.ui, "frame_2", None),
+                        getattr(self.ui, "frame_3", None),
+                        getattr(self.ui, "frame_4", None),
+                    ):
+                        font.setPointSizeF(min(ukuran, 11))
+                    else:
+                        font.setPointSizeF(min(ukuran + 1, 14))
                 elif isinstance(widget, QPushButton):
+                    font.setPointSizeF(min(ukuran + 0.5, 11.5))
 
-                    font.setPointSizeF(
-                        min(ukuran + 1, 13)
-                    )
+                widget.setFont(font)
 
-                widget.setFont(
-                    font
-                )
-
-            # =================================================
-            # HEADER HALAMAN
-            # =================================================
-            if hasattr(self.ui, "label_11"):
-
-                label = self.ui.label_11
-
-                geo = self._geometry_awal.get(
-                    label,
-                    label.geometry()
-                )
-
-                label.setGeometry(
-                    geo.x(),
-                    geo.y(),
-                    max(
-                        geo.width(),
-                        width - geo.x() - 30
-                    ),
-                    geo.height()
-                )
-
-            # =================================================
-            # BUTTON CETAK
-            # =================================================
             if hasattr(self.ui, "pushButton_7"):
 
                 tombol = self.ui.pushButton_7
@@ -454,8 +471,6 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 tombol_width = geo.width()
                 tombol_height = geo.height()
 
-                # Tetap di area bawah, ukuran tombol tidak
-                # ikut membesar berdasarkan ukuran layar.
                 tombol_x = max(
                     geo.x(),
                     width - tombol_width - 25
@@ -473,7 +488,6 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     tombol_height
                 )
 
-                # Tabel tidak menutupi tombol cetak.
                 tabel.setGeometry(
                     tabel_x,
                     tabel_y,
@@ -542,9 +556,11 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     tabel.horizontalHeader()
                 )
 
-                tabel.verticalHeader().setSectionResizeMode(
-                    QHeaderView.Interactive
+                tabel.verticalHeader().setDefaultSectionSize(
+                    TINGGI_BARIS_NORMAL
                 )
+                for r in range(tabel.model().rowCount() if tabel.model() else 0):
+                    tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
         finally:
             self._sedang_mengatur = False
@@ -832,7 +848,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                         item
                     )
 
-            table.resizeRowsToContents()
+                table.setRowHeight(idx, TINGGI_BARIS_NORMAL)
 
         elif hasattr(self.ui, "tableView"):
 
@@ -893,7 +909,8 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     item_status
                 ])
 
-            self.ui.tableView.resizeRowsToContents()
+            for r in range(self.table_model.rowCount()):
+                self.ui.tableView.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
     # =====================================================
     # CETAK PDF

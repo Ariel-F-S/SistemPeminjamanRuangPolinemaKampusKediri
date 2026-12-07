@@ -1,4 +1,3 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
@@ -146,7 +145,8 @@ class DashboardAdminController(QMainWindow):
         ]
 
         for index, frame in enumerate(frames):
-            frame.setMinimumHeight(48)
+            frame.setMinimumHeight(46)
+            frame.setMaximumHeight(54)
             frame.setSizePolicy(
                 QSizePolicy.Expanding,
                 QSizePolicy.Fixed
@@ -157,36 +157,41 @@ class DashboardAdminController(QMainWindow):
             if frame_layout is None:
                 frame_layout = QHBoxLayout(frame)
                 frame_layout.setContentsMargins(
-                    10, 4, 10, 4
+                    14, 6, 14, 6
                 )
-                frame_layout.setSpacing(4)
+                frame_layout.setSpacing(8)
+            else:
+                frame_layout.setContentsMargins(
+                    14, 6, 14, 6
+                )
+                frame_layout.setSpacing(8)
 
             label_judul, label_angka = label_pairs[index]
 
-            # Label kategori dibuat cukup untuk teksnya
-            label_judul.setMinimumWidth(85)
-            label_judul.setMaximumWidth(105)
+            label_judul.setMinimumWidth(90)
+            label_judul.setMaximumWidth(120)
+            label_judul.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             label_judul.setSizePolicy(
                 QSizePolicy.Preferred,
                 QSizePolicy.Preferred
             )
 
-            # Angka mengambil sisa ruang kartu
-            label_angka.setMinimumWidth(35)
+            label_angka.setMinimumWidth(36)
+            label_angka.setAlignment(Qt.AlignCenter | Qt.AlignVCenter)
             label_angka.setSizePolicy(
                 QSizePolicy.Expanding,
                 QSizePolicy.Preferred
             )
 
-            frame_layout.addWidget(
-                label_judul,
-                0
-            )
+            # Bersihkan widget lama jika layout sudah ada sebelumnya
+            while frame_layout.count():
+                item = frame_layout.takeAt(0)
+                w = item.widget()
+                if w is not None and w not in (label_judul, label_angka):
+                    w.setParent(None)
 
-            frame_layout.addWidget(
-                label_angka,
-                1
-            )
+            frame_layout.addWidget(label_judul, 0)
+            frame_layout.addWidget(label_angka, 1)
 
             cards_layout.addWidget(
                 frame,
@@ -204,8 +209,8 @@ class DashboardAdminController(QMainWindow):
         content_layout.addLayout(cards_layout)
 
         # KARTU TOTAL PEMINJAMAN DISETUJUI
-        self.ui.frame_4.setMinimumHeight(48)
-        self.ui.frame_4.setMaximumHeight(60)
+        self.ui.frame_4.setMinimumHeight(46)
+        self.ui.frame_4.setMaximumHeight(54)
 
         self.ui.frame_4.setSizePolicy(
             QSizePolicy.Expanding,
@@ -219,33 +224,34 @@ class DashboardAdminController(QMainWindow):
                 self.ui.frame_4
             )
 
-            frame4_layout.setContentsMargins(
-                12, 4, 12, 4
-            )
+        frame4_layout.setContentsMargins(
+            14, 6, 14, 6
+        )
+        frame4_layout.setSpacing(10)
 
-            frame4_layout.setSpacing(8)
+        while frame4_layout.count():
+            item = frame4_layout.takeAt(0)
+            w = item.widget()
+            if w is not None and w not in (self.ui.label_9, self.ui.label_10):
+                w.setParent(None)
 
+        self.ui.label_9.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.ui.label_9.setSizePolicy(
-            QSizePolicy.Expanding,
+            QSizePolicy.Preferred,
             QSizePolicy.Preferred
         )
 
-        self.ui.label_10.setMinimumWidth(50)
-        self.ui.label_10.setMaximumWidth(100)
-
+        self.ui.label_10.setMinimumWidth(36)
+        self.ui.label_10.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.ui.label_10.setSizePolicy(
             QSizePolicy.Preferred,
             QSizePolicy.Preferred
         )
 
-        frame4_layout.addWidget(
-            self.ui.label_9,
-            1
-        )
-
-        frame4_layout.addWidget(
-            self.ui.label_10
-        )
+        frame4_layout.addStretch(1)
+        frame4_layout.addWidget(self.ui.label_9, 0)
+        frame4_layout.addWidget(self.ui.label_10, 0)
+        frame4_layout.addStretch(1)
 
         content_layout.addWidget(
             self.ui.frame_4

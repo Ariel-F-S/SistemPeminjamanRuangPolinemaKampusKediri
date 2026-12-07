@@ -1,17 +1,19 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QHeaderView,
     QAbstractItemView,
-    QVBoxLayout,
+    QLabel,
+    QApplication,
 )
 from PyQt5.QtGui import QStandardItemModel, QStandardItem
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QEvent, QPoint
 
 from ui.data_ruang_admin import Ui_MainWindow
 from model.User import User
 from model.connectiondb import get_db_connection
+
+TINGGI_BARIS_NORMAL = 36
 
 
 class AdminMonitoringRuangController(QMainWindow):
@@ -21,183 +23,212 @@ class AdminMonitoringRuangController(QMainWindow):
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
 
-        self.user = user_data
+        self.user = user_data or {}
         self.model = User()
+        self.halaman = None
+        self.login_window = None
 
-        # =================================================
-        # PENCARIAN
-        # =================================================
-
-        self.ui.lineEdit.setPlaceholderText(
-            "Kode / nama ruang..."
+        self._geometry_scroll_awal = (
+            self.ui.scrollArea.geometry()
+            if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None
+            else None
         )
+        self._geometry_table_awal = (
+            self.ui.tableView.geometry()
+            if hasattr(self.ui, "tableView") and self.ui.tableView is not None
+            else None
+        )
+        self._lbl_admin = self._temukan_label_admin()
+        self._geometry_lbl_admin_awal = (
+            self._lbl_admin.geometry()
+            if isinstance(self._lbl_admin, QLabel)
+            else None
+        )
+        if isinstance(self._lbl_admin, QLabel):
+            nama_admin = self.user.get("nama", "Admin")
+            self._lbl_admin.setText(f"Admin: {nama_admin}")
 
-        # =================================================
-        # FILTER GEDUNG
-        # =================================================
+        if hasattr(self.ui, "lineEdit") and self.ui.lineEdit is not None:
+            self.ui.lineEdit.setPlaceholderText("Kode / nama ruang...")
 
         self._load_filter_gedung()
 
-        # =================================================
-        # MODEL TABEL
-        # =================================================
+        self.table_model = QStandardItemModel(self)
+        self.ui.tableView.setModel(self.table_model)
+        self.ui.tableView.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.ui.tableView.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.ui.tableView.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.ui.tableView.setAlternatingRowColors(True)
+        self.ui.tableView.setWordWrap(False)
 
-        self.table_model = QStandardItemModel()
+        v_header = self.ui.tableView.verticalHeader()
+        v_header.setVisible(False)
+        v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
 
-        self.ui.tableView.setModel(
-            self.table_model
-        )
+        h_header = self.ui.tableView.horizontalHeader()
+        h_header.setStretchLastSection(False)
+        h_header.setMinimumHeight(34)
 
-        self.ui.tableView.setSelectionBehavior(
-            QAbstractItemView.SelectRows
-        )
+        if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None:
+            self.ui.scrollArea.setWidgetResizable(False)
 
-        self.ui.tableView.setSelectionMode(
-            QAbstractItemView.SingleSelection
-        )
+        self.ui.pushButton.clicked.connect(self.buka_dashboard)
+        self.ui.pushButton_2.clicked.connect(self.buka_kelola_akun)
+        self.ui.pushButton_3.clicked.connect(self.refresh_semua)
+        self.ui.pushButton_4.clicked.connect(self.buka_monitoring_pengajuan)
+        self.ui.pushButton_5.clicked.connect(self.buka_monitoring_peminjaman)
+        self.ui.pushButton_6.clicked.connect(self.logout)
 
-        self.ui.tableView.setEditTriggers(
-            QAbstractItemView.NoEditTriggers
-        )
-
-        self.ui.tableView.verticalHeader().setVisible(
-            False
-        )
-
-        self.ui.tableView.setWordWrap(True)
-
-        # Kolom tabel menyesuaikan lebar area tabel
-        self.ui.tableView.horizontalHeader().setSectionResizeMode(
-            QHeaderView.Stretch
-        )
-
-        # =================================================
-        # SCROLL AREA DAN TABEL
-        # =================================================
-
-        self.ui.scrollArea.setWidgetResizable(True)
-
-        # Gunakan layout untuk mengatur tableView
-        # agar tidak dipaksa dengan ukuran manual
-        layout_tabel = QVBoxLayout(
-            self.ui.scrollAreaWidgetContents
-        )
-
-        layout_tabel.setContentsMargins(
-            0, 0, 0, 0
-        )
-
-        layout_tabel.setSpacing(0)
-
-        layout_tabel.addWidget(
-            self.ui.tableView
-        )
-
-        # =================================================
-        # NAVIGASI
-        # =================================================
-
-        self.ui.pushButton.clicked.connect(
-            self.buka_dashboard
-        )
-
-        self.ui.pushButton_2.clicked.connect(
-            self.buka_kelola_akun
-        )
-
-        self.ui.pushButton_3.clicked.connect(
-            self.refresh_semua
-        )
-
-        self.ui.pushButton_4.clicked.connect(
-            self.buka_monitoring_pengajuan
-        )
-
-        self.ui.pushButton_5.clicked.connect(
-            self.buka_monitoring_peminjaman
-        )
-
-        self.ui.pushButton_6.clicked.connect(
-            self.logout
-        )
-
-        # =================================================
-        # PENCARIAN DAN FILTER
-        # =================================================
-
-        self.ui.pushButton_7.clicked.connect(
-            self.load_data
-        )
-
-        self.ui.lineEdit.returnPressed.connect(
-            self.load_data
-        )
-
-        self.ui.comboBox.currentTextChanged.connect(
-            self.load_data
-        )
-
-        # =================================================
-        # MENU BAR
-        # =================================================
+        self.ui.pushButton_7.clicked.connect(self.load_data)
+        self.ui.lineEdit.returnPressed.connect(self.load_data)
+        self.ui.comboBox.currentTextChanged.connect(self.load_data)
 
         self._setup_menubar()
-
-        # =================================================
-        # RESPONSIVE AWAL
-        # =================================================
-
+        self.load_data()
         self._atur_area_tabel()
 
-        # =================================================
-        # LOAD DATA
-        # =================================================
+    def _temukan_label_admin(self):
+        for nama_lbl in ("lblAdmin", "lblUser", "label_user", "label_admin", "lblRole"):
+            lbl = getattr(self.ui, nama_lbl, None)
+            if isinstance(lbl, QLabel):
+                return lbl
+        return None
 
-        self.load_data()
+    def _rapikan_lbl_admin(self, maximized):
+        lbl = self._lbl_admin
+        if not isinstance(lbl, QLabel) or self._geometry_lbl_admin_awal is None:
+            return
 
-    # =====================================================
-    # RESPONSIVE AREA TABEL SAJA
-    # =====================================================
+        if not maximized:
+            lbl.setGeometry(self._geometry_lbl_admin_awal)
+            lbl.raise_()
+            return
+
+        parent_lbl = lbl.parentWidget()
+        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
+        if parent_lbl is None or central is None:
+            return
+
+        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+        tinggi_lbl = max(self._geometry_lbl_admin_awal.height(), lbl.height(), 24)
+
+        top_right_in_central = QPoint(
+            max(16, central.width() - lebar_lbl - 24),
+            max(8, self._geometry_lbl_admin_awal.y()),
+        )
+        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+
+        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.raise_()
+
+    def _sinkronkan_ukuran_tabel_dalam_scroll(self, lebar_scroll, tinggi_scroll):
+        scroll = getattr(self.ui, "scrollArea", None)
+        tv = getattr(self.ui, "tableView", None)
+        if scroll is None or tv is None:
+            return
+
+        w_dalam = max(300, lebar_scroll - 4)
+        h_dalam = max(180, tinggi_scroll - 4)
+
+        if hasattr(self.ui, "scrollAreaWidgetContents") and self.ui.scrollAreaWidgetContents is not None:
+            self.ui.scrollAreaWidgetContents.setGeometry(0, 0, w_dalam, h_dalam)
+            self.ui.scrollAreaWidgetContents.resize(w_dalam, h_dalam)
+
+        if tv.parentWidget() is not scroll:
+            tv.setParent(scroll)
+        tv.setGeometry(0, 0, w_dalam, h_dalam)
+        tv.resize(w_dalam, h_dalam)
+        tv.show()
+
+    def _atur_kolom_sesuai_lebar(self, lebar_target):
+        tv = getattr(self.ui, "tableView", None)
+        if tv is None:
+            return
+
+        lebar_area = max(300, lebar_target - 24)
+        proporsi = [0.12, 0.22, 0.14, 0.10, 0.30, 0.12]
+        minimum = [80, 140, 95, 75, 160, 85]
+
+        lebar_kolom = [
+            max(minimum[i], int(lebar_area * proporsi[i]))
+            for i in range(6)
+        ]
+        selisih = lebar_area - sum(lebar_kolom)
+
+        if selisih < 0:
+            kelebihan = abs(selisih)
+            for kolom in (4, 1, 2, 5, 0, 3):
+                bisa_kurang = max(0, lebar_kolom[kolom] - minimum[kolom])
+                potong = min(kelebihan, bisa_kurang)
+                lebar_kolom[kolom] -= potong
+                kelebihan -= potong
+                if kelebihan <= 0:
+                    break
+        elif selisih > 0:
+            lebar_kolom[4] += selisih
+
+        for kolom, lebar in enumerate(lebar_kolom):
+            tv.setColumnWidth(kolom, max(1, lebar))
+
+    def _terapkan_tinggi_baris_normal(self):
+        for index in range(self.table_model.rowCount()):
+            self.ui.tableView.setRowHeight(index, TINGGI_BARIS_NORMAL)
+
+    def _atur_responsif_max(self):
+        self._atur_area_tabel()
 
     def _atur_area_tabel(self):
-        lebar = self.ui.centralwidget.width()
-        tinggi = self.ui.centralwidget.height()
+        scroll = getattr(self.ui, "scrollArea", None)
+        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
+        if scroll is None or central is None:
+            return
 
-        # Posisi tetap mengikuti desain UI
+        if not self.isMaximized():
+            self._rapikan_lbl_admin(False)
+            if self._geometry_scroll_awal is not None:
+                scroll.setGeometry(self._geometry_scroll_awal)
+                self._sinkronkan_ukuran_tabel_dalam_scroll(
+                    self._geometry_scroll_awal.width(),
+                    self._geometry_scroll_awal.height(),
+                )
+                self._atur_kolom_sesuai_lebar(self._geometry_scroll_awal.width())
+            elif self._geometry_table_awal is not None:
+                self._atur_kolom_sesuai_lebar(self._geometry_table_awal.width())
+            self._terapkan_tinggi_baris_normal()
+            return
+
+        lebar = central.width()
+        tinggi = central.height()
+
+        self._rapikan_lbl_admin(True)
+
         x = 170
         y = 160
-
-        # Jarak kanan dan bawah dijaga
         margin_kanan = 40
-        margin_bawah = 99
+        margin_bawah = 80
 
-        lebar_area = lebar - x - margin_kanan
-        tinggi_area = tinggi - y - margin_bawah
+        lebar_area = max(400, lebar - x - margin_kanan)
+        tinggi_area = max(250, tinggi - y - margin_bawah)
 
-        # Batas minimum supaya tidak terlalu kecil
-        lebar_area = max(400, lebar_area)
-        tinggi_area = max(250, tinggi_area)
-
-        self.ui.scrollArea.setGeometry(
-            x,
-            y,
-            lebar_area,
-            tinggi_area
-        )
+        scroll.setGeometry(x, y, lebar_area, tinggi_area)
+        self._sinkronkan_ukuran_tabel_dalam_scroll(lebar_area, tinggi_area)
+        self._atur_kolom_sesuai_lebar(lebar_area)
+        self._terapkan_tinggi_baris_normal()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-
-        # Hanya area tabel yang menyesuaikan ukuran window
         self._atur_area_tabel()
 
-    # =====================================================
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange:
+            self._atur_area_tabel()
+
     # LOAD FILTER GEDUNG
-    # =====================================================
 
     def _load_filter_gedung(self):
         self.ui.comboBox.blockSignals(True)
-
         self.ui.comboBox.clear()
         self.ui.comboBox.addItem("Semua")
 
@@ -207,7 +238,6 @@ class AdminMonitoringRuangController(QMainWindow):
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
-
             cursor.execute(
                 """
                 SELECT nama_gedung
@@ -215,14 +245,10 @@ class AdminMonitoringRuangController(QMainWindow):
                 ORDER BY nama_gedung ASC
                 """
             )
-
-            data_gedung = cursor.fetchall()
-
+            data_gedung = cursor.fetchall() or []
             for row in data_gedung:
-                if row[0]:
-                    self.ui.comboBox.addItem(
-                        str(row[0])
-                    )
+                if row and row[0]:
+                    self.ui.comboBox.addItem(str(row[0]))
 
         except Exception as e:
             QMessageBox.warning(
@@ -234,32 +260,22 @@ class AdminMonitoringRuangController(QMainWindow):
         finally:
             if cursor:
                 cursor.close()
-
             if conn:
                 conn.close()
-
             self.ui.comboBox.blockSignals(False)
 
-    # =====================================================
     # REFRESH SEMUA
-    # =====================================================
 
     def refresh_semua(self):
         self.ui.lineEdit.clear()
-
         self._load_filter_gedung()
-
         self.load_data()
 
-    # =====================================================
     # LOAD DATA RUANG
-    # =====================================================
 
     def load_data(self):
         keyword = self.ui.lineEdit.text().strip()
-
         gedung = self.ui.comboBox.currentText()
-
         if gedung == "Semua":
             gedung = ""
 
@@ -267,47 +283,29 @@ class AdminMonitoringRuangController(QMainWindow):
             data_ruang = self.model.select_data_ruang(
                 keyword=keyword,
                 gedung=gedung
-            )
+            ) or []
 
             self.table_model.clear()
-
-            self.table_model.setHorizontalHeaderLabels(
-                [
-                    "Kode Ruang",
-                    "Nama Ruang",
-                    "Gedung",
-                    "Kapasitas",
-                    "Fasilitas",
-                    "Status",
-                ]
-            )
+            self.table_model.setHorizontalHeaderLabels([
+                "Kode Ruang",
+                "Nama Ruang",
+                "Gedung",
+                "Kapasitas",
+                "Fasilitas",
+                "Status",
+            ])
 
             for row in data_ruang:
-                item_kode = QStandardItem(
-                    str(row[0] or "")
-                )
-
-                item_nama = QStandardItem(
-                    str(row[1] or "")
-                )
-
-                item_gedung = QStandardItem(
-                    str(row[2] or "")
-                )
-
+                if not row:
+                    continue
+                item_kode = QStandardItem(str(row[0] or ""))
+                item_nama = QStandardItem(str(row[1] or ""))
+                item_gedung = QStandardItem(str(row[2] or ""))
                 item_kapasitas = QStandardItem(
-                    f"{row[3]} Org"
-                    if row[3] is not None
-                    else "-"
+                    f"{row[3]} Org" if row[3] is not None else "-"
                 )
-
-                item_fasilitas = QStandardItem(
-                    str(row[4] or "-")
-                )
-
-                item_status = QStandardItem(
-                    str(row[5] or "")
-                )
+                item_fasilitas = QStandardItem(str(row[4] or "-"))
+                item_status = QStandardItem(str(row[5] or ""))
 
                 daftar_item = [
                     item_kode,
@@ -317,30 +315,18 @@ class AdminMonitoringRuangController(QMainWindow):
                     item_fasilitas,
                     item_status,
                 ]
-
                 for item in daftar_item:
-                    item.setTextAlignment(
-                        Qt.AlignCenter
-                    )
+                    item.setTextAlignment(Qt.AlignCenter)
 
-                self.table_model.appendRow(
-                    daftar_item
-                )
+                self.table_model.appendRow(daftar_item)
 
-            self.ui.tableView.resizeRowsToContents()
+            self._terapkan_tinggi_baris_normal()
 
-            # Tinggi baris minimal agar tabel rapi
-            for index in range(
-                self.table_model.rowCount()
-            ):
-                tinggi_baris = (
-                    self.ui.tableView.rowHeight(index)
-                )
-
-                self.ui.tableView.setRowHeight(
-                    index,
-                    max(40, tinggi_baris)
-                )
+            scroll = getattr(self.ui, "scrollArea", None)
+            if self.isMaximized() and scroll is not None:
+                self._atur_kolom_sesuai_lebar(scroll.width())
+            elif scroll is not None and self._geometry_scroll_awal is not None:
+                self._atur_kolom_sesuai_lebar(self._geometry_scroll_awal.width())
 
         except Exception as e:
             QMessageBox.warning(
@@ -349,30 +335,41 @@ class AdminMonitoringRuangController(QMainWindow):
                 f"Data ruang gagal dimuat:\n{e}"
             )
 
-    # =====================================================
     # MENU BAR
-    # =====================================================
 
     def _setup_menubar(self):
-        self.ui.actionLihat_Profil.triggered.connect(
-            self.buka_profil
-        )
+        if hasattr(self.ui, "actionLihat_Profil") and self.ui.actionLihat_Profil is not None:
+            self.ui.actionLihat_Profil.triggered.connect(self.buka_profil)
 
-    # =====================================================
     # BUKA HALAMAN
-    # =====================================================
 
     def _buka_halaman(self, controller_class):
         try:
-            self.halaman = controller_class(
-                self.user
-            )
+            sedang_max = self.isMaximized()
+            geometri_normal = self.normalGeometry()
 
-            if self.isMaximized():
-                self.halaman.showMaximized()
+            window_baru = controller_class(self.user)
+            self.halaman = window_baru
+
+            app = QApplication.instance()
+            if app is not None:
+                setattr(app, "_aktif_window", window_baru)
+
+            if sedang_max:
+                window_baru.showMaximized()
+                if hasattr(window_baru, "_atur_responsif_max"):
+                    window_baru._atur_responsif_max()
+                elif hasattr(window_baru, "_atur_area_tabel"):
+                    window_baru._atur_area_tabel()
+                elif hasattr(window_baru, "_sesuaikan_tabel_maximize"):
+                    window_baru._sesuaikan_tabel_maximize()
             else:
-                self.halaman.show()
+                if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                    window_baru.setGeometry(geometri_normal)
+                window_baru.show()
 
+            window_baru.raise_()
+            window_baru.activateWindow()
             self.close()
 
         except Exception as e:
@@ -382,74 +379,25 @@ class AdminMonitoringRuangController(QMainWindow):
                 str(e)
             )
 
-    # =====================================================
-    # DASHBOARD
-    # =====================================================
-
     def buka_dashboard(self):
-        from controller.dashboard_admin import (
-            DashboardAdminController
-        )
-
-        self._buka_halaman(
-            DashboardAdminController
-        )
-
-    # =====================================================
-    # KELOLA AKUN
-    # =====================================================
+        from controller.dashboard_admin import DashboardAdminController
+        self._buka_halaman(DashboardAdminController)
 
     def buka_kelola_akun(self):
-        from controller.admin_kelola_akun import (
-            AdminKelolaAkunController
-        )
-
-        self._buka_halaman(
-            AdminKelolaAkunController
-        )
-
-    # =====================================================
-    # MONITORING PENGAJUAN
-    # =====================================================
+        from controller.admin_kelola_akun import AdminKelolaAkunController
+        self._buka_halaman(AdminKelolaAkunController)
 
     def buka_monitoring_pengajuan(self):
-        from controller.admin_monitoring_pengajuan import (
-            AdminMonitoringPengajuanController
-        )
-
-        self._buka_halaman(
-            AdminMonitoringPengajuanController
-        )
-
-    # =====================================================
-    # MONITORING PEMINJAMAN
-    # =====================================================
+        from controller.admin_monitoring_pengajuan import AdminMonitoringPengajuanController
+        self._buka_halaman(AdminMonitoringPengajuanController)
 
     def buka_monitoring_peminjaman(self):
-        from controller.admin_monitoring_peminjaman import (
-            AdminMonitoringPeminjamanController
-        )
-
-        self._buka_halaman(
-            AdminMonitoringPeminjamanController
-        )
-
-    # =====================================================
-    # PROFIL
-    # =====================================================
+        from controller.admin_monitoring_peminjaman import AdminMonitoringPeminjamanController
+        self._buka_halaman(AdminMonitoringPeminjamanController)
 
     def buka_profil(self):
-        from controller.admin_lihat_profil import (
-            AdminLihatProfilController
-        )
-
-        self._buka_halaman(
-            AdminLihatProfilController
-        )
-
-    # =====================================================
-    # LOGOUT
-    # =====================================================
+        from controller.admin_lihat_profil import AdminLihatProfilController
+        self._buka_halaman(AdminLihatProfilController)
 
     def logout(self):
         konfirmasi = QMessageBox.question(
@@ -462,8 +410,9 @@ class AdminMonitoringRuangController(QMainWindow):
 
         if konfirmasi == QMessageBox.Yes:
             from controller.login import LoginController
-
             self.login_window = LoginController()
+            app = QApplication.instance()
+            if app is not None:
+                setattr(app, "_aktif_window", self.login_window)
             self.login_window.show()
-
             self.close()
