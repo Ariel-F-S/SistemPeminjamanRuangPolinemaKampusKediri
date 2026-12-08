@@ -23,7 +23,7 @@
   <widget class="QWidget" name="centralwidget">
    <property name="styleSheet">
     <string notr="true">QWidget#centralwidget {
-    background-color: #F2EFE7;
+    background-color: #121358;
 }</string>
    </property>
    <widget class="QLabel" name="label">
@@ -43,7 +43,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI - Daftar Pengajuan Peminjaman</string>
@@ -67,12 +67,12 @@
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -102,12 +102,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -137,7 +137,7 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
@@ -169,12 +169,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -204,12 +204,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
 }</string>
     </property>
@@ -238,7 +238,7 @@ QPushButton:hover {
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>Filter Pengajuan Masuk</string>
@@ -260,7 +260,7 @@ QPushButton:hover {
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Diajukan :</string>
@@ -276,8 +276,9 @@ QPushButton:hover {
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+     <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
     </property>
@@ -298,7 +299,7 @@ padding-left: 5px;</string>
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Cari :</string>
@@ -320,8 +321,9 @@ padding-left: 5px;</string>
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+     <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
     </property>
@@ -349,13 +351,13 @@ padding-left: 5px;</string>
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #3368A0;
+    background-color: #36ADA3;
 }</string>
     </property>
     <property name="text">
@@ -372,7 +374,7 @@ QPushButton:hover {
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>Status Pengajuan</string>
@@ -389,12 +391,13 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QTableWidget {
-    background-color: #FFFFFF;
-    border: 2px solid #C8DFDB;
+    background-color: #232F72;
+    color: #FFFFFF;
+    border: 2px solid #2F578A;
     border-radius: 6px;
 }
 QHeaderView::section {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
     font-weight: bold;
     padding: 4px;
@@ -418,13 +421,13 @@ QHeaderView::section {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
 }</string>
     </property>
     <property name="text">

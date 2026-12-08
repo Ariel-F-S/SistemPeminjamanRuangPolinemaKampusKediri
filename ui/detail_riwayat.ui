@@ -19,7 +19,7 @@
   </property>
   <property name="styleSheet">
    <string notr="true">QDialog#DetailRiwayat {
-    background-color: #FFF8B0;
+    background-color: #121358;
 }</string>
   </property>
   <property name="modal">
@@ -40,7 +40,7 @@
     </font>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #36ADA3;</string>
    </property>
    <property name="text">
     <string>DETAIL PENGAJUAN</string>
@@ -56,7 +56,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #55A9A0;</string>
+    <string notr="true">background-color: #2F578A;</string>
    </property>
    <property name="frameShape">
     <enum>QFrame::HLine</enum>
@@ -75,7 +75,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Kode :</string>
@@ -91,9 +91,9 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -114,7 +114,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Nama Kegiatan :</string>
@@ -130,9 +130,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -153,7 +153,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Ruang :</string>
@@ -169,9 +169,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -192,7 +192,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Tanggal :</string>
@@ -208,9 +208,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -231,7 +231,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Jam :</string>
@@ -247,9 +247,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -270,7 +270,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Status :</string>
@@ -286,9 +286,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #36ADA3;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;
 font-weight: bold;</string>
@@ -310,7 +310,7 @@ font-weight: bold;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>Ket. BMN :</string>
@@ -326,9 +326,9 @@ font-weight: bold;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -349,7 +349,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #287A74;</string>
+    <string notr="true">color: #FFFFFF;</string>
    </property>
    <property name="text">
     <string>File Surat :</string>
@@ -365,9 +365,9 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+    <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -388,7 +388,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">background-color: #55A9A0;</string>
+    <string notr="true">background-color: #2F578A;</string>
    </property>
    <property name="frameShape">
     <enum>QFrame::HLine</enum>
@@ -408,13 +408,13 @@ padding-left: 5px;</string>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
-    background-color: #287A74;
+    background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #55A9A0;
+    background-color: #2F578A;
 }</string>
    </property>
    <property name="text">

@@ -16,7 +16,7 @@
   <widget class="QWidget" name="centralwidget">
    <property name="styleSheet">
     <string notr="true">QWidget#centralwidget {
-    background-color: #FFF8B0;
+    background-color: #121358;
 }</string>
    </property>
    <widget class="QLabel" name="label_2">
@@ -36,7 +36,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>SISTEM PEMINJAMAN RUANG</string>
@@ -62,7 +62,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI</string>
@@ -88,7 +88,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Aplikasi Pengelolaan Sarana &amp;</string>
@@ -114,7 +114,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Prasarana Kegiatan Mahasiswa</string>
@@ -140,7 +140,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>Login Pengguna</string>
@@ -166,7 +166,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #55A9A0;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Silahkan Masuk dengan Akun Terdaftar</string>
@@ -185,7 +185,7 @@
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;
+     <string notr="true">color: #FFFFFF;
 font-weight: bold;</string>
     </property>
     <property name="text">
@@ -202,7 +202,7 @@ font-weight: bold;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;
+     <string notr="true">color: #FFFFFF;
 font-weight: bold;</string>
     </property>
     <property name="text">
@@ -219,7 +219,7 @@ font-weight: bold;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>:</string>
@@ -235,7 +235,7 @@ font-weight: bold;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>:</string>
@@ -251,9 +251,9 @@ font-weight: bold;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+     <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
     </property>
@@ -268,9 +268,9 @@ padding-left: 5px;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #FFFFFF;
-color: #287A74;
-border: 1px solid #55A9A0;
+     <string notr="true">background-color: #232F72;
+color: #FFFFFF;
+border: 1px solid #2F578A;
 border-radius: 4px;
 padding-left: 5px;</string>
     </property>
@@ -288,7 +288,7 @@ padding-left: 5px;</string>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #287A74;</string>
+     <string notr="true">color: #FFFFFF;</string>
     </property>
     <property name="text">
      <string>Tampilkan Password</string>
@@ -305,13 +305,13 @@ padding-left: 5px;</string>
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #287A74;
+    background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #55A9A0;
+    background-color: #2F578A;
 }</string>
     </property>
     <property name="text">
@@ -335,7 +335,7 @@ QPushButton:hover {
      <string/>
     </property>
     <property name="pixmap">
-     <pixmap>../icon/logo_polinema copy.png</pixmap>
+     <pixmap>../icon/logo_polinema.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>

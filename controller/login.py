@@ -1,4 +1,3 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
@@ -15,7 +14,7 @@ from model.User import User
 class LoginController(QMainWindow):
     # Ukuran dasar sesuai desain login.ui
     BASE_WIDTH = 800
-    BASE_HEIGHT = 550
+    BASE_HEIGHT = 600
 
     def __init__(self):
         super().__init__()
@@ -113,23 +112,17 @@ class LoginController(QMainWindow):
                 round(h * scale)
             )
 
-            # Skala font mengikuti ukuran widget
-            font = QFont(self.font_awal[widget])
+            # Skala font proporsional mengikuti ukuran widget
+            base_font = self.font_awal[widget]
+            font = QFont(base_font)
 
-            if font.pointSizeF() > 0:
+            if base_font.pointSizeF() > 0:
                 font.setPointSizeF(
-                    self.font_awal[widget].pointSizeF()
-                    * scale
+                    max(1.0, base_font.pointSizeF() * scale)
                 )
-            elif font.pixelSize() > 0:
+            elif base_font.pixelSize() > 0:
                 font.setPixelSize(
-                    max(
-                        1,
-                        round(
-                            self.font_awal[widget].pixelSize()
-                            * scale
-                        )
-                    )
+                    max(1, round(base_font.pixelSize() * scale))
                 )
 
             widget.setFont(font)
@@ -173,7 +166,7 @@ class LoginController(QMainWindow):
             )
             return
 
-        role = user["role"]
+        role = str(user.get("role", "")).strip()
 
         if role == "Admin":
             from controller.dashboard_admin import (

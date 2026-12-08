@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'D:\kuliah\SMT 3\PBO\UAS\ui\verifikasi_ajuan_BMN.ui'
+# Form implementation generated from reading ui file 'verifikasi_ajuan_BMN.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -9,6 +9,7 @@
 
 
 from PyQt5 import QtCore, QtGui, QtWidgets
+import resources_rc
 
 
 class Ui_MainWindow(object):
@@ -22,7 +23,7 @@ class Ui_MainWindow(object):
         MainWindow.setFont(font)
         self.centralwidget = QtWidgets.QWidget(MainWindow)
         self.centralwidget.setStyleSheet("QWidget#centralwidget {\n"
-"    background-color: #F2EFE7;\n"
+"    background-color: #121358;\n"
 "}")
         self.centralwidget.setObjectName("centralwidget")
         self.label = QtWidgets.QLabel(self.centralwidget)
@@ -32,7 +33,7 @@ class Ui_MainWindow(object):
         font.setBold(True)
         font.setWeight(75)
         self.label.setFont(font)
-        self.label.setStyleSheet("color: #3368A0;")
+        self.label.setStyleSheet("color: #36ADA3;")
         self.label.setObjectName("label")
         self.pushButton = QtWidgets.QPushButton(self.centralwidget)
         self.pushButton.setGeometry(QtCore.QRect(20, 60, 131, 28))
@@ -42,16 +43,16 @@ class Ui_MainWindow(object):
         font.setWeight(50)
         self.pushButton.setFont(font)
         self.pushButton.setStyleSheet("QPushButton {\n"
-"    background-color: #C8DFDB;\n"
-"    color: #3368A0;\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #66A3BF;\n"
+"    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon = QtGui.QIcon()
-        icon.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon.addPixmap(QtGui.QPixmap("../icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton.setIcon(icon)
         self.pushButton.setObjectName("pushButton")
         self.pushButton_2 = QtWidgets.QPushButton(self.centralwidget)
@@ -62,16 +63,16 @@ class Ui_MainWindow(object):
         font.setWeight(50)
         self.pushButton_2.setFont(font)
         self.pushButton_2.setStyleSheet("QPushButton {\n"
-"    background-color: #C8DFDB;\n"
-"    color: #3368A0;\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #66A3BF;\n"
+"    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon1 = QtGui.QIcon()
-        icon1.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon1.addPixmap(QtGui.QPixmap("../icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_2.setIcon(icon1)
         self.pushButton_2.setObjectName("pushButton_2")
         self.pushButton_3 = QtWidgets.QPushButton(self.centralwidget)
@@ -82,13 +83,13 @@ class Ui_MainWindow(object):
         font.setWeight(75)
         self.pushButton_3.setFont(font)
         self.pushButton_3.setStyleSheet("QPushButton {\n"
-"    background-color: #3368A0;\n"
+"    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "    font-weight: bold;\n"
 "}")
         icon2 = QtGui.QIcon()
-        icon2.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/verifikasi.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon2.addPixmap(QtGui.QPixmap("../icon/verifikasi.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_3.setIcon(icon2)
         self.pushButton_3.setObjectName("pushButton_3")
         self.pushButton_4 = QtWidgets.QPushButton(self.centralwidget)
@@ -99,16 +100,16 @@ class Ui_MainWindow(object):
         font.setWeight(50)
         self.pushButton_4.setFont(font)
         self.pushButton_4.setStyleSheet("QPushButton {\n"
-"    background-color: #C8DFDB;\n"
-"    color: #3368A0;\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #66A3BF;\n"
+"    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon3 = QtGui.QIcon()
-        icon3.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/riwayat.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon3.addPixmap(QtGui.QPixmap("../icon/riwayat.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_4.setIcon(icon3)
         self.pushButton_4.setObjectName("pushButton_4")
         self.pushButton_5 = QtWidgets.QPushButton(self.centralwidget)
@@ -119,16 +120,16 @@ class Ui_MainWindow(object):
         font.setWeight(50)
         self.pushButton_5.setFont(font)
         self.pushButton_5.setStyleSheet("QPushButton {\n"
-"    background-color: #C8DFDB;\n"
-"    color: #3368A0;\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #3368A0;\n"
+"    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon4 = QtGui.QIcon()
-        icon4.addPixmap(QtGui.QPixmap("D:\\kuliah\\SMT 3\\PBO\\UAS\\ui\\../icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon4.addPixmap(QtGui.QPixmap("../icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_5.setIcon(icon4)
         self.pushButton_5.setObjectName("pushButton_5")
         self.label_2 = QtWidgets.QLabel(self.centralwidget)
@@ -138,7 +139,7 @@ class Ui_MainWindow(object):
         font.setBold(True)
         font.setWeight(75)
         self.label_2.setFont(font)
-        self.label_2.setStyleSheet("color: #3368A0;")
+        self.label_2.setStyleSheet("color: #36ADA3;")
         self.label_2.setObjectName("label_2")
         self.label_3 = QtWidgets.QLabel(self.centralwidget)
         self.label_3.setGeometry(QtCore.QRect(180, 90, 55, 21))
@@ -146,12 +147,13 @@ class Ui_MainWindow(object):
         font.setBold(False)
         font.setWeight(50)
         self.label_3.setFont(font)
-        self.label_3.setStyleSheet("color: #3368A0;")
+        self.label_3.setStyleSheet("color: #FFFFFF;")
         self.label_3.setObjectName("label_3")
         self.comboBox = QtWidgets.QComboBox(self.centralwidget)
         self.comboBox.setGeometry(QtCore.QRect(240, 90, 121, 22))
-        self.comboBox.setStyleSheet("background-color: #FFFFFF;\n"
-"border: 1px solid #66A3BF;\n"
+        self.comboBox.setStyleSheet("background-color: #232F72;\n"
+"color: #FFFFFF;\n"
+"border: 1px solid #2F578A;\n"
 "border-radius: 4px;\n"
 "padding-left: 5px;")
         self.comboBox.setObjectName("comboBox")
@@ -161,7 +163,7 @@ class Ui_MainWindow(object):
         font.setBold(False)
         font.setWeight(50)
         self.label_4.setFont(font)
-        self.label_4.setStyleSheet("color: #3368A0;")
+        self.label_4.setStyleSheet("color: #FFFFFF;")
         self.label_4.setObjectName("label_4")
         self.lineEdit = QtWidgets.QLineEdit(self.centralwidget)
         self.lineEdit.setGeometry(QtCore.QRect(440, 90, 151, 22))
@@ -169,8 +171,9 @@ class Ui_MainWindow(object):
         font.setBold(False)
         font.setWeight(50)
         self.lineEdit.setFont(font)
-        self.lineEdit.setStyleSheet("background-color: #FFFFFF;\n"
-"border: 1px solid #66A3BF;\n"
+        self.lineEdit.setStyleSheet("background-color: #232F72;\n"
+"color: #FFFFFF;\n"
+"border: 1px solid #2F578A;\n"
 "border-radius: 4px;\n"
 "padding-left: 5px;")
         self.lineEdit.setText("")
@@ -182,28 +185,29 @@ class Ui_MainWindow(object):
         font.setWeight(75)
         self.pushButton_6.setFont(font)
         self.pushButton_6.setStyleSheet("QPushButton {\n"
-"    background-color: #66A3BF;\n"
+"    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "    font-weight: bold;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #3368A0;\n"
+"    background-color: #36ADA3;\n"
 "}")
         self.pushButton_6.setObjectName("pushButton_6")
         self.label_5 = QtWidgets.QLabel(self.centralwidget)
         self.label_5.setGeometry(QtCore.QRect(180, 140, 141, 16))
-        self.label_5.setStyleSheet("color: #3368A0;")
+        self.label_5.setStyleSheet("color: #36ADA3;")
         self.label_5.setObjectName("label_5")
         self.tableWidget = QtWidgets.QTableWidget(self.centralwidget)
         self.tableWidget.setGeometry(QtCore.QRect(180, 170, 591, 291))
         self.tableWidget.setStyleSheet("QTableWidget {\n"
-"    background-color: #FFFFFF;\n"
-"    border: 2px solid #C8DFDB;\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
+"    border: 2px solid #2F578A;\n"
 "    border-radius: 6px;\n"
 "}\n"
 "QHeaderView::section {\n"
-"    background-color: #3368A0;\n"
+"    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "    font-weight: bold;\n"
 "    padding: 4px;\n"
@@ -218,13 +222,13 @@ class Ui_MainWindow(object):
         font.setWeight(75)
         self.pushButton_7.setFont(font)
         self.pushButton_7.setStyleSheet("QPushButton {\n"
-"    background-color: #3368A0;\n"
+"    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "    font-weight: bold;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #66A3BF;\n"
+"    background-color: #2F578A;\n"
 "}")
         self.pushButton_7.setObjectName("pushButton_7")
         MainWindow.setCentralWidget(self.centralwidget)
