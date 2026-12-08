@@ -6,8 +6,10 @@ from PyQt5.QtWidgets import (
     QAbstractItemView,
     QAction,
     QLabel,
+    QPushButton,
 )
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QSize
+from PyQt5.QtGui import QFont
 
 from ui.pengajuan_admin import Ui_MainWindow
 from model.User import User
@@ -30,6 +32,8 @@ class AdminMonitoringPengajuanController(QMainWindow):
         self._ukuran_awal = self.size()
         self._geometry_awal = {}
         self._geometry_anak_awal = {}
+        self._font_awal = {}
+        self._icon_awal = {}
 
         widget_responsif = [
             self.ui.label_3,
@@ -50,8 +54,12 @@ class AdminMonitoringPengajuanController(QMainWindow):
 
         for widget in widget_responsif:
             self._geometry_awal[widget] = widget.geometry()
+            self._font_awal[widget] = widget.font()
+            if isinstance(widget, QPushButton):
+                self._icon_awal[widget] = widget.iconSize()
             for child in widget.findChildren(QLabel):
                 self._geometry_anak_awal[child] = child.geometry()
+                self._font_awal[child] = child.font()
 
         # Lepas layout bawaan di frame jika ada agar setGeometry label anak bekerja presisi
         for frm in (self.ui.frame, self.ui.frame_2, self.ui.frame_3, self.ui.frame_4):
@@ -84,8 +92,8 @@ class AdminMonitoringPengajuanController(QMainWindow):
 
         h_lbl = max(20, tinggi_kartu - 10)
         for _, lbl_judul, lbl_angka in pasangan_kartu:
-            w_judul = 110
-            w_angka = 45
+            w_judul = 115
+            w_angka = 50
             x_judul = 16
             x_angka = x_judul + w_judul + 8
 
@@ -97,8 +105,8 @@ class AdminMonitoringPengajuanController(QMainWindow):
 
         # Kartu total peminjaman disetujui
         lebar_f4 = self.ui.frame_4.width()
-        w_t4 = 235
-        w_n4 = 50
+        w_t4 = 240
+        w_n4 = 55
         total_isi = w_t4 + 8 + w_n4
         x_t4 = max(14, (lebar_f4 - total_isi) // 2)
         x_n4 = x_t4 + w_t4 + 8
@@ -114,6 +122,10 @@ class AdminMonitoringPengajuanController(QMainWindow):
             widget.setGeometry(geometry)
         for child, geometry in self._geometry_anak_awal.items():
             child.setGeometry(geometry)
+        for widget, font in self._font_awal.items():
+            widget.setFont(font)
+        for widget, icon_sz in self._icon_awal.items():
+            widget.setIconSize(icon_sz)
         self._terapkan_tinggi_baris_normal()
 
     # RESPONSIF SAAT MAXIMIZE
@@ -141,7 +153,13 @@ class AdminMonitoringPengajuanController(QMainWindow):
         # -------------------------------------------------
         margin_kiri = 20
         margin_atas = 12
-        lebar_sidebar = 150
+        is_max = self.isMaximized()
+
+        lebar_sidebar = 205 if is_max else 160
+        tinggi_tombol = 44 if is_max else 36
+        jarak_tombol = 14 if is_max else 12
+        font_pt = 11 if is_max else 10
+        icon_sz = 20 if is_max else 16
 
         tombol_sidebar = [
             self.ui.pushButton,
@@ -152,9 +170,6 @@ class AdminMonitoringPengajuanController(QMainWindow):
             self.ui.pushButton_6,
         ]
 
-        tinggi_tombol = 34
-        jarak_tombol = 12
-
         for index, tombol in enumerate(tombol_sidebar):
             y = 54 + index * (tinggi_tombol + jarak_tombol)
             tombol.setGeometry(
@@ -163,11 +178,16 @@ class AdminMonitoringPengajuanController(QMainWindow):
                 lebar_sidebar,
                 tinggi_tombol,
             )
+            tombol.setIconSize(QSize(icon_sz, icon_sz))
+
+            font = QFont(self._font_awal.get(tombol, tombol.font()))
+            font.setPointSizeF(font_pt)
+            tombol.setFont(font)
 
         # -------------------------------------------------
         # AREA KONTEN
         # -------------------------------------------------
-        x_konten = 185
+        x_konten = margin_kiri + lebar_sidebar + 24
         margin_kanan = 24
 
         lebar_konten = max(
@@ -180,7 +200,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
             x_konten,
             margin_atas,
             lebar_konten,
-            30,
+            32 if is_max else 30,
         )
 
         # Judul ringkasan
@@ -198,7 +218,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
         lebar_kartu = (lebar_konten - jarak_kartu * 2) // 3
         sisa_kartu = lebar_konten - (lebar_kartu * 3 + jarak_kartu * 2)
 
-        tinggi_kartu = 48
+        tinggi_kartu = 52 if is_max else 48
         y_kartu = 82
 
         self.ui.frame.setGeometry(

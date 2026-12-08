@@ -10,7 +10,7 @@ from PyQt5.QtWidgets import (
     QGridLayout,
     QSizePolicy
 )
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QSize
 
 from ui.dashboard_admin import Ui_MainWindow
 from model.User import User
@@ -75,6 +75,44 @@ class DashboardAdminController(QMainWindow):
 
         self._setup_menubar()
         self.load_data()
+        self._apply_sidebar_button_sizes(self.isMaximized())
+
+    # =====================================================
+    # PENYESUAIAN UKURAN TOMBOL SIDEBAR (NORMAL & MAXIMIZE)
+    # =====================================================
+    def _apply_sidebar_button_sizes(self, is_max: bool):
+        sidebar_buttons = [
+            self.ui.pushButton,
+            self.ui.pushButton_2,
+            self.ui.pushButton_3,
+            self.ui.pushButton_4,
+            self.ui.pushButton_5,
+            self.ui.pushButton_6
+        ]
+
+        if is_max:
+            min_w, max_w, height_btn, font_pt, icon_sz = 195, 230, 46, 11, 20
+        else:
+            min_w, max_w, height_btn, font_pt, icon_sz = 155, 185, 38, 10, 16
+
+        for button in sidebar_buttons:
+            button.setMinimumWidth(min_w)
+            button.setMaximumWidth(max_w)
+            button.setMinimumHeight(height_btn)
+            button.setMaximumHeight(height_btn)
+            button.setSizePolicy(
+                QSizePolicy.Fixed,
+                QSizePolicy.Fixed
+            )
+            button.setIconSize(QSize(icon_sz, icon_sz))
+
+            font = button.font()
+            font.setPointSize(font_pt)
+            button.setFont(font)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._apply_sidebar_button_sizes(self.isMaximized())
 
     # =====================================================
     # RESPONSIVE LAYOUT DASHBOARD
@@ -113,10 +151,9 @@ class DashboardAdminController(QMainWindow):
         ]
 
         for button in sidebar_buttons:
-            button.setMinimumWidth(130)
-            button.setMaximumWidth(165)
-            button.setFixedHeight(34)
-
+            button.setMinimumWidth(155)
+            button.setMaximumWidth(185)
+            button.setFixedHeight(38)
             sidebar_layout.addWidget(button)
 
         sidebar_layout.addStretch(1)

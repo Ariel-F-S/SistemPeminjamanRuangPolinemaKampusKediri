@@ -30,7 +30,7 @@ from PyQt5.QtGui import (
 )
 
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt, QUrl, QRect, QTimer
+from PyQt5.QtCore import Qt, QUrl, QRect, QTimer, QSize
 
 from ui.data_peminjaman_admin import Ui_MainWindow
 from model.User import User
@@ -64,6 +64,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         self._font_awal = {}
         self._style_awal = {}
         self._minmax_awal = {}
+        self._icon_awal = {}
 
         self._sedang_mengatur = False
         self._mode_max_sebelumnya = False
@@ -236,6 +237,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         self._font_awal.clear()
         self._style_awal.clear()
         self._minmax_awal.clear()
+        self._icon_awal.clear()
 
         for widget in self._central.findChildren(QWidget):
 
@@ -256,6 +258,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 widget.maximumSize()
             )
 
+            if isinstance(widget, QPushButton):
+                self._icon_awal[widget] = widget.iconSize()
+
     # =====================================================
     # MENCARI TABEL AKTIF
     # =====================================================
@@ -268,6 +273,40 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             return self.ui.tableView
 
         return None
+
+    def _rapikan_tombol_sidebar_max(self):
+        sidebar_names = [
+            "pushButton",
+            "pushButton_2",
+            "pushButton_3",
+            "pushButton_4",
+            "pushButton_5",
+            "pushButton_6"
+        ]
+        buttons = [
+            getattr(self.ui, name)
+            for name in sidebar_names
+            if hasattr(self.ui, name) and getattr(self.ui, name) is not None
+        ]
+        if not buttons:
+            return
+
+        geo_pertama = self._geometry_awal.get(buttons[0], buttons[0].geometry())
+        base_x = geo_pertama.x()
+        base_y = geo_pertama.y()
+
+        btn_w = max(geo_pertama.width() + 45, 195)
+        btn_h = max(geo_pertama.height() + 10, 44)
+        gap_y = 14
+
+        for idx, btn in enumerate(buttons):
+            y_pos = base_y + idx * (btn_h + gap_y)
+            btn.setGeometry(base_x, y_pos, btn_w, btn_h)
+            btn.setIconSize(QSize(20, 20))
+
+            font = QFont(self._font_awal.get(btn, btn.font()))
+            font.setPointSizeF(11)
+            btn.setFont(font)
 
     def _rapikan_kartu_ringkasan_max(self, konten_x, konten_lebar):
         frames = [
@@ -366,6 +405,8 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             if tabel is None:
                 return
 
+            self._rapikan_tombol_sidebar_max()
+
             geo_tabel = self._geometry_awal.get(
                 tabel,
                 tabel.geometry()
@@ -432,9 +473,21 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             for r in range(tabel.model().rowCount() if tabel.model() else 0):
                 tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
+            sidebar_set = {
+                getattr(self.ui, name, None)
+                for name in (
+                    "pushButton",
+                    "pushButton_2",
+                    "pushButton_3",
+                    "pushButton_4",
+                    "pushButton_5",
+                    "pushButton_6"
+                )
+            }
+
             for widget, font_awal in self._font_awal.items():
 
-                if widget is None:
+                if widget is None or widget in sidebar_set:
                     continue
 
                 font = QFont(font_awal)
@@ -468,8 +521,8 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     tombol.geometry()
                 )
 
-                tombol_width = geo.width()
-                tombol_height = geo.height()
+                tombol_width = max(geo.width() + 20, 140)
+                tombol_height = max(geo.height() + 6, 38)
 
                 tombol_x = max(
                     geo.x(),
@@ -547,6 +600,10 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     widget.setMaximumSize(
                         maximum
                     )
+
+            for widget, icon_sz in self._icon_awal.items():
+                if widget is not None:
+                    widget.setIconSize(icon_sz)
 
             tabel = self._ambil_tabel()
 
@@ -980,7 +1037,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
         usable_w = (
             page_rect.width()
-            - (2 * margin)
+- (2 * margin)
         )
 
         y = margin

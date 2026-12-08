@@ -3,9 +3,10 @@ from PyQt5.QtWidgets import (
     QWidget,
     QMessageBox,
     QLineEdit,
+    QPushButton,
     QAction
 )
-from PyQt5.QtCore import QTimer
+from PyQt5.QtCore import QTimer, QSize
 
 try:
     import ui.lihat_profil_admin as _ui_form
@@ -79,6 +80,37 @@ class AdminLihatProfilController(_BaseClass):
         # LOAD PROFIL
         # =================================================
         self.load_profil()
+        self._sesuaikan_ukuran_tombol(self.isMaximized())
+
+    # =====================================================
+    # PENYESUAIAN UKURAN TOMBOL (JIKA ADA DI UI)
+    # =====================================================
+    def _sesuaikan_ukuran_tombol(self, is_max: bool):
+        buttons = self._central.findChildren(QPushButton)
+        if not buttons:
+            return
+
+        if is_max:
+            min_h, font_pt, icon_sz, pad_x = 44, 11, 20, 18
+        else:
+            min_h, font_pt, icon_sz, pad_x = 36, 10, 16, 12
+
+        for btn in buttons:
+            current_w = max(btn.width(), btn.minimumWidth())
+            target_w = int(current_w * 1.25) if is_max else current_w
+
+            btn.setMinimumSize(target_w, min_h)
+            btn.setMaximumHeight(max(min_h, btn.maximumHeight()))
+            btn.setIconSize(QSize(icon_sz, icon_sz))
+
+            font = btn.font()
+            font.setPointSize(font_pt)
+            btn.setFont(font)
+
+            existing_qss = btn.styleSheet() or ""
+            btn.setStyleSheet(
+                f"{existing_qss}\nQPushButton {{ padding: 4px {pad_x}px; }}"
+            )
 
     # =====================================================
     # SIMPAN GEOMETRY ASLI UI DESIGNER
@@ -250,6 +282,8 @@ class AdminLihatProfilController(_BaseClass):
                         """
                     )
 
+            self._sesuaikan_ukuran_tombol(True)
+
         finally:
             self._sedang_mengatur = False
 
@@ -266,6 +300,8 @@ class AdminLihatProfilController(_BaseClass):
             for widget, geometry in self._geometry_awal.items():
                 if widget is not None:
                     widget.setGeometry(geometry)
+
+            self._sesuaikan_ukuran_tombol(False)
         finally:
             self._sedang_mengatur = False
 
@@ -398,14 +434,15 @@ class AdminLihatProfilController(_BaseClass):
     # =====================================================
     # PINDAH HALAMAN
     # =====================================================
-    def _pindah_halaman(self, controller):
+    def _pindah_halaman(self, controller_cls, *args):
         sebelumnya_max = self.isMaximized()
 
-        self.win = controller
-        self.win.show()
+        self.win = controller_cls(*args)
 
         if sebelumnya_max:
             self.win.showMaximized()
+        else:
+            self.win.show()
 
         self.close()
 
@@ -414,27 +451,25 @@ class AdminLihatProfilController(_BaseClass):
     # =====================================================
     def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
-        self._pindah_halaman(DashboardAdminController(self.user))
+        self._pindah_halaman(DashboardAdminController, self.user)
 
     def buka_kelola_akun(self):
         from controller.admin_kelola_akun import AdminKelolaAkunController
-        self._pindah_halaman(AdminKelolaAkunController(self.user))
+        self._pindah_halaman(AdminKelolaAkunController, self.user)
 
     def buka_kelola_ruang(self):
         from controller.admin_monitoring_ruang import AdminMonitoringRuangController
-        self._pindah_halaman(AdminMonitoringRuangController(self.user))
+        self._pindah_halaman(AdminMonitoringRuangController, self.user)
 
     def buka_pengajuan(self):
         from controller.admin_monitoring_pengajuan import AdminMonitoringPengajuanController
-        self._pindah_halaman(AdminMonitoringPengajuanController(self.user))
+        self._pindah_halaman(AdminMonitoringPengajuanController, self.user)
 
     def buka_riwayat(self):
         from controller.admin_monitoring_peminjaman import AdminMonitoringPeminjamanController
-        self._pindah_halaman(AdminMonitoringPeminjamanController(self.user))
+        self._pindah_halaman(AdminMonitoringPeminjamanController, self.user)
 
-    # =====================================================
     # LOGOUT
-    # =====================================================
     def logout(self):
         reply = QMessageBox.question(
             self,

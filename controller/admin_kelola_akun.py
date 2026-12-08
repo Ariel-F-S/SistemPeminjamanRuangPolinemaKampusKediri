@@ -1,4 +1,3 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
@@ -11,7 +10,7 @@ from PyQt5.QtWidgets import (
     QSizePolicy
 )
 from PyQt5.QtGui import QStandardItemModel, QStandardItem
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QSize
 
 from ui.kelola_akun_admin import Ui_MainWindow
 from model.User import User
@@ -110,6 +109,55 @@ class AdminKelolaAkunController(QMainWindow):
 
         self._setup_menubar()
         self.load_data()
+        self._apply_button_sizes(self.isMaximized())
+
+    # =====================================================
+    # PENYESUAIAN UKURAN TOMBOL (NORMAL & MAXIMIZE)
+    # =====================================================
+    def _apply_button_sizes(self, is_max: bool):
+        daftar_button_sidebar = [
+            "pushButton",
+            "pushButton_2",
+            "pushButton_3",
+            "pushButton_4",
+            "pushButton_5",
+            "pushButton_6"
+        ]
+
+        if is_max:
+            min_w, max_w, height_btn, font_pt, icon_sz = 195, 230, 46, 11, 20
+            crud_w, crud_h = 150, 42
+        else:
+            min_w, max_w, height_btn, font_pt, icon_sz = 155, 185, 38, 10, 16
+            crud_w, crud_h = 130, 36
+
+        for btn_name in daftar_button_sidebar:
+            if hasattr(self.ui, btn_name):
+                btn = getattr(self.ui, btn_name)
+                btn.setMinimumWidth(min_w)
+                btn.setMaximumWidth(max_w)
+                btn.setMinimumHeight(height_btn)
+                btn.setMaximumHeight(height_btn)
+                btn.setSizePolicy(
+                    QSizePolicy.Fixed,
+                    QSizePolicy.Fixed
+                )
+                btn.setIconSize(QSize(icon_sz, icon_sz))
+
+                font = btn.font()
+                font.setPointSize(font_pt)
+                btn.setFont(font)
+
+        for btn_name in ("pushButton_9", "pushButton_10"):
+            if hasattr(self.ui, btn_name):
+                btn = getattr(self.ui, btn_name)
+                btn.setMinimumWidth(crud_w)
+                btn.setMaximumWidth(crud_w + 35)
+                btn.setFixedHeight(crud_h)
+
+                font = btn.font()
+                font.setPointSize(font_pt)
+                btn.setFont(font)
 
     # =====================================================
     # MENCARI LABEL BERDASARKAN TEKS
@@ -165,7 +213,7 @@ class AdminKelolaAkunController(QMainWindow):
         # SIDEBAR
         # -------------------------------------------------
         sidebar_layout = QVBoxLayout()
-        sidebar_layout.setSpacing(10)
+        sidebar_layout.setSpacing(12)
 
         daftar_button_sidebar = [
             "pushButton",
@@ -180,9 +228,9 @@ class AdminKelolaAkunController(QMainWindow):
             if hasattr(self.ui, btn_name):
                 btn = getattr(self.ui, btn_name)
 
-                btn.setMinimumWidth(145)
-                btn.setMaximumWidth(175)
-                btn.setFixedHeight(36)
+                btn.setMinimumWidth(155)
+                btn.setMaximumWidth(185)
+                btn.setFixedHeight(38)
 
                 sidebar_layout.addWidget(btn)
 
@@ -267,11 +315,6 @@ class AdminKelolaAkunController(QMainWindow):
         # -------------------------------------------------
         # PERBAIKAN CONTAINER TABEL
         # -------------------------------------------------
-        # tableView dari Qt Designer sudah berada di dalam
-        # scrollArea. Jangan memasukkan tableView langsung
-        # ke content_layout karena akan membuat scrollArea
-        # kosong dan meninggalkan kotak putih.
-
         self.ui.scrollArea.setWidgetResizable(True)
 
         self.ui.scrollArea.setSizePolicy(
@@ -281,12 +324,9 @@ class AdminKelolaAkunController(QMainWindow):
 
         self.ui.scrollArea.setMinimumHeight(220)
 
-        # Ambil widget isi scrollArea
         scroll_contents = self.ui.scrollArea.widget()
 
         if scroll_contents is not None:
-
-            # Gunakan layout yang sudah ada jika tersedia
             table_layout = scroll_contents.layout()
 
             if table_layout is None:
@@ -299,18 +339,13 @@ class AdminKelolaAkunController(QMainWindow):
                 )
                 table_layout.setSpacing(0)
 
-            # Pastikan tableView berada di dalam
-            # scrollAreaWidgetContents
             if table_layout.indexOf(
                 self.ui.tableView
             ) == -1:
-
                 table_layout.addWidget(
                     self.ui.tableView
                 )
 
-        # Masukkan scrollArea, bukan tableView,
-        # ke layout konten utama
         content_layout.addWidget(
             self.ui.scrollArea,
             stretch=1
@@ -331,8 +366,8 @@ class AdminKelolaAkunController(QMainWindow):
             if hasattr(self.ui, btn_name):
                 btn = getattr(self.ui, btn_name)
 
-                btn.setMinimumWidth(125)
-                btn.setMaximumWidth(155)
+                btn.setMinimumWidth(130)
+                btn.setMaximumWidth(165)
                 btn.setFixedHeight(36)
 
                 bottom_btn_layout.addWidget(btn)
@@ -405,6 +440,7 @@ class AdminKelolaAkunController(QMainWindow):
     # =====================================================
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._apply_button_sizes(self.isMaximized())
 
         if hasattr(self, "table_model"):
             self._sesuaikan_tinggi_baris()

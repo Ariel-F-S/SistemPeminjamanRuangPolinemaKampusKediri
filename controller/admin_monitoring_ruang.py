@@ -4,10 +4,11 @@ from PyQt5.QtWidgets import (
     QHeaderView,
     QAbstractItemView,
     QLabel,
+    QPushButton,
     QApplication,
 )
-from PyQt5.QtGui import QStandardItemModel, QStandardItem
-from PyQt5.QtCore import Qt, QEvent, QPoint
+from PyQt5.QtGui import QStandardItemModel, QStandardItem, QFont
+from PyQt5.QtCore import Qt, QEvent, QPoint, QSize
 
 from ui.data_ruang_admin import Ui_MainWindow
 from model.User import User
@@ -38,6 +39,29 @@ class AdminMonitoringRuangController(QMainWindow):
             if hasattr(self.ui, "tableView") and self.ui.tableView is not None
             else None
         )
+
+        self._sidebar_buttons = [
+            getattr(self.ui, name)
+            for name in (
+                "pushButton",
+                "pushButton_2",
+                "pushButton_3",
+                "pushButton_4",
+                "pushButton_5",
+                "pushButton_6",
+            )
+            if hasattr(self.ui, name) and getattr(self.ui, name) is not None
+        ]
+        self._geometry_sidebar_awal = {
+            btn: btn.geometry() for btn in self._sidebar_buttons
+        }
+        self._font_sidebar_awal = {
+            btn: QFont(btn.font()) for btn in self._sidebar_buttons
+        }
+        self._icon_sidebar_awal = {
+            btn: btn.iconSize() for btn in self._sidebar_buttons
+        }
+
         self._lbl_admin = self._temukan_label_admin()
         self._geometry_lbl_admin_awal = (
             self._lbl_admin.geometry()
@@ -93,6 +117,46 @@ class AdminMonitoringRuangController(QMainWindow):
             if isinstance(lbl, QLabel):
                 return lbl
         return None
+
+    def _rapikan_tombol_sidebar(self, maximized):
+        if not self._sidebar_buttons:
+            return 150
+
+        if not maximized:
+            max_kanan = 150
+            for btn in self._sidebar_buttons:
+                geo = self._geometry_sidebar_awal.get(btn)
+                if geo is not None:
+                    btn.setGeometry(geo)
+                    max_kanan = max(max_kanan, geo.x() + geo.width())
+                if btn in self._font_sidebar_awal:
+                    btn.setFont(QFont(self._font_sidebar_awal[btn]))
+                if isinstance(btn, QPushButton) and btn in self._icon_sidebar_awal:
+                    btn.setIconSize(self._icon_sidebar_awal[btn])
+            return max_kanan
+
+        geo_pertama = self._geometry_sidebar_awal.get(
+            self._sidebar_buttons[0],
+            self._sidebar_buttons[0].geometry(),
+        )
+        x_btn = geo_pertama.x()
+        y_awal = geo_pertama.y()
+
+        btn_w = max(geo_pertama.width() + 45, 200)
+        btn_h = max(geo_pertama.height() + 10, 44)
+        gap_y = 14
+
+        for idx, btn in enumerate(self._sidebar_buttons):
+            y_btn = y_awal + idx * (btn_h + gap_y)
+            btn.setGeometry(x_btn, y_btn, btn_w, btn_h)
+            if isinstance(btn, QPushButton):
+                btn.setIconSize(QSize(20, 20))
+
+            font = QFont(self._font_sidebar_awal.get(btn, btn.font()))
+            font.setPointSizeF(11)
+            btn.setFont(font)
+
+        return x_btn + btn_w
 
     def _rapikan_lbl_admin(self, maximized):
         lbl = self._lbl_admin
@@ -185,6 +249,7 @@ class AdminMonitoringRuangController(QMainWindow):
             return
 
         if not self.isMaximized():
+            self._rapikan_tombol_sidebar(False)
             self._rapikan_lbl_admin(False)
             if self._geometry_scroll_awal is not None:
                 scroll.setGeometry(self._geometry_scroll_awal)
@@ -201,9 +266,10 @@ class AdminMonitoringRuangController(QMainWindow):
         lebar = central.width()
         tinggi = central.height()
 
+        kanan_sidebar = self._rapikan_tombol_sidebar(True)
         self._rapikan_lbl_admin(True)
 
-        x = 170
+        x = max(170, kanan_sidebar + 24)
         y = 160
         margin_kanan = 40
         margin_bawah = 80
