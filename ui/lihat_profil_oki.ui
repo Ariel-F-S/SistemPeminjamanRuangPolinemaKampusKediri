@@ -14,9 +14,9 @@
    <string>POLINEMA PSDKU KEDIRI - Profil OKI</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QMainWindow { background-color: #F2EFE7; }
-QFrame#cardProfil { background-color: #FFFFFF; border: 1px solid #66A3BF; border-radius: 10px; }
-QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }</string>
+   <string notr="true">QMainWindow { background-color: #FFF8B0; }
+QFrame#cardProfil { background-color: #FFFFFF; border: 1px solid #55A9A0; border-radius: 10px; }
+QLineEdit[readOnly="true"] { background-color: #FFF8B0; color: #287A74; border: 1px solid #55A9A0; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QLabel" name="lblHeaderTitle">
@@ -29,7 +29,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0; font-weight: bold; font-size: 14px;</string>
+     <string notr="true">color: #287A74; font-weight: bold; font-size: 14px;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI – Profil Organisasi Kemahasiswaan</string>
@@ -48,7 +48,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
      <set>Qt::AlignRight|Qt::AlignVCenter</set>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+     <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
     </property>
     <property name="text">
      <string>OKI: BEM PSDKU Kediri</string>
@@ -64,7 +64,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #66A3BF;</string>
+     <string notr="true">color: #55A9A0;</string>
     </property>
     <property name="orientation">
      <enum>Qt::Horizontal</enum>
@@ -89,7 +89,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>INFORMASI AKUN &amp; ORGANISASI</string>
@@ -108,7 +108,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: #66A3BF; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;</string>
+      <string notr="true">background-color: #55A9A0; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;</string>
      </property>
      <property name="text">
       <string>OKI</string>
@@ -127,7 +127,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: #C8DFDB; color: #3368A0; font-weight: bold; font-size: 12px; border-radius: 14px;</string>
+      <string notr="true">background-color: #AEEED3; color: #287A74; font-weight: bold; font-size: 12px; border-radius: 14px;</string>
      </property>
      <property name="text">
       <string>Role: OKI</string>
@@ -143,7 +143,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Nama Organisasi</string>
@@ -172,7 +172,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Username</string>
@@ -201,7 +201,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Penanggung Jawab</string>
@@ -230,7 +230,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>NIM Ketua</string>
@@ -259,7 +259,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>Email Institusi</string>
@@ -288,7 +288,7 @@ QLineEdit[readOnly="true"] { background-color: #F2EFE7; color: #3368A0; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #3368A0; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #287A74; font-weight: bold; font-size: 13px;</string>
      </property>
      <property name="text">
       <string>No. HP / WA</string>

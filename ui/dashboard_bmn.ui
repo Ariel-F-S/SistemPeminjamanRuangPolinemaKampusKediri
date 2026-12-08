@@ -16,7 +16,7 @@
   <widget class="QWidget" name="centralwidget">
    <property name="styleSheet">
     <string notr="true">QWidget#centralwidget {
-    background-color: #F2EFE7;
+    background-color: #121358;
 }</string>
    </property>
    <widget class="QLabel" name="label">
@@ -36,7 +36,7 @@
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI - Dashboard BMN</string>
@@ -59,7 +59,7 @@
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
@@ -84,12 +84,12 @@
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -112,12 +112,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -140,12 +140,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     color: #FFFFFF;
 }</string>
     </property>
@@ -168,12 +168,12 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #232F72;
+    color: #FFFFFF;
     border-radius: 5px;
 }
 QPushButton:hover {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
 }</string>
     </property>
@@ -201,7 +201,7 @@ QPushButton:hover {
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>Ringkasan Operasional BMN</string>
@@ -218,7 +218,7 @@ QPushButton:hover {
     </property>
     <property name="styleSheet">
      <string notr="true">QFrame#frame {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     border-radius: 6px;
 }
 QLabel {
@@ -267,7 +267,7 @@ QLabel {
     </property>
     <property name="styleSheet">
      <string notr="true">QFrame#frame_2 {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     border-radius: 6px;
 }
 QLabel {
@@ -316,7 +316,7 @@ QLabel {
     </property>
     <property name="styleSheet">
      <string notr="true">QFrame#frame_3 {
-    background-color: #66A3BF;
+    background-color: #2F578A;
     border-radius: 6px;
 }
 QLabel {
@@ -370,7 +370,7 @@ QLabel {
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #3368A0;</string>
+     <string notr="true">color: #36ADA3;</string>
     </property>
     <property name="text">
      <string>Antrean Pengajuan Verifikasi</string>
@@ -387,12 +387,13 @@ QLabel {
     </property>
     <property name="styleSheet">
      <string notr="true">QTableWidget {
-    background-color: #FFFFFF;
-    border: 2px solid #C8DFDB;
+    background-color: #232F72;
+    color: #FFFFFF;
+    border: 2px solid #2F578A;
     border-radius: 6px;
 }
 QHeaderView::section {
-    background-color: #3368A0;
+    background-color: #36ADA3;
     color: #FFFFFF;
     font-weight: bold;
     padding: 4px;

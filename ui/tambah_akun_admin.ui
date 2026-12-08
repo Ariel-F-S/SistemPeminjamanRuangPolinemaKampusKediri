@@ -15,7 +15,7 @@
   </property>
   <property name="styleSheet">
    <string notr="true">QDialog#Dialog {
-    background-color: #F2EFE7;
+    background-color: #FFF8B0;
 }</string>
   </property>
   <widget class="QLabel" name="label">
@@ -34,7 +34,7 @@
     </font>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>Tambah Akun</string>
@@ -53,7 +53,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>Username</string>
@@ -69,7 +69,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>Password</string>
@@ -85,7 +85,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>Nama</string>
@@ -101,7 +101,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>No. WhatsApp</string>
@@ -117,7 +117,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>Role</string>
@@ -133,7 +133,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>:</string>
@@ -149,7 +149,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>:</string>
@@ -165,7 +165,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>:</string>
@@ -181,7 +181,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>:</string>
@@ -197,7 +197,7 @@
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>:</string>
@@ -214,7 +214,8 @@
    </property>
    <property name="styleSheet">
     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+color: #287A74;
+border: 1px solid #55A9A0;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -230,7 +231,8 @@ padding-left: 5px;</string>
    </property>
    <property name="styleSheet">
     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+color: #287A74;
+border: 1px solid #55A9A0;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -246,7 +248,8 @@ padding-left: 5px;</string>
    </property>
    <property name="styleSheet">
     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+color: #287A74;
+border: 1px solid #55A9A0;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -262,7 +265,8 @@ padding-left: 5px;</string>
    </property>
    <property name="styleSheet">
     <string notr="true">background-color: #FFFFFF;
-border: 1px solid #66A3BF;
+color: #287A74;
+border: 1px solid #55A9A0;
 border-radius: 4px;
 padding-left: 5px;</string>
    </property>
@@ -277,7 +281,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>BMN</string>
@@ -293,7 +297,7 @@ padding-left: 5px;</string>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: #3368A0;</string>
+    <string notr="true">color: #287A74;</string>
    </property>
    <property name="text">
     <string>OKI</string>
@@ -310,13 +314,13 @@ padding-left: 5px;</string>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
-    background-color: #3368A0;
+    background-color: #287A74;
     color: #FFFFFF;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #55A9A0;
 }</string>
    </property>
    <property name="text">
@@ -338,13 +342,13 @@ QPushButton:hover {
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
-    background-color: #C8DFDB;
-    color: #3368A0;
+    background-color: #AEEED3;
+    color: #287A74;
     border-radius: 5px;
     font-weight: bold;
 }
 QPushButton:hover {
-    background-color: #66A3BF;
+    background-color: #55A9A0;
     color: #FFFFFF;
 }</string>
    </property>
