@@ -38,6 +38,51 @@ from model.connectiondb import get_db_connection
 
 TINGGI_BARIS_NORMAL = 36
 
+TABLE_STYLE_GAMBAR_1 = """
+    QTableWidget, QTableView {
+        background-color: #FFFFFF;
+        alternate-background-color: #F4F7F6;
+        color: #1E293B;
+        border: 2px solid #C8DFDB;
+        border-radius: 8px;
+        gridline-color: #E5ECEA;
+        selection-background-color: #DCEAF5;
+        selection-color: #1E293B;
+        font-size: 10pt;
+    }
+
+    QTableWidget::item, QTableView::item {
+        color: #1E293B;
+        padding: 6px;
+        border-bottom: 1px solid #E5ECEA;
+        border-right: 1px solid #E5ECEA;
+    }
+
+    QTableWidget::item:alternate, QTableView::item:alternate {
+        background-color: #F4F7F6;
+        color: #1E293B;
+    }
+
+    QTableWidget::item:selected, QTableView::item:selected {
+        background-color: #DCEAF5;
+        color: #1E293B;
+    }
+
+    QHeaderView {
+        background-color: #2B9E90;
+    }
+
+    QHeaderView::section {
+        background-color: #2B9E90;
+        color: #FFFFFF;
+        font-weight: bold;
+        font-size: 10pt;
+        padding: 8px 6px;
+        border: none;
+        border-right: 1px solid #24877B;
+    }
+"""
+
 
 class AdminMonitoringPeminjamanController(QMainWindow):
 
@@ -128,6 +173,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
             self.ui.tableWidget.setWordWrap(False)
             self.ui.tableWidget.setAlternatingRowColors(True)
+            self.ui.tableWidget.setStyleSheet(TABLE_STYLE_GAMBAR_1)
 
             self.ui.tableWidget.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -167,6 +213,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
             self.ui.tableView.setWordWrap(False)
             self.ui.tableView.setAlternatingRowColors(True)
+            self.ui.tableView.setStyleSheet(TABLE_STYLE_GAMBAR_1)
 
             self.ui.tableView.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -289,24 +336,26 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             if hasattr(self.ui, name) and getattr(self.ui, name) is not None
         ]
         if not buttons:
-            return
+            return 160
 
         geo_pertama = self._geometry_awal.get(buttons[0], buttons[0].geometry())
         base_x = geo_pertama.x()
         base_y = geo_pertama.y()
 
-        btn_w = max(geo_pertama.width() + 45, 195)
-        btn_h = max(geo_pertama.height() + 10, 44)
-        gap_y = 14
+        btn_w = min(max(geo_pertama.width() + 28, 185), 210)
+        btn_h = max(geo_pertama.height() + 8, 42)
+        gap_y = 12
 
         for idx, btn in enumerate(buttons):
             y_pos = base_y + idx * (btn_h + gap_y)
             btn.setGeometry(base_x, y_pos, btn_w, btn_h)
-            btn.setIconSize(QSize(20, 20))
+            btn.setIconSize(QSize(18, 18))
 
             font = QFont(self._font_awal.get(btn, btn.font()))
-            font.setPointSizeF(11)
+            font.setPointSizeF(10.5)
             btn.setFont(font)
+
+        return base_x + btn_w
 
     def _rapikan_kartu_ringkasan_max(self, konten_x, konten_lebar):
         frames = [
@@ -405,22 +454,20 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             if tabel is None:
                 return
 
-            self._rapikan_tombol_sidebar_max()
+            kanan_sidebar = self._rapikan_tombol_sidebar_max()
 
             geo_tabel = self._geometry_awal.get(
                 tabel,
                 tabel.geometry()
             )
 
-            margin_kiri = max(
-                18,
-                geo_tabel.x()
-            )
-
             margin_kanan = 24
             margin_bawah = 22
 
-            tabel_x = margin_kiri
+            tabel_x = max(
+                kanan_sidebar + 24,
+                geo_tabel.x()
+            )
             tabel_y = geo_tabel.y()
 
             tabel_width = max(
@@ -452,6 +499,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 tabel_width,
                 tabel_height
             )
+            tabel.setStyleSheet(TABLE_STYLE_GAMBAR_1)
 
             header = tabel.horizontalHeader()
 
@@ -470,8 +518,10 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             tabel.verticalHeader().setDefaultSectionSize(
                 TINGGI_BARIS_NORMAL
             )
-            for r in range(tabel.model().rowCount() if tabel.model() else 0):
-                tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
+            model_tabel = tabel.model()
+            if model_tabel is not None:
+                for r in range(model_tabel.rowCount()):
+                    tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
             sidebar_set = {
                 getattr(self.ui, name, None)
@@ -525,7 +575,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 tombol_height = max(geo.height() + 6, 38)
 
                 tombol_x = max(
-                    geo.x(),
+                    tabel_x,
                     width - tombol_width - 25
                 )
 
@@ -566,6 +616,8 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
         try:
 
+            tabel = self._ambil_tabel()
+
             for widget, geometry in self._geometry_awal.items():
 
                 if widget is not None:
@@ -582,7 +634,7 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
             for widget, style in self._style_awal.items():
 
-                if widget is not None:
+                if widget is not None and widget is not tabel:
                     widget.setStyleSheet(
                         style
                     )
@@ -605,9 +657,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 if widget is not None:
                     widget.setIconSize(icon_sz)
 
-            tabel = self._ambil_tabel()
-
             if tabel is not None:
+
+                tabel.setStyleSheet(TABLE_STYLE_GAMBAR_1)
 
                 self._atur_proporsi_kolom(
                     tabel.horizontalHeader()
@@ -616,8 +668,10 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 tabel.verticalHeader().setDefaultSectionSize(
                     TINGGI_BARIS_NORMAL
                 )
-                for r in range(tabel.model().rowCount() if tabel.model() else 0):
-                    tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
+                model_tabel = tabel.model()
+                if model_tabel is not None:
+                    for r in range(model_tabel.rowCount()):
+                        tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
         finally:
             self._sedang_mengatur = False

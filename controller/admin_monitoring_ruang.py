@@ -62,6 +62,20 @@ class AdminMonitoringRuangController(QMainWindow):
             btn: btn.iconSize() for btn in self._sidebar_buttons
         }
 
+        self._filter_widgets = [
+            w
+            for w in (
+                getattr(self.ui, "lineEdit", None),
+                getattr(self.ui, "comboBox", None),
+                getattr(self.ui, "pushButton_7", None),
+            )
+            if w is not None
+        ]
+        self._geometry_filter_awal = {
+            w: w.geometry() for w in self._filter_widgets
+        }
+
+        # HARUS DIINISIALISASI DULU SEBELUM _temukan_label_konten()
         self._lbl_admin = self._temukan_label_admin()
         self._geometry_lbl_admin_awal = (
             self._lbl_admin.geometry()
@@ -71,6 +85,11 @@ class AdminMonitoringRuangController(QMainWindow):
         if isinstance(self._lbl_admin, QLabel):
             nama_admin = self.user.get("nama", "Admin")
             self._lbl_admin.setText(f"Admin: {nama_admin}")
+
+        self._labels_konten = self._temukan_label_konten()
+        self._geometry_label_konten_awal = {
+            lbl: lbl.geometry() for lbl in self._labels_konten
+        }
 
         if hasattr(self.ui, "lineEdit") and self.ui.lineEdit is not None:
             self.ui.lineEdit.setPlaceholderText("Kode / nama ruang...")
@@ -93,6 +112,8 @@ class AdminMonitoringRuangController(QMainWindow):
         h_header.setStretchLastSection(False)
         h_header.setMinimumHeight(34)
 
+        self._setup_table_style()
+
         if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None:
             self.ui.scrollArea.setWidgetResizable(False)
 
@@ -111,12 +132,88 @@ class AdminMonitoringRuangController(QMainWindow):
         self.load_data()
         self._atur_area_tabel()
 
+    def _setup_table_style(self):
+        if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None:
+            self.ui.scrollArea.setStyleSheet("""
+                QScrollArea {
+                    background-color: #FFFFFF;
+                    border: 2px solid #C8DFDB;
+                    border-radius: 8px;
+                }
+                QScrollArea > QWidget > QWidget {
+                    background-color: #FFFFFF;
+                }
+            """)
+
+        self.ui.tableView.setStyleSheet("""
+            QTableView {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7F6;
+                color: #1E293B;
+                border: none;
+                gridline-color: #DCE5E3;
+                selection-background-color: #DCEAF5;
+                selection-color: #1E293B;
+                font-size: 10pt;
+            }
+
+            QTableView::item {
+                color: #1E293B;
+                padding: 6px;
+                border-bottom: 1px solid #E5ECEA;
+                border-right: 1px solid #E5ECEA;
+            }
+
+            QTableView::item:alternate {
+                background-color: #F4F7F6;
+                color: #1E293B;
+            }
+
+            QTableView::item:selected {
+                background-color: #DCEAF5;
+                color: #1E293B;
+            }
+
+            QHeaderView {
+                background-color: #2B9E90;
+            }
+
+            QHeaderView::section {
+                background-color: #2B9E90;
+                color: #FFFFFF;
+                font-weight: bold;
+                font-size: 10pt;
+                padding: 8px 6px;
+                border: none;
+                border-right: 1px solid #24877B;
+            }
+        """)
+
     def _temukan_label_admin(self):
         for nama_lbl in ("lblAdmin", "lblUser", "label_user", "label_admin", "lblRole"):
             lbl = getattr(self.ui, nama_lbl, None)
             if isinstance(lbl, QLabel):
                 return lbl
         return None
+
+    def _temukan_label_konten(self):
+        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
+        if central is None:
+            return []
+
+        lbl_admin = getattr(self, "_lbl_admin", None)
+        sidebar_set = set(self._sidebar_buttons)
+        hasil = []
+        for lbl in central.findChildren(QLabel):
+            if lbl is lbl_admin or lbl in sidebar_set:
+                continue
+            teks = lbl.text().strip().lower()
+            if not teks:
+                continue
+            if "polinema" in teks and lbl.geometry().y() < 45:
+                continue
+            hasil.append(lbl)
+        return hasil
 
     def _rapikan_tombol_sidebar(self, maximized):
         if not self._sidebar_buttons:
@@ -142,24 +239,24 @@ class AdminMonitoringRuangController(QMainWindow):
         x_btn = geo_pertama.x()
         y_awal = geo_pertama.y()
 
-        btn_w = max(geo_pertama.width() + 45, 200)
-        btn_h = max(geo_pertama.height() + 10, 44)
-        gap_y = 14
+        btn_w = min(max(geo_pertama.width() + 28, 185), 210)
+        btn_h = max(geo_pertama.height() + 8, 42)
+        gap_y = 12
 
         for idx, btn in enumerate(self._sidebar_buttons):
             y_btn = y_awal + idx * (btn_h + gap_y)
             btn.setGeometry(x_btn, y_btn, btn_w, btn_h)
             if isinstance(btn, QPushButton):
-                btn.setIconSize(QSize(20, 20))
+                btn.setIconSize(QSize(18, 18))
 
             font = QFont(self._font_sidebar_awal.get(btn, btn.font()))
-            font.setPointSizeF(11)
+            font.setPointSizeF(10.5)
             btn.setFont(font)
 
         return x_btn + btn_w
 
     def _rapikan_lbl_admin(self, maximized):
-        lbl = self._lbl_admin
+        lbl = getattr(self, "_lbl_admin", None)
         if not isinstance(lbl, QLabel) or self._geometry_lbl_admin_awal is None:
             return
 
@@ -185,6 +282,44 @@ class AdminMonitoringRuangController(QMainWindow):
         lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
         lbl.raise_()
+
+    def _rapikan_elemen_konten(self, maximized, x_konten, lebar_konten):
+        if not maximized:
+            for lbl, geo in self._geometry_label_konten_awal.items():
+                lbl.setGeometry(geo)
+                lbl.raise_()
+            for w, geo in self._geometry_filter_awal.items():
+                w.setGeometry(geo)
+                w.raise_()
+            return
+
+        x_awal_patokan = None
+        for geo in list(self._geometry_label_konten_awal.values()) + list(self._geometry_filter_awal.values()):
+            if x_awal_patokan is None or geo.x() < x_awal_patokan:
+                x_awal_patokan = geo.x()
+
+        if x_awal_patokan is None:
+            x_awal_patokan = 180
+
+        delta_x = x_konten - x_awal_patokan
+
+        for lbl, geo in self._geometry_label_konten_awal.items():
+            baru_x = geo.x() + delta_x
+            baru_w = geo.width()
+            if baru_x + baru_w > x_konten + lebar_konten:
+                baru_w = max(120, (x_konten + lebar_konten) - baru_x)
+            lbl.setGeometry(baru_x, geo.y(), baru_w, geo.height())
+            lbl.raise_()
+
+        for w, geo in self._geometry_filter_awal.items():
+            baru_x = geo.x() + delta_x
+            baru_w = geo.width()
+            if w is getattr(self.ui, "lineEdit", None):
+                baru_w = max(baru_w, min(320, int(lebar_konten * 0.28)))
+            elif w is getattr(self.ui, "pushButton_7", None):
+                baru_x = min(baru_x, x_konten + lebar_konten - baru_w)
+            w.setGeometry(baru_x, geo.y(), baru_w, geo.height())
+            w.raise_()
 
     def _sinkronkan_ukuran_tabel_dalam_scroll(self, lebar_scroll, tinggi_scroll):
         scroll = getattr(self.ui, "scrollArea", None)
@@ -252,6 +387,11 @@ class AdminMonitoringRuangController(QMainWindow):
             self._rapikan_tombol_sidebar(False)
             self._rapikan_lbl_admin(False)
             if self._geometry_scroll_awal is not None:
+                self._rapikan_elemen_konten(
+                    False,
+                    self._geometry_scroll_awal.x(),
+                    self._geometry_scroll_awal.width(),
+                )
                 scroll.setGeometry(self._geometry_scroll_awal)
                 self._sinkronkan_ukuran_tabel_dalam_scroll(
                     self._geometry_scroll_awal.width(),
@@ -269,13 +409,19 @@ class AdminMonitoringRuangController(QMainWindow):
         kanan_sidebar = self._rapikan_tombol_sidebar(True)
         self._rapikan_lbl_admin(True)
 
-        x = max(170, kanan_sidebar + 24)
-        y = 160
-        margin_kanan = 40
-        margin_bawah = 80
+        x = kanan_sidebar + 24
+        y = (
+            self._geometry_scroll_awal.y()
+            if self._geometry_scroll_awal is not None
+            else 160
+        )
+        margin_kanan = 28
+        margin_bawah = 28
 
         lebar_area = max(400, lebar - x - margin_kanan)
         tinggi_area = max(250, tinggi - y - margin_bawah)
+
+        self._rapikan_elemen_konten(True, x, lebar_area)
 
         scroll.setGeometry(x, y, lebar_area, tinggi_area)
         self._sinkronkan_ukuran_tabel_dalam_scroll(lebar_area, tinggi_area)
@@ -290,8 +436,6 @@ class AdminMonitoringRuangController(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.WindowStateChange:
             self._atur_area_tabel()
-
-    # LOAD FILTER GEDUNG
 
     def _load_filter_gedung(self):
         self.ui.comboBox.blockSignals(True)
@@ -330,14 +474,10 @@ class AdminMonitoringRuangController(QMainWindow):
                 conn.close()
             self.ui.comboBox.blockSignals(False)
 
-    # REFRESH SEMUA
-
     def refresh_semua(self):
         self.ui.lineEdit.clear()
         self._load_filter_gedung()
         self.load_data()
-
-    # LOAD DATA RUANG
 
     def load_data(self):
         keyword = self.ui.lineEdit.text().strip()
@@ -401,13 +541,9 @@ class AdminMonitoringRuangController(QMainWindow):
                 f"Data ruang gagal dimuat:\n{e}"
             )
 
-    # MENU BAR
-
     def _setup_menubar(self):
         if hasattr(self.ui, "actionLihat_Profil") and self.ui.actionLihat_Profil is not None:
             self.ui.actionLihat_Profil.triggered.connect(self.buka_profil)
-
-    # BUKA HALAMAN
 
     def _buka_halaman(self, controller_class):
         try:

@@ -16,6 +16,20 @@ from model.User import User
 
 TINGGI_BARIS_NORMAL = 36
 
+KARTU_RINGKASAN_STYLE = """
+    QFrame {
+        background-color: #2C598A;
+        border: 1px solid #4A7AB0;
+        border-radius: 8px;
+    }
+    QLabel {
+        background-color: transparent;
+        border: none;
+        color: #FFFFFF;
+        font-weight: bold;
+    }
+"""
+
 
 class AdminMonitoringPengajuanController(QMainWindow):
 
@@ -33,6 +47,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
         self._geometry_awal = {}
         self._geometry_anak_awal = {}
         self._font_awal = {}
+        self._style_awal = {}
         self._icon_awal = {}
 
         widget_responsif = [
@@ -55,11 +70,13 @@ class AdminMonitoringPengajuanController(QMainWindow):
         for widget in widget_responsif:
             self._geometry_awal[widget] = widget.geometry()
             self._font_awal[widget] = widget.font()
+            self._style_awal[widget] = widget.styleSheet()
             if isinstance(widget, QPushButton):
                 self._icon_awal[widget] = widget.iconSize()
             for child in widget.findChildren(QLabel):
                 self._geometry_anak_awal[child] = child.geometry()
                 self._font_awal[child] = child.font()
+                self._style_awal[child] = child.styleSheet()
 
         # Lepas layout bawaan di frame jika ada agar setGeometry label anak bekerja presisi
         for frm in (self.ui.frame, self.ui.frame_2, self.ui.frame_3, self.ui.frame_4):
@@ -70,6 +87,9 @@ class AdminMonitoringPengajuanController(QMainWindow):
         self.ui.label_2.setText("Akun OKI :")
         self.ui.label_5.setText("Akun BMN :")
         self.ui.label_7.setText("Akun Admin :")
+
+        # Terapkan gaya warna kartu ringkasan seperti foto ke-2
+        self._setup_kartu_ringkasan_style()
 
         # Pengaturan tabel
         self._setup_tabel()
@@ -83,6 +103,14 @@ class AdminMonitoringPengajuanController(QMainWindow):
         # Muat data awal
         self.load_data()
 
+    def _setup_kartu_ringkasan_style(self):
+        for frm in (self.ui.frame, self.ui.frame_2, self.ui.frame_3, self.ui.frame_4):
+            frm.setStyleSheet(KARTU_RINGKASAN_STYLE)
+            for lbl in frm.findChildren(QLabel):
+                lbl.setStyleSheet(
+                    "background-color: transparent; border: none; color: #FFFFFF; font-weight: bold;"
+                )
+
     def _rapikan_isi_kartu_max(self, lebar_kartu, tinggi_kartu):
         pasangan_kartu = [
             (self.ui.frame, self.ui.label_2, self.ui.label_4),
@@ -91,16 +119,18 @@ class AdminMonitoringPengajuanController(QMainWindow):
         ]
 
         h_lbl = max(20, tinggi_kartu - 10)
-        for _, lbl_judul, lbl_angka in pasangan_kartu:
+        for frm, lbl_judul, lbl_angka in pasangan_kartu:
+            w_frm = frm.width()
             w_judul = 115
-            w_angka = 50
             x_judul = 16
-            x_angka = x_judul + w_judul + 8
+            w_angka = 50
+            sisa_tengah = max(0, w_frm - (x_judul + w_judul))
+            x_angka = x_judul + w_judul + max(8, (sisa_tengah - w_angka) // 2)
 
             lbl_judul.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             lbl_judul.setGeometry(x_judul, 5, w_judul, h_lbl)
 
-            lbl_angka.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            lbl_angka.setAlignment(Qt.AlignCenter | Qt.AlignVCenter)
             lbl_angka.setGeometry(x_angka, 5, w_angka, h_lbl)
 
         # Kartu total peminjaman disetujui
@@ -126,6 +156,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
             widget.setFont(font)
         for widget, icon_sz in self._icon_awal.items():
             widget.setIconSize(icon_sz)
+        self._setup_kartu_ringkasan_style()
         self._terapkan_tinggi_baris_normal()
 
     # RESPONSIF SAAT MAXIMIZE
@@ -149,17 +180,37 @@ class AdminMonitoringPengajuanController(QMainWindow):
             return
 
         # -------------------------------------------------
-        # SIDEBAR
+        # JUDUL UTAMA (TETAP DI POSISI SEPERTI GAMBAR 2)
         # -------------------------------------------------
         margin_kiri = 20
-        margin_atas = 12
         is_max = self.isMaximized()
 
+        geo_judul_awal = self._geometry_awal.get(
+            self.ui.label_3,
+            self.ui.label_3.geometry(),
+        )
+        x_judul = max(margin_kiri, geo_judul_awal.x())
+        y_judul = max(14, geo_judul_awal.y())
+        tinggi_judul = max(34, geo_judul_awal.height())
+
+        self.ui.label_3.setGeometry(
+            x_judul,
+            y_judul,
+            max(400, lebar - x_judul - 24),
+            tinggi_judul,
+        )
+        self.ui.label_3.raise_()
+
+        # -------------------------------------------------
+        # SIDEBAR
+        # -------------------------------------------------
         lebar_sidebar = 205 if is_max else 160
         tinggi_tombol = 44 if is_max else 36
         jarak_tombol = 14 if is_max else 12
         font_pt = 11 if is_max else 10
         icon_sz = 20 if is_max else 16
+
+        y_mulai_sidebar = max(y_judul + tinggi_judul + 14, 58)
 
         tombol_sidebar = [
             self.ui.pushButton,
@@ -171,7 +222,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
         ]
 
         for index, tombol in enumerate(tombol_sidebar):
-            y = 54 + index * (tinggi_tombol + jarak_tombol)
+            y = y_mulai_sidebar + index * (tinggi_tombol + jarak_tombol)
             tombol.setGeometry(
                 margin_kiri,
                 y,
@@ -195,18 +246,11 @@ class AdminMonitoringPengajuanController(QMainWindow):
             lebar - x_konten - margin_kanan,
         )
 
-        # Judul halaman
-        self.ui.label_3.setGeometry(
-            x_konten,
-            margin_atas,
-            lebar_konten,
-            32 if is_max else 30,
-        )
-
         # Judul ringkasan
+        y_ringkasan = y_mulai_sidebar
         self.ui.label.setGeometry(
             x_konten,
-            52,
+            y_ringkasan,
             lebar_konten,
             24,
         )
@@ -219,7 +263,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
         sisa_kartu = lebar_konten - (lebar_kartu * 3 + jarak_kartu * 2)
 
         tinggi_kartu = 52 if is_max else 48
-        y_kartu = 82
+        y_kartu = y_ringkasan + 30
 
         self.ui.frame.setGeometry(
             x_konten,
@@ -252,6 +296,7 @@ class AdminMonitoringPengajuanController(QMainWindow):
             tinggi_kartu,
         )
 
+        self._setup_kartu_ringkasan_style()
         self._rapikan_isi_kartu_max(lebar_kartu, tinggi_kartu)
 
         # -------------------------------------------------
@@ -340,10 +385,10 @@ class AdminMonitoringPengajuanController(QMainWindow):
         table.setStyleSheet("""
             QTableWidget {
                 background-color: #FFFFFF;
-                alternate-background-color: #F2F4F7;
-                border: 1.5px solid #94A3B8;
-                border-radius: 6px;
-                gridline-color: #CBD5E1;
+                alternate-background-color: #F4F7F6;
+                border: 2px solid #C8DFDB;
+                border-radius: 8px;
+                gridline-color: #E5ECEA;
                 color: #1E293B;
                 selection-background-color: #DCEAF5;
                 selection-color: #1E293B;
@@ -351,20 +396,34 @@ class AdminMonitoringPengajuanController(QMainWindow):
             }
 
             QTableWidget::item {
-                padding: 5px 8px;
-                border-right: 1px solid #CBD5E1;
-                border-bottom: 1px solid #CBD5E1;
+                color: #1E293B;
+                padding: 6px;
+                border-right: 1px solid #E5ECEA;
+                border-bottom: 1px solid #E5ECEA;
+            }
+
+            QTableWidget::item:alternate {
+                background-color: #F4F7F6;
+                color: #1E293B;
+            }
+
+            QTableWidget::item:selected {
+                background-color: #DCEAF5;
+                color: #1E293B;
+            }
+
+            QHeaderView {
+                background-color: #2B9E90;
             }
 
             QHeaderView::section {
-                background-color: #3368A0;
+                background-color: #2B9E90;
                 color: #FFFFFF;
                 font-weight: bold;
                 font-size: 10pt;
                 padding: 8px 6px;
                 border: none;
-                border-right: 1px solid #1E3A5F;
-                border-bottom: 1.5px solid #1E3A5F;
+                border-right: 1px solid #24877B;
             }
         """)
 
