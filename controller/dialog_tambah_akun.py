@@ -23,15 +23,12 @@ class DialogTambahAkunController(QDialog):
         no_wa = self.ui.lineEdit_4.text().strip()
         role = "BMN" if self.ui.radioButton.isChecked() else "OKI"
 
-        if not username or not nama or not password or not no_wa:
-            QMessageBox.warning(self, "Validasi Gagal", "Semua field wajib diisi!")
-            return
+        if not all((username, nama, password, no_wa)):
+            return QMessageBox.warning(self, "Validasi Gagal", "Semua field wajib diisi!")
         if not no_wa.isdigit() or len(no_wa) < 10:
-            QMessageBox.warning(self, "Validasi Gagal", "Nomor WhatsApp harus berupa angka minimal 10 digit!")
-            return
+            return QMessageBox.warning(self, "Validasi Gagal", "Nomor WhatsApp harus berupa angka minimal 10 digit!")
         if self.model.cek_username_ada(username):
-            QMessageBox.warning(self, "Peringatan", f"Username '{username}' sudah digunakan!")
-            return
+            return QMessageBox.warning(self, "Peringatan", f"Username '{username}' sudah digunakan!")
 
         if self.model.insert_data(nama, username, password, no_wa, role):
             QMessageBox.information(self, "Sukses", "Akun baru berhasil ditambahkan!")

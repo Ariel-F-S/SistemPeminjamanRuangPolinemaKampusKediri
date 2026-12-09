@@ -23,16 +23,12 @@ class DialogUbahAkunController(QDialog):
         data = self.model.cari_by_id(self.id_pengguna)
         if not data:
             QMessageBox.critical(self, "Error", "Data akun tidak ditemukan.")
-            self.reject()
-            return
+            return self.reject()
 
         self.ui.lineEdit.setText(data[1])
         self.ui.lineEdit_2.setText(data[2])
         self.ui.lineEdit_4.setText(data[3] or "")
-        if data[4] == "BMN":
-            self.ui.radioButton.setChecked(True)
-        else:
-            self.ui.radioButton_2.setChecked(True)
+        (self.ui.radioButton if data[4] == "BMN" else self.ui.radioButton_2).setChecked(True)
 
     def simpan_perubahan(self):
         username = self.ui.lineEdit.text().strip()
@@ -41,15 +37,12 @@ class DialogUbahAkunController(QDialog):
         no_wa = self.ui.lineEdit_4.text().strip()
         role = "BMN" if self.ui.radioButton.isChecked() else "OKI"
 
-        if not username or not nama or not no_wa:
-            QMessageBox.warning(self, "Validasi Gagal", "Username, Nama, dan No. WhatsApp wajib diisi!")
-            return
+        if not all((username, nama, no_wa)):
+            return QMessageBox.warning(self, "Validasi Gagal", "Username, Nama, dan No. WhatsApp wajib diisi!")
         if not no_wa.isdigit() or len(no_wa) < 10:
-            QMessageBox.warning(self, "Validasi Gagal", "Nomor WhatsApp harus berupa angka minimal 10 digit!")
-            return
+            return QMessageBox.warning(self, "Validasi Gagal", "Nomor WhatsApp harus berupa angka minimal 10 digit!")
         if self.model.cek_username_ada(username, exclude_id=self.id_pengguna):
-            QMessageBox.warning(self, "Peringatan", f"Username '{username}' sudah digunakan akun lain!")
-            return
+            return QMessageBox.warning(self, "Peringatan", f"Username '{username}' sudah digunakan akun lain!")
 
         if self.model.update_data(self.id_pengguna, nama, username, password, no_wa, role):
             QMessageBox.information(self, "Sukses", "Data akun berhasil diperbarui!")

@@ -8,21 +8,14 @@ from model.User import User
 
 
 def _cari(ui, kandidat, tipe):
-    for nama in kandidat:
-        w = getattr(ui, nama, None)
-        if isinstance(w, tipe):
-            return w
-    return None
+    return next((w for nama in kandidat if isinstance((w := getattr(ui, nama, None)), tipe)), None)
 
 
 class DialogTambahRuangController(QDialog):
-
     def __init__(self, parent=None):
         super().__init__(parent)
-
         self.ui = Ui_Dialog()
         self.ui.setupUi(self)
-
         self.model = User()
 
         self._deteksi_widget()
@@ -30,39 +23,23 @@ class DialogTambahRuangController(QDialog):
         self.connect_signals()
 
     def _deteksi_widget(self):
-        
         combos = sorted(self.findChildren(QComboBox), key=lambda w: w.y())
+        self.cmb_gedung = _cari(self.ui, ("comboGedung", "cmbGedung", "comboBox"), QComboBox) or (combos[0] if combos else None)
+        self.cmb_status = _cari(self.ui, ("comboStatus", "cmbStatus", "comboBox_2"), QComboBox) or (combos[1] if len(combos) > 1 else None)
 
-        
-        self.cmb_gedung = _cari(self.ui, ["comboGedung", "cmbGedung", "comboBox"], QComboBox)
-        if not self.cmb_gedung and len(combos) >= 1:
-            self.cmb_gedung = combos[0]
-
-        
-        self.cmb_status = _cari(self.ui, ["comboStatus", "cmbStatus", "comboBox_2"], QComboBox)
-        if not self.cmb_status and len(combos) >= 2:
-            self.cmb_status = combos[1]
-
-        
         spins = self.findChildren(QSpinBox)
-        self.spin_kapasitas = (
-            _cari(self.ui, ["spinKapasitas", "spinBox"], QSpinBox)
-            or (spins[0] if spins else None)
-        )
+        self.spin_kapasitas = _cari(self.ui, ("spinKapasitas", "spinBox"), QSpinBox) or (spins[0] if spins else None)
 
-       
-        line_edits = sorted(self.findChildren(QLineEdit), key=lambda w: w.y())
-        self.txt_kode = _cari(self.ui, ["txtKode", "lineEdit"], QLineEdit) or (line_edits[0] if len(line_edits) > 0 else None)
-        self.txt_nama = _cari(self.ui, ["txtNama", "lineEdit_2"], QLineEdit) or (line_edits[1] if len(line_edits) > 1 else None)
+        edits = sorted(self.findChildren(QLineEdit), key=lambda w: w.y())
+        self.txt_kode = _cari(self.ui, ("txtKode", "lineEdit"), QLineEdit) or (edits[0] if edits else None)
+        self.txt_nama = _cari(self.ui, ("txtNama", "lineEdit_2"), QLineEdit) or (edits[1] if len(edits) > 1 else None)
 
-       
-        text_edits = self.findChildren(QTextEdit)
-        self.txt_fasilitas = _cari(self.ui, ["txtFasilitas", "textEdit"], QTextEdit) or (text_edits[0] if text_edits else None)
+        texts = self.findChildren(QTextEdit)
+        self.txt_fasilitas = _cari(self.ui, ("txtFasilitas", "textEdit"), QTextEdit) or (texts[0] if texts else None)
 
-        
-        buttons = self.findChildren(QPushButton)
-        self.btn_batal = next((b for b in buttons if "batal" in b.text().lower()), None) or _cari(self.ui, ["btnBatal", "pushButton"], QPushButton)
-        self.btn_simpan = next((b for b in buttons if "simpan" in b.text().lower()), None) or _cari(self.ui, ["btnSimpan", "pushButton_2"], QPushButton)
+        btns = self.findChildren(QPushButton)
+        self.btn_batal = next((b for b in btns if "batal" in b.text().lower()), None) or _cari(self.ui, ("btnBatal", "pushButton"), QPushButton)
+        self.btn_simpan = next((b for b in btns if "simpan" in b.text().lower()), None) or _cari(self.ui, ("btnSimpan", "pushButton_2"), QPushButton)
 
     def _load_data_gedung(self):
         if not isinstance(self.cmb_gedung, QComboBox):
@@ -70,9 +47,7 @@ class DialogTambahRuangController(QDialog):
 
         self.cmb_gedung.blockSignals(True)
         self.cmb_gedung.clear()
-
-        conn = None
-        cursor = None
+        conn = cursor = None
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
@@ -83,33 +58,21 @@ class DialogTambahRuangController(QDialog):
             )
             rows = cursor.fetchall() or []
 
-            if rows:
-                for row in rows:
-                    if isinstance(row, dict):
-                        id_gedung = row.get("id_gedung")
-                        nama_gedung = row.get("nama_gedung")
-                    else:
-                        id_gedung = row[0]
-                        nama_gedung = row[1]
+            for row in rows:
+                id_g, nama_g = (row["id_gedung"], row["nama_gedung"]) if isinstance(row, dict) else (row[0], row[1])
+                if nama_g:
+                    self.cmb_gedung.addItem(str(nama_g).strip(), id_g)
 
-                    if nama_gedung:
-                        
-                        self.cmb_gedung.addItem(str(nama_gedung).strip(), id_gedung)
-
+            if self.cmb_gedung.count():
                 self.cmb_gedung.setCurrentIndex(0)
             else:
                 self.cmb_gedung.addItem("-- Data Gedung Kosong --", None)
-
         except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Error Database",
-                f"Gagal memuat data dari tabel lokasi_gedung:\n{e}"
-            )
+            QMessageBox.warning(self, "Error Database", f"Gagal memuat data dari tabel lokasi_gedung:\n{e}")
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
-            if conn is not None:
+            if conn:
                 conn.close()
             self.cmb_gedung.blockSignals(False)
 
@@ -142,34 +105,11 @@ class DialogTambahRuangController(QDialog):
         status = self.cmb_status.currentText().strip() if isinstance(self.cmb_status, QComboBox) else "Tersedia"
 
         if not kode or not nama or not gedung or gedung == "-- Data Gedung Kosong --":
-            QMessageBox.warning(
-                self,
-                "Input Belum Lengkap",
-                "Kode ruang, nama ruang, dan lokasi gedung wajib diisi."
-            )
-            return
+            return QMessageBox.warning(self, "Input Belum Lengkap", "Kode ruang, nama ruang, dan lokasi gedung wajib diisi.")
 
         try:
-            hasil = self.model.tambah_ruang(
-                kode,
-                nama,
-                gedung,
-                kapasitas,
-                fasilitas,
-                status
-            )
-
-            if hasil:
-                QMessageBox.information(
-                    self,
-                    "Berhasil",
-                    "Data ruang berhasil ditambahkan."
-                )
+            if self.model.tambah_ruang(kode, nama, gedung, kapasitas, fasilitas, status):
+                QMessageBox.information(self, "Berhasil", "Data ruang berhasil ditambahkan.")
                 self.accept()
-
         except Exception as e:
-            QMessageBox.critical(
-                self,
-                "Gagal Menyimpan",
-                f"Data ruang gagal disimpan.\n{e}"
-            )
+            QMessageBox.critical(self, "Gagal Menyimpan", f"Data ruang gagal disimpan.\n{e}")

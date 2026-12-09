@@ -1,10 +1,6 @@
 from PyQt5.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QMessageBox,
-    QLineEdit,
-    QPushButton,
-    QAction
+    QMainWindow, QWidget, QMessageBox,
+    QLineEdit, QPushButton, QAction
 )
 from PyQt5.QtCore import QTimer, QSize
 
@@ -15,358 +11,166 @@ except ImportError:
 
 from model.connectiondb import get_db_connection
 
+_ui_name = next((n for n in dir(_ui_form) if n.startswith("Ui_")), None)
+if not _ui_name:
+    raise ImportError(f"Tidak ditemukan class Ui_* pada modul {_ui_form.__name__}")
 
-
-# MENENTUKAN CLASS UI
-
-_ui_candidates = [
-    n for n in dir(_ui_form)
-    if n.startswith("Ui_")
-]
-
-if not _ui_candidates:
-    raise ImportError(
-        f"Tidak ditemukan class Ui_* pada modul {_ui_form.__name__}"
-    )
-
-_ui_name = _ui_candidates[0]
 _UiClass = getattr(_ui_form, _ui_name)
-
-_BaseClass = (
-    QMainWindow
-    if _ui_name == "Ui_MainWindow"
-    else QWidget
-)
+_BaseClass = QMainWindow if _ui_name == "Ui_MainWindow" else QWidget
 
 
 class AdminLihatProfilController(_BaseClass):
-
     def __init__(self, user_data=None):
         super().__init__()
-
         self.ui = _UiClass()
         self.ui.setupUi(self)
 
         self.user = user_data if isinstance(user_data, dict) else {}
         self.win = None
-
-        # =================================================
-        # CENTRAL WIDGET
-        # =================================================
-        self._central = self.centralWidget()
-        if self._central is None:
-            self._central = self
-
-        # =================================================
-        # SIMPAN GEOMETRY & STYLE ASLI UI DESIGNER
-        # =================================================
-        self._geometry_awal = {}
-        self._style_awal = {}
+        self._central = self.centralWidget() or self
         self._sedang_mengatur = False
 
-        self._simpan_geometry_awal()
+        # Simpan geometry & style asli UI Designer
+        self._state_awal = {
+            w: (w.geometry(), w.styleSheet() or "")
+            for w in self._central.findChildren(QWidget)
+        }
 
-        # =================================================
-        # READ ONLY
-        # =================================================
-        for widget in self.findChildren(QLineEdit):
-            widget.setReadOnly(True)
+        for w in self.findChildren(QLineEdit):
+            w.setReadOnly(True)
 
-        # =================================================
-        # MENU
-        # =================================================
         self._setup_menubar()
-
-        # =================================================
-        # LOAD PROFIL
-        # =================================================
         self.load_profil()
         self._sesuaikan_ukuran_tombol(self.isMaximized())
 
-    
-    # PENYESUAIAN UKURAN TOMBOL (JIKA ADA DI UI)
-    
+    def _set_pos(self, attr_name, x, y, w, h):
+        widget = getattr(self.ui, attr_name, None)
+        if widget:
+            widget.setGeometry(x, y, w, h)
+
     def _sesuaikan_ukuran_tombol(self, is_max: bool):
         buttons = self._central.findChildren(QPushButton)
         if not buttons:
             return
 
-        if is_max:
-            min_h, font_pt, icon_sz, pad_x = 44, 11, 20, 18
-        else:
-            min_h, font_pt, icon_sz, pad_x = 36, 10, 16, 12
-
+        min_h, font_pt, icon_sz, pad_x = (44, 11, 20, 18) if is_max else (36, 10, 16, 12)
         for btn in buttons:
-            base_w = (
-                self._geometry_awal[btn].width()
-                if btn in self._geometry_awal
-                else max(btn.width(), btn.minimumWidth())
-            )
-            target_w = int(base_w * 1.25) if is_max else base_w
+            geo, base_qss = self._state_awal.get(btn, (None, ""))
+            base_w = geo.width() if geo else max(btn.width(), btn.minimumWidth())
 
-            btn.setMinimumSize(target_w, min_h)
+            btn.setMinimumSize(int(base_w * 1.25) if is_max else base_w, min_h)
             btn.setMaximumHeight(max(min_h, btn.maximumHeight()))
             btn.setIconSize(QSize(icon_sz, icon_sz))
 
             font = btn.font()
             font.setPointSize(font_pt)
             btn.setFont(font)
+            btn.setStyleSheet(base_qss or f"padding: 4px {pad_x}px;")
 
-            base_qss = self._style_awal.get(btn, "")
-            if base_qss:
-                btn.setStyleSheet(base_qss)
-            else:
-                btn.setStyleSheet(f"padding: 4px {pad_x}px;")
-
-    
-    # SIMPAN GEOMETRY & STYLE ASLI UI DESIGNER
-    
-    def _simpan_geometry_awal(self):
-        self._geometry_awal.clear()
-        self._style_awal.clear()
-
-        for widget in self._central.findChildren(QWidget):
-            self._geometry_awal[widget] = widget.geometry()
-            self._style_awal[widget] = widget.styleSheet() or ""
-
-    
-    # RESPONSIVE MAXIMIZED
-    # CARD PROFIL
-    
     def _atur_responsif_max(self):
-        if self._sedang_mengatur:
+        if self._sedang_mengatur or not self.isMaximized():
             return
 
-        if not self.isMaximized():
-            return
-
-        width = self._central.width()
-        height = self._central.height()
-
+        width, height = self._central.width(), self._central.height()
         if width <= 0 or height <= 0:
             return
 
         self._sedang_mengatur = True
-
         try:
             margin = 35
+            self._set_pos("lblHeaderTitle", margin, 14, max(350, width - 400), 32)
+            self._set_pos("lblHeaderRole", width - margin - 280, 14, 280, 32)
+            self._set_pos("lineHeader", margin, 52, width - (margin * 2), 2)
 
-            if hasattr(self.ui, "lblHeaderTitle"):
-                self.ui.lblHeaderTitle.setGeometry(
-                    margin,
-                    14,
-                    max(350, width - 400),
-                    32
-                )
+            card_w = min(1120, int(width * 0.88))
+            card_h = min(620, int(height * 0.82))
+            self._set_pos("cardProfil", (width - card_w) // 2, (height - card_h) // 2 + 20, card_w, card_h)
+            self._set_pos("lblCardTitle", 32, 24, card_w - 64, 34)
 
-            if hasattr(self.ui, "lblHeaderRole"):
-                self.ui.lblHeaderRole.setGeometry(
-                    width - margin - 280,
-                    14,
-                    280,
-                    32
-                )
+            av_sz, av_x, av_y = 150, 55, (card_h - 150) // 2 - 10
+            self._set_pos("lblAvatar", av_x, av_y, av_sz, av_sz)
+            self._set_pos("lblBadgeRole", av_x, av_y + av_sz + 20, av_sz, 36)
 
-            if hasattr(self.ui, "lineHeader"):
-                self.ui.lineHeader.setGeometry(
-                    margin,
-                    52,
-                    width - (margin * 2),
-                    2
-                )
+            lbl_x, inp_x, lbl_w = 270, 460, 170
+            inp_w = max(250, card_w - inp_x - 55)
+            row_h, row_gap = 46, 17
+            form_y = (card_h - (6 * row_h + 5 * row_gap)) // 2 + 15
 
-            card_width = min(1120, int(width * 0.88))
-            card_height = min(620, int(height * 0.82))
-            card_x = int((width - card_width) / 2)
-            card_y = int((height - card_height) / 2) + 20
-
-            if hasattr(self.ui, "cardProfil"):
-                self.ui.cardProfil.setGeometry(
-                    card_x,
-                    card_y,
-                    card_width,
-                    card_height
-                )
-
-            if hasattr(self.ui, "lblCardTitle"):
-                self.ui.lblCardTitle.setGeometry(
-                    32,
-                    24,
-                    card_width - 64,
-                    34
-                )
-
-            avatar_size = 150
-            avatar_x = 55
-            avatar_y = int((card_height - avatar_size) / 2) - 10
-
-            if hasattr(self.ui, "lblAvatar"):
-                self.ui.lblAvatar.setGeometry(
-                    avatar_x,
-                    avatar_y,
-                    avatar_size,
-                    avatar_size
-                )
-
-            if hasattr(self.ui, "lblBadgeRole"):
-                self.ui.lblBadgeRole.setGeometry(
-                    avatar_x,
-                    avatar_y + avatar_size + 20,
-                    avatar_size,
-                    36
-                )
-
-            label_x = 270
-            input_x = 460
-            label_width = 170
-            input_width = max(250, card_width - input_x - 55)
-
-            row_height = 46
-            row_gap = 17
-            total_height = 6 * row_height + 5 * row_gap
-            form_y = int((card_height - total_height) / 2) + 15
-
-            label_names = ["lbl1", "lbl2", "lbl3", "lbl4", "lbl5", "lbl6"]
-            input_names = [
-                "txtNama",
-                "txtUsername",
-                "txtNip",
-                "txtEmail",
-                "txtNoTelepon",
-                "txtStatus"
-            ]
-
-            for i in range(6):
-                y = form_y + i * (row_height + row_gap)
-
-                lbl_name = label_names[i]
-                if hasattr(self.ui, lbl_name):
-                    lbl = getattr(self.ui, lbl_name)
-                    lbl.setGeometry(label_x, y, label_width, row_height)
-
-                inp_name = input_names[i]
-                if hasattr(self.ui, inp_name):
-                    inp = getattr(self.ui, inp_name)
-                    inp.setGeometry(input_x, y, input_width, row_height)
+            inputs = ("txtNama", "txtUsername", "txtNip", "txtEmail", "txtNoTelepon", "txtStatus")
+            for i, inp_name in enumerate(inputs):
+                y = form_y + i * (row_h + row_gap)
+                self._set_pos(f"lbl{i + 1}", lbl_x, y, lbl_w, row_h)
+                self._set_pos(inp_name, inp_x, y, inp_w, row_h)
 
             self._sesuaikan_ukuran_tombol(True)
-
         finally:
             self._sedang_mengatur = False
 
-    
-    # KEMBALIKAN GEOMETRY ASLI
-    
     def _kembalikan_geometry_awal(self):
         if self._sedang_mengatur:
             return
-
         self._sedang_mengatur = True
-
         try:
-            for widget, geometry in self._geometry_awal.items():
-                if widget is not None:
-                    widget.setGeometry(geometry)
-
+            for widget, (geo, _) in self._state_awal.items():
+                if widget:
+                    widget.setGeometry(geo)
             self._sesuaikan_ukuran_tombol(False)
         finally:
             self._sedang_mengatur = False
 
-    
-    # RESIZE EVENT
-    
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-
+    def _cek_tampilan(self):
         if self.isMaximized():
             QTimer.singleShot(0, self._atur_responsif_max)
         else:
             self._kembalikan_geometry_awal()
 
-    
-    # WINDOW STATE EVENT
-    
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._cek_tampilan()
+
     def changeEvent(self, event):
         super().changeEvent(event)
-
         if event.type() == event.WindowStateChange:
-            if self.isMaximized():
-                QTimer.singleShot(0, self._atur_responsif_max)
-            else:
-                self._kembalikan_geometry_awal()
+            self._cek_tampilan()
 
-    
-    # MENU BAR
-    
     def _setup_menubar(self):
-        semua_action = list(self.findChildren(QAction))
-
+        actions = list(self.findChildren(QAction))
         if hasattr(self, "menuBar") and self.menuBar():
-            semua_action.extend(self.menuBar().actions())
+            actions.extend(self.menuBar().actions())
 
-        for act in dict.fromkeys(semua_action):
-            teks = (
-                act.text()
-                .lower()
-                .replace("&", "")
-                .strip()
-            )
+        routes = [
+            (("dashboard",), self.buka_dashboard),
+            (("kelola akun", "akun"), self.buka_kelola_akun),
+            (("kelola ruang", "ruang"), self.buka_kelola_ruang),
+            (("pengajuan", "ajuan"), self.buka_pengajuan),
+            (("riwayat", "peminjaman"), self.buka_riwayat),
+            (("profil",), self.load_profil),
+            (("logout", "keluar"), self.logout),
+        ]
+        for act in dict.fromkeys(actions):
+            teks = act.text().lower().replace("&", "").strip()
+            for keys, slot in routes:
+                if any(k in teks for k in keys):
+                    act.triggered.connect(slot)
+                    break
 
-            if "dashboard" in teks:
-                act.triggered.connect(self.buka_dashboard)
-            elif "kelola akun" in teks or "akun" in teks:
-                act.triggered.connect(self.buka_kelola_akun)
-            elif "kelola ruang" in teks or "ruang" in teks:
-                act.triggered.connect(self.buka_kelola_ruang)
-            elif "pengajuan" in teks or "ajuan" in teks:
-                act.triggered.connect(self.buka_pengajuan)
-            elif "riwayat" in teks or "peminjaman" in teks:
-                act.triggered.connect(self.buka_riwayat)
-            elif "profil" in teks:
-                act.triggered.connect(self.load_profil)
-            elif "logout" in teks or "keluar" in teks:
-                act.triggered.connect(self.logout)
-
-    
-    # LOAD PROFIL ADMIN
-    
     def load_profil(self):
         id_pengguna = self.user.get("id_pengguna")
         if not id_pengguna:
             return
 
-        conn = None
-        cursor = None
-
+        conn = cursor = None
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
-
             cursor.execute(
-                """
-                SELECT
-                    nama,
-                    username,
-                    nip,
-                    email,
-                    no_telepon,
-                    status_aktif
-                FROM pengguna
-                WHERE id_pengguna = %s
-                """,
+                "SELECT nama, username, nip, email, no_telepon, status_aktif "
+                "FROM pengguna WHERE id_pengguna = %s",
                 (id_pengguna,)
             )
-
             row = cursor.fetchone()
-
         except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Gagal Memuat Profil",
-                f"Data profil gagal dimuat:\n{e}"
-            )
-            return
-
+            return QMessageBox.warning(self, "Gagal Memuat Profil", f"Data profil gagal dimuat:\n{e}")
         finally:
             if cursor:
                 cursor.close()
@@ -377,45 +181,29 @@ class AdminLihatProfilController(_BaseClass):
             return
 
         nama, username, nip, email, no_telepon, status_aktif = row
-
-        field_map = {
-            "txtNama": str(nama or "-"),
-            "txtUsername": str(username or "-"),
-            "txtNip": str(nip or "-"),
-            "txtEmail": str(email or "-"),
-            "txtNoTelepon": str(no_telepon or "-"),
-            "txtStatus": str(status_aktif or "Aktif"),
+        fields = {
+            "txtNama": nama or "-",
+            "txtUsername": username or "-",
+            "txtNip": nip or "-",
+            "txtEmail": email or "-",
+            "txtNoTelepon": no_telepon or "-",
+            "txtStatus": status_aktif or "Aktif",
         }
-
-        for widget_name, value in field_map.items():
-            if hasattr(self.ui, widget_name):
-                getattr(self.ui, widget_name).setText(value)
+        for name, val in fields.items():
+            if hasattr(self.ui, name):
+                getattr(self.ui, name).setText(str(val))
 
         if hasattr(self.ui, "lblHeaderRole"):
-            nama_user = str(nama or self.user.get("nama", "Admin"))
-            self.ui.lblHeaderRole.setText(f"Admin: {nama_user}")
-
+            self.ui.lblHeaderRole.setText(f"Admin: {nama or self.user.get('nama', 'Admin')}")
         if hasattr(self.ui, "lblBadgeRole"):
             self.ui.lblBadgeRole.setText("Admin")
 
-    
-    # PINDAH HALAMAN
-    
     def _pindah_halaman(self, controller_cls, *args):
-        sebelumnya_max = self.isMaximized()
-
+        is_max = self.isMaximized()
         self.win = controller_cls(*args)
-
-        if sebelumnya_max:
-            self.win.showMaximized()
-        else:
-            self.win.show()
-
+        self.win.showMaximized() if is_max else self.win.show()
         self.close()
 
-    
-    # NAVIGASI ADMIN
-    
     def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
         self._pindah_halaman(DashboardAdminController, self.user)
@@ -436,16 +224,11 @@ class AdminLihatProfilController(_BaseClass):
         from controller.admin_monitoring_peminjaman import AdminMonitoringPeminjamanController
         self._pindah_halaman(AdminMonitoringPeminjamanController, self.user)
 
-    # LOGOUT
     def logout(self):
         reply = QMessageBox.question(
-            self,
-            "Konfirmasi Logout",
-            "Apakah Anda yakin ingin keluar dari sistem?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
+            self, "Konfirmasi Logout", "Apakah Anda yakin ingin keluar dari sistem?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
-
         if reply == QMessageBox.Yes:
             from controller.login import LoginController
             self.win = LoginController()

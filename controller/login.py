@@ -1,9 +1,4 @@
-from PyQt5.QtWidgets import (
-    QMainWindow,
-    QMessageBox,
-    QLineEdit,
-    QWidget
-)
+from PyQt5.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QWidget
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont
 
@@ -12,187 +7,85 @@ from model.User import User
 
 
 class LoginController(QMainWindow):
-    # Ukuran dasar sesuai desain login.ui
     BASE_WIDTH = 800
     BASE_HEIGHT = 600
 
     def __init__(self):
         super().__init__()
-
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
 
         self.model = User()
+        self.next_win = None
 
-        # Placeholder
-        self.ui.lineEdit.setPlaceholderText(
-            "Masukkan username..."
-        )
-        self.ui.lineEdit_2.setPlaceholderText(
-            "Masukkan password..."
-        )
+        self.ui.lineEdit.setPlaceholderText("Masukkan username...")
+        self.ui.lineEdit_2.setPlaceholderText("Masukkan password...")
 
-        # Event login
-        self.ui.checkBox.toggled.connect(
-            self.toggle_password
-        )
-        self.ui.pushButton.clicked.connect(
-            self.proses_login
-        )
-        self.ui.lineEdit_2.returnPressed.connect(
-            self.proses_login
-        )
+        self.ui.checkBox.toggled.connect(self.toggle_password)
+        self.ui.pushButton.clicked.connect(self.proses_login)
+        self.ui.lineEdit_2.returnPressed.connect(self.proses_login)
 
-        # Simpan geometry dan font asli dari login.ui
-        self.geometry_awal = {}
-        self.font_awal = {}
+        widgets = self.ui.centralwidget.findChildren(QWidget, options=Qt.FindDirectChildrenOnly)
+        self.geometry_awal = {w: w.geometry() for w in widgets}
+        self.font_awal = {w: QFont(w.font()) for w in widgets}
 
-        self.simpan_geometry_awal()
-
-        # Buka langsung dalam kondisi maximize
         QTimer.singleShot(0, self.showMaximized)
 
-    # =====================================================
-    # SIMPAN UKURAN ASLI WIDGET DARI QT DESIGNER
-    # =====================================================
-    def simpan_geometry_awal(self):
-        central = self.ui.centralwidget
-
-        widgets = central.findChildren(
-            QWidget,
-            options=Qt.FindDirectChildrenOnly
-        )
-
-        for widget in widgets:
-            self.geometry_awal[widget] = widget.geometry()
-
-            font = QFont(widget.font())
-            self.font_awal[widget] = font
-
-    # =====================================================
-    # RESPONSIF SAAT WINDOW DI-RESIZE / MAXIMIZE
-    # =====================================================
     def resizeEvent(self, event):
         super().resizeEvent(event)
-
         if not hasattr(self, "geometry_awal"):
             return
 
-        central = self.ui.centralwidget
-
-        lebar = central.width()
-        tinggi = central.height()
-
+        lebar, tinggi = self.ui.centralwidget.width(), self.ui.centralwidget.height()
         if lebar <= 0 or tinggi <= 0:
             return
 
-        # Skala proporsional agar widget tidak gepeng
-        scale = min(
-            lebar / self.BASE_WIDTH,
-            tinggi / self.BASE_HEIGHT
-        )
+        scale = min(lebar / self.BASE_WIDTH, tinggi / self.BASE_HEIGHT)
+        offset_x = (lebar - self.BASE_WIDTH * scale) / 2
+        offset_y = (tinggi - self.BASE_HEIGHT * scale) / 2
 
-        # Pusatkan area desain di dalam window
-        area_width = self.BASE_WIDTH * scale
-        area_height = self.BASE_HEIGHT * scale
-
-        offset_x = (lebar - area_width) / 2
-        offset_y = (tinggi - area_height) / 2
-
-        for widget, geometry in self.geometry_awal.items():
-            x = geometry.x()
-            y = geometry.y()
-            w = geometry.width()
-            h = geometry.height()
-
+        for widget, geo in self.geometry_awal.items():
             widget.setGeometry(
-                round(offset_x + x * scale),
-                round(offset_y + y * scale),
-                round(w * scale),
-                round(h * scale)
+                round(offset_x + geo.x() * scale),
+                round(offset_y + geo.y() * scale),
+                round(geo.width() * scale),
+                round(geo.height() * scale)
             )
 
-            # Skala font proporsional mengikuti ukuran widget
             base_font = self.font_awal[widget]
             font = QFont(base_font)
-
             if base_font.pointSizeF() > 0:
-                font.setPointSizeF(
-                    max(1.0, base_font.pointSizeF() * scale)
-                )
+                font.setPointSizeF(max(1.0, base_font.pointSizeF() * scale))
             elif base_font.pixelSize() > 0:
-                font.setPixelSize(
-                    max(1, round(base_font.pixelSize() * scale))
-                )
-
+                font.setPixelSize(max(1, round(base_font.pixelSize() * scale)))
             widget.setFont(font)
 
-    # =====================================================
-    # TAMPILKAN / SEMBUNYIKAN PASSWORD
-    # =====================================================
     def toggle_password(self, checked):
-        if checked:
-            self.ui.lineEdit_2.setEchoMode(
-                QLineEdit.Normal
-            )
-        else:
-            self.ui.lineEdit_2.setEchoMode(
-                QLineEdit.Password
-            )
+        self.ui.lineEdit_2.setEchoMode(QLineEdit.Normal if checked else QLineEdit.Password)
 
-    # =====================================================
-    # PROSES LOGIN
-    # =====================================================
     def proses_login(self):
         username = self.ui.lineEdit.text().strip()
         password = self.ui.lineEdit_2.text().strip()
 
         if not username or not password:
-            QMessageBox.warning(
-                self,
-                "Peringatan",
-                "Username dan password tidak boleh kosong!"
-            )
-            return
+            return QMessageBox.warning(self, "Peringatan", "Username dan password tidak boleh kosong!")
 
         user = self.model.login(username, password)
-
         if not user:
-            QMessageBox.critical(
-                self,
-                "Login Gagal",
-                "Username atau password salah, "
-                "atau akun tidak aktif!"
-            )
-            return
+            return QMessageBox.critical(self, "Login Gagal", "Username atau password salah, atau akun tidak aktif!")
 
         role = str(user.get("role", "")).strip()
-
         if role == "Admin":
-            from controller.dashboard_admin import (
-                DashboardAdminController
-            )
+            from controller.dashboard_admin import DashboardAdminController
             self.next_win = DashboardAdminController(user)
-
         elif role == "BMN":
-            from controller.dashboard_bmn import (
-                DashboardBMNController
-            )
+            from controller.dashboard_bmn import DashboardBMNController
             self.next_win = DashboardBMNController(user)
-
         elif role == "OKI":
-            from controller.dashboard_oki import (
-                DashboardOKIController
-            )
+            from controller.dashboard_oki import DashboardOKIController
             self.next_win = DashboardOKIController(user)
-
         else:
-            QMessageBox.warning(
-                self,
-                "Error",
-                f"Role '{role}' tidak dikenali."
-            )
-            return
+            return QMessageBox.warning(self, "Error", f"Role '{role}' tidak dikenali.")
 
         self.next_win.showMaximized()
         self.close()

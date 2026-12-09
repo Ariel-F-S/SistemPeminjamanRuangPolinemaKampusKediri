@@ -1,11 +1,6 @@
 from PyQt5.QtWidgets import (
-    QMainWindow,
-    QMessageBox,
-    QHeaderView,
-    QAbstractItemView,
-    QLabel,
-    QPushButton,
-    QApplication,
+    QMainWindow, QMessageBox, QAbstractItemView,
+    QLabel, QPushButton, QApplication
 )
 from PyQt5.QtGui import QStandardItemModel, QStandardItem, QFont
 from PyQt5.QtCore import Qt, QEvent, QPoint, QSize
@@ -16,11 +11,29 @@ from model.connectiondb import get_db_connection
 
 TINGGI_BARIS_NORMAL = 36
 
+TABLE_STYLE = """
+    QTableView {
+        background-color: #FFFFFF; alternate-background-color: #F4F7F6;
+        color: #1E293B; border: none; gridline-color: #DCE5E3;
+        selection-background-color: #DCEAF5; selection-color: #1E293B; font-size: 10pt;
+    }
+    QTableView::item {
+        color: #1E293B; padding: 6px;
+        border-bottom: 1px solid #E5ECEA; border-right: 1px solid #E5ECEA;
+    }
+    QTableView::item:alternate { background-color: #F4F7F6; color: #1E293B; }
+    QTableView::item:selected { background-color: #DCEAF5; color: #1E293B; }
+    QHeaderView, QHeaderView::section { background-color: #2B9E90; }
+    QHeaderView::section {
+        color: #FFFFFF; font-weight: bold; font-size: 10pt;
+        padding: 8px 6px; border: none; border-right: 1px solid #24877B;
+    }
+"""
+
 
 class AdminMonitoringRuangController(QMainWindow):
     def __init__(self, user_data):
         super().__init__()
-
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
 
@@ -29,191 +42,99 @@ class AdminMonitoringRuangController(QMainWindow):
         self.halaman = None
         self.login_window = None
 
-        self._geometry_scroll_awal = (
-            self.ui.scrollArea.geometry()
-            if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None
-            else None
-        )
-        self._geometry_table_awal = (
-            self.ui.tableView.geometry()
-            if hasattr(self.ui, "tableView") and self.ui.tableView is not None
-            else None
-        )
-
+        self._central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
         self._sidebar_buttons = [
-            getattr(self.ui, name)
-            for name in (
-                "pushButton",
-                "pushButton_2",
-                "pushButton_3",
-                "pushButton_4",
-                "pushButton_5",
-                "pushButton_6",
-            )
-            if hasattr(self.ui, name) and getattr(self.ui, name) is not None
+            getattr(self.ui, f"pushButton{s}")
+            for s in ("", "_2", "_3", "_4", "_5", "_6")
+            if getattr(self.ui, f"pushButton{s}", None)
         ]
-        self._geometry_sidebar_awal = {
-            btn: btn.geometry() for btn in self._sidebar_buttons
-        }
-        self._font_sidebar_awal = {
-            btn: QFont(btn.font()) for btn in self._sidebar_buttons
-        }
-        self._icon_sidebar_awal = {
-            btn: btn.iconSize() for btn in self._sidebar_buttons
-        }
-
         self._filter_widgets = [
-            w
-            for w in (
+            w for w in (
                 getattr(self.ui, "lineEdit", None),
                 getattr(self.ui, "comboBox", None),
                 getattr(self.ui, "pushButton_7", None),
-            )
-            if w is not None
+            ) if w is not None
         ]
-        self._geometry_filter_awal = {
-            w: w.geometry() for w in self._filter_widgets
+
+        # Simpan state awal widget
+        self._state_awal = {
+            w: (w.geometry(), QFont(w.font()), w.iconSize() if isinstance(w, QPushButton) else None)
+            for w in (self._central.findChildren(QLabel) + self._central.findChildren(QPushButton) + [
+                getattr(self.ui, "scrollArea", None), getattr(self.ui, "tableView", None), *self._filter_widgets
+            ]) if w is not None
         }
 
-        # HARUS DIINISIALISASI DULU SEBELUM _temukan_label_konten()
-        self._lbl_admin = self._temukan_label_admin()
-        self._geometry_lbl_admin_awal = (
-            self._lbl_admin.geometry()
-            if isinstance(self._lbl_admin, QLabel)
-            else None
+        # Label Admin
+        self._lbl_admin = next(
+            (getattr(self.ui, n) for n in ("lblAdmin", "lblUser", "label_user", "label_admin", "lblRole")
+             if isinstance(getattr(self.ui, n, None), QLabel)), None
         )
-        if isinstance(self._lbl_admin, QLabel):
-            nama_admin = self.user.get("nama", "Admin")
-            self._lbl_admin.setText(f"Admin: {nama_admin}")
+        if self._lbl_admin:
+            self._lbl_admin.setText(f"Admin: {self.user.get('nama', 'Admin')}")
 
-        self._labels_konten = self._temukan_label_konten()
-        self._geometry_label_konten_awal = {
-            lbl: lbl.geometry() for lbl in self._labels_konten
-        }
+        # Label Konten
+        sidebar_set = set(self._sidebar_buttons)
+        self._labels_konten = [
+            lbl for lbl in (self._central.findChildren(QLabel) if self._central else [])
+            if lbl is not self._lbl_admin and lbl not in sidebar_set
+            and lbl.text().strip()
+            and not ("polinema" in lbl.text().lower() and lbl.geometry().y() < 45)
+        ]
 
-        if hasattr(self.ui, "lineEdit") and self.ui.lineEdit is not None:
+        if hasattr(self.ui, "lineEdit"):
             self.ui.lineEdit.setPlaceholderText("Kode / nama ruang...")
 
         self._load_filter_gedung()
 
+        # Setup Tabel
         self.table_model = QStandardItemModel(self)
-        self.ui.tableView.setModel(self.table_model)
-        self.ui.tableView.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.ui.tableView.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.ui.tableView.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.ui.tableView.setAlternatingRowColors(True)
-        self.ui.tableView.setWordWrap(False)
-
-        v_header = self.ui.tableView.verticalHeader()
-        v_header.setVisible(False)
-        v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
-
-        h_header = self.ui.tableView.horizontalHeader()
-        h_header.setStretchLastSection(True)
-        h_header.setMinimumHeight(34)
+        tv = self.ui.tableView
+        tv.setModel(self.table_model)
+        tv.setSelectionBehavior(QAbstractItemView.SelectRows)
+        tv.setSelectionMode(QAbstractItemView.SingleSelection)
+        tv.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        tv.setAlternatingRowColors(True)
+        tv.setWordWrap(False)
+        tv.verticalHeader().setVisible(False)
+        tv.verticalHeader().setDefaultSectionSize(TINGGI_BARIS_NORMAL)
+        tv.horizontalHeader().setStretchLastSection(True)
+        tv.horizontalHeader().setMinimumHeight(34)
 
         self._setup_table_style()
-
-        if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None:
+        if getattr(self.ui, "scrollArea", None):
             self.ui.scrollArea.setWidgetResizable(False)
 
-        self.ui.pushButton.clicked.connect(self.buka_dashboard)
-        self.ui.pushButton_2.clicked.connect(self.buka_kelola_akun)
-        self.ui.pushButton_3.clicked.connect(self.refresh_semua)
-        self.ui.pushButton_4.clicked.connect(self.buka_monitoring_pengajuan)
-        self.ui.pushButton_5.clicked.connect(self.buka_monitoring_peminjaman)
-        self.ui.pushButton_6.clicked.connect(self.logout)
+        # Koneksi Event
+        koneksi = [
+            (self.ui.pushButton.clicked, self.buka_dashboard),
+            (self.ui.pushButton_2.clicked, self.buka_kelola_akun),
+            (self.ui.pushButton_3.clicked, self.refresh_semua),
+            (self.ui.pushButton_4.clicked, self.buka_monitoring_pengajuan),
+            (self.ui.pushButton_5.clicked, self.buka_monitoring_peminjaman),
+            (self.ui.pushButton_6.clicked, self.logout),
+            (self.ui.pushButton_7.clicked, self.load_data),
+            (self.ui.lineEdit.returnPressed, self.load_data),
+            (self.ui.comboBox.currentTextChanged, self.load_data),
+        ]
+        for signal, slot in koneksi:
+            signal.connect(slot)
 
-        self.ui.pushButton_7.clicked.connect(self.load_data)
-        self.ui.lineEdit.returnPressed.connect(self.load_data)
-        self.ui.comboBox.currentTextChanged.connect(self.load_data)
+        if getattr(self.ui, "actionLihat_Profil", None):
+            self.ui.actionLihat_Profil.triggered.connect(self.buka_profil)
 
-        self._setup_menubar()
         self.load_data()
         self._atur_area_tabel()
 
     def _setup_table_style(self):
-        if hasattr(self.ui, "scrollArea") and self.ui.scrollArea is not None:
+        if getattr(self.ui, "scrollArea", None):
             self.ui.scrollArea.setStyleSheet("""
-                QScrollArea {
-                    background-color: #FFFFFF;
-                    border: 2px solid #C8DFDB;
-                    border-radius: 8px;
-                }
-                QScrollArea > QWidget > QWidget {
-                    background-color: #FFFFFF;
-                }
+                QScrollArea { background-color: #FFFFFF; border: 2px solid #C8DFDB; border-radius: 8px; }
+                QScrollArea > QWidget > QWidget { background-color: #FFFFFF; }
             """)
+        self.ui.tableView.setStyleSheet(TABLE_STYLE)
 
-        self.ui.tableView.setStyleSheet("""
-            QTableView {
-                background-color: #FFFFFF;
-                alternate-background-color: #F4F7F6;
-                color: #1E293B;
-                border: none;
-                gridline-color: #DCE5E3;
-                selection-background-color: #DCEAF5;
-                selection-color: #1E293B;
-                font-size: 10pt;
-            }
-
-            QTableView::item {
-                color: #1E293B;
-                padding: 6px;
-                border-bottom: 1px solid #E5ECEA;
-                border-right: 1px solid #E5ECEA;
-            }
-
-            QTableView::item:alternate {
-                background-color: #F4F7F6;
-                color: #1E293B;
-            }
-
-            QTableView::item:selected {
-                background-color: #DCEAF5;
-                color: #1E293B;
-            }
-
-            QHeaderView {
-                background-color: #2B9E90;
-            }
-
-            QHeaderView::section {
-                background-color: #2B9E90;
-                color: #FFFFFF;
-                font-weight: bold;
-                font-size: 10pt;
-                padding: 8px 6px;
-                border: none;
-                border-right: 1px solid #24877B;
-            }
-        """)
-
-    def _temukan_label_admin(self):
-        for nama_lbl in ("lblAdmin", "lblUser", "label_user", "label_admin", "lblRole"):
-            lbl = getattr(self.ui, nama_lbl, None)
-            if isinstance(lbl, QLabel):
-                return lbl
-        return None
-
-    def _temukan_label_konten(self):
-        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
-        if central is None:
-            return []
-
-        lbl_admin = getattr(self, "_lbl_admin", None)
-        sidebar_set = set(self._sidebar_buttons)
-        hasil = []
-        for lbl in central.findChildren(QLabel):
-            if lbl is lbl_admin or lbl in sidebar_set:
-                continue
-            teks = lbl.text().strip().lower()
-            if not teks:
-                continue
-            if "polinema" in teks and lbl.geometry().y() < 45:
-                continue
-            hasil.append(lbl)
-        return hasil
+    def _geo_awal(self, widget):
+        return self._state_awal[widget][0] if widget in self._state_awal else widget.geometry()
 
     def _rapikan_tombol_sidebar(self, maximized):
         if not self._sidebar_buttons:
@@ -222,218 +143,154 @@ class AdminMonitoringRuangController(QMainWindow):
         if not maximized:
             max_kanan = 150
             for btn in self._sidebar_buttons:
-                geo = self._geometry_sidebar_awal.get(btn)
-                if geo is not None:
+                if btn in self._state_awal:
+                    geo, font, icon_sz = self._state_awal[btn]
                     btn.setGeometry(geo)
+                    btn.setFont(QFont(font))
+                    if icon_sz:
+                        btn.setIconSize(icon_sz)
                     max_kanan = max(max_kanan, geo.x() + geo.width())
-                if btn in self._font_sidebar_awal:
-                    btn.setFont(QFont(self._font_sidebar_awal[btn]))
-                if isinstance(btn, QPushButton) and btn in self._icon_sidebar_awal:
-                    btn.setIconSize(self._icon_sidebar_awal[btn])
             return max_kanan
 
-        geo_pertama = self._geometry_sidebar_awal.get(
-            self._sidebar_buttons[0],
-            self._sidebar_buttons[0].geometry(),
-        )
-        x_btn = geo_pertama.x()
-        y_awal = geo_pertama.y()
-
-        btn_w = min(max(geo_pertama.width() + 28, 185), 210)
-        btn_h = max(geo_pertama.height() + 8, 42)
-        gap_y = 12
+        geo0 = self._geo_awal(self._sidebar_buttons[0])
+        btn_w = min(max(geo0.width() + 28, 185), 210)
+        btn_h = max(geo0.height() + 8, 42)
 
         for idx, btn in enumerate(self._sidebar_buttons):
-            y_btn = y_awal + idx * (btn_h + gap_y)
-            btn.setGeometry(x_btn, y_btn, btn_w, btn_h)
-            if isinstance(btn, QPushButton):
-                btn.setIconSize(QSize(18, 18))
-
-            font = QFont(self._font_sidebar_awal.get(btn, btn.font()))
+            btn.setGeometry(geo0.x(), geo0.y() + idx * (btn_h + 12), btn_w, btn_h)
+            btn.setIconSize(QSize(18, 18))
+            font = QFont(self._state_awal[btn][1] if btn in self._state_awal else btn.font())
             font.setPointSizeF(10.5)
             btn.setFont(font)
 
-        return x_btn + btn_w
+        return geo0.x() + btn_w
 
     def _rapikan_lbl_admin(self, maximized):
-        lbl = getattr(self, "_lbl_admin", None)
-        if not isinstance(lbl, QLabel) or self._geometry_lbl_admin_awal is None:
+        lbl = self._lbl_admin
+        if not lbl or lbl not in self._state_awal:
             return
+        geo_awal = self._geo_awal(lbl)
 
         if not maximized:
-            lbl.setGeometry(self._geometry_lbl_admin_awal)
+            lbl.setGeometry(geo_awal)
             lbl.raise_()
             return
 
         parent_lbl = lbl.parentWidget()
-        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
-        if parent_lbl is None or central is None:
-            return
-
-        lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
-        tinggi_lbl = max(self._geometry_lbl_admin_awal.height(), lbl.height(), 24)
-
-        top_right_in_central = QPoint(
-            max(16, central.width() - lebar_lbl - 24),
-            max(8, self._geometry_lbl_admin_awal.y()),
-        )
-        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
-
-        lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
-        lbl.raise_()
+        if parent_lbl and self._central:
+            w_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
+            h_lbl = max(geo_awal.height(), lbl.height(), 24)
+            pos = self._central.mapTo(parent_lbl, QPoint(max(16, self._central.width() - w_lbl - 24), max(8, geo_awal.y())))
+            lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            lbl.setGeometry(pos.x(), pos.y(), w_lbl, h_lbl)
+            lbl.raise_()
 
     def _rapikan_elemen_konten(self, maximized, x_konten, lebar_konten):
         if not maximized:
-            for lbl, geo in self._geometry_label_konten_awal.items():
-                lbl.setGeometry(geo)
-                lbl.raise_()
-            for w, geo in self._geometry_filter_awal.items():
-                w.setGeometry(geo)
+            for w in (*self._labels_konten, *self._filter_widgets):
+                w.setGeometry(self._geo_awal(w))
                 w.raise_()
             return
 
-        x_awal_patokan = None
-        for geo in list(self._geometry_label_konten_awal.values()) + list(self._geometry_filter_awal.values()):
-            if x_awal_patokan is None or geo.x() < x_awal_patokan:
-                x_awal_patokan = geo.x()
+        semua_geo = [self._geo_awal(w) for w in (*self._labels_konten, *self._filter_widgets)]
+        x_patokan = min((g.x() for g in semua_geo), default=180)
+        delta_x = x_konten - x_patokan
 
-        if x_awal_patokan is None:
-            x_awal_patokan = 180
-
-        delta_x = x_konten - x_awal_patokan
-
-        for lbl, geo in self._geometry_label_konten_awal.items():
-            baru_x = geo.x() + delta_x
-            baru_w = geo.width()
-            if baru_x + baru_w > x_konten + lebar_konten:
-                baru_w = max(120, (x_konten + lebar_konten) - baru_x)
-            lbl.setGeometry(baru_x, geo.y(), baru_w, geo.height())
+        for lbl in self._labels_konten:
+            g = self._geo_awal(lbl)
+            nx = g.x() + delta_x
+            nw = max(120, (x_konten + lebar_konten) - nx) if nx + g.width() > x_konten + lebar_konten else g.width()
+            lbl.setGeometry(nx, g.y(), nw, g.height())
             lbl.raise_()
 
-        for w, geo in self._geometry_filter_awal.items():
-            baru_x = geo.x() + delta_x
-            baru_w = geo.width()
+        for w in self._filter_widgets:
+            g = self._geo_awal(w)
+            nx, nw = g.x() + delta_x, g.width()
             if w is getattr(self.ui, "lineEdit", None):
-                baru_w = max(baru_w, min(320, int(lebar_konten * 0.28)))
+                nw = max(nw, min(320, int(lebar_konten * 0.28)))
             elif w is getattr(self.ui, "pushButton_7", None):
-                baru_x = min(baru_x, x_konten + lebar_konten - baru_w)
-            w.setGeometry(baru_x, geo.y(), baru_w, geo.height())
+                nx = min(nx, x_konten + lebar_konten - nw)
+            w.setGeometry(nx, g.y(), nw, g.height())
             w.raise_()
 
     def _sinkronkan_ukuran_tabel_dalam_scroll(self, lebar_scroll, tinggi_scroll):
-        scroll = getattr(self.ui, "scrollArea", None)
-        tv = getattr(self.ui, "tableView", None)
-        if scroll is None or tv is None:
+        scroll, tv = getattr(self.ui, "scrollArea", None), getattr(self.ui, "tableView", None)
+        if not scroll or not tv:
             return
 
-        w_dalam = max(300, lebar_scroll - 4)
-        h_dalam = max(180, tinggi_scroll - 4)
-
-        if hasattr(self.ui, "scrollAreaWidgetContents") and self.ui.scrollAreaWidgetContents is not None:
-            self.ui.scrollAreaWidgetContents.setGeometry(0, 0, w_dalam, h_dalam)
-            self.ui.scrollAreaWidgetContents.resize(w_dalam, h_dalam)
+        w_in, h_in = max(300, lebar_scroll - 4), max(180, tinggi_scroll - 4)
+        contents = getattr(self.ui, "scrollAreaWidgetContents", None)
+        if contents:
+            contents.setGeometry(0, 0, w_in, h_in)
+            contents.resize(w_in, h_in)
 
         if tv.parentWidget() is not scroll:
             tv.setParent(scroll)
-        tv.setGeometry(0, 0, w_dalam, h_dalam)
-        tv.resize(w_dalam, h_dalam)
+        tv.setGeometry(0, 0, w_in, h_in)
+        tv.resize(w_in, h_in)
         tv.show()
 
     def _atur_kolom_sesuai_lebar(self, lebar_target):
         tv = getattr(self.ui, "tableView", None)
-        if tv is None:
+        if not tv:
             return
 
         h_header = tv.horizontalHeader()
         h_header.setStretchLastSection(True)
+        vp_w = tv.viewport().width() if tv.viewport() else 0
+        lebar_area = max(300, vp_w if vp_w > 40 else (lebar_target - 4))
 
-        viewport_w = tv.viewport().width() if tv.viewport() is not None else 0
-        lebar_area = max(300, viewport_w if viewport_w > 40 else (lebar_target - 4))
-
-        # Kolom: 0=Kode Ruang, 1=Nama Ruang, 2=Gedung, 3=Kapasitas, 4=Fasilitas, 5=Status (dimaksimalkan)
         proporsi = [0.11, 0.20, 0.13, 0.09, 0.25, 0.22]
         minimum = [75, 130, 85, 70, 140, 110]
+        lebar_kolom = [max(minimum[i], int(lebar_area * proporsi[i])) for i in range(6)]
 
-        lebar_kolom = [
-            max(minimum[i], int(lebar_area * proporsi[i]))
-            for i in range(6)
-        ]
-
-        # Jika total melebihi lebar_area, potong kolom non-status dulu
         selisih = lebar_area - sum(lebar_kolom)
         if selisih < 0:
             kelebihan = abs(selisih)
-            for kolom in (4, 1, 2, 0, 3, 5):
-                bisa_kurang = max(0, lebar_kolom[kolom] - minimum[kolom])
-                potong = min(kelebihan, bisa_kurang)
-                lebar_kolom[kolom] -= potong
+            for col in (4, 1, 2, 0, 3, 5):
+                potong = min(kelebihan, max(0, lebar_kolom[col] - minimum[col]))
+                lebar_kolom[col] -= potong
                 kelebihan -= potong
                 if kelebihan <= 0:
                     break
         elif selisih > 0:
-            # Maksimalkan sisa lebar ke kolom Status (index 5)
             lebar_kolom[5] += selisih
 
-        for kolom, lebar in enumerate(lebar_kolom):
-            h_header.resizeSection(kolom, max(1, lebar))
+        for col, w in enumerate(lebar_kolom):
+            h_header.resizeSection(col, max(1, w))
 
     def _terapkan_tinggi_baris_normal(self):
-        for index in range(self.table_model.rowCount()):
-            self.ui.tableView.setRowHeight(index, TINGGI_BARIS_NORMAL)
+        for i in range(self.table_model.rowCount()):
+            self.ui.tableView.setRowHeight(i, TINGGI_BARIS_NORMAL)
 
     def _atur_responsif_max(self):
         self._atur_area_tabel()
 
     def _atur_area_tabel(self):
         scroll = getattr(self.ui, "scrollArea", None)
-        central = getattr(self.ui, "centralwidget", None) or self.centralWidget()
-        if scroll is None or central is None:
+        if not scroll or not self._central:
             return
 
-        if not self.isMaximized():
-            self._rapikan_tombol_sidebar(False)
-            self._rapikan_lbl_admin(False)
-            if self._geometry_scroll_awal is not None:
-                self._rapikan_elemen_konten(
-                    False,
-                    self._geometry_scroll_awal.x(),
-                    self._geometry_scroll_awal.width(),
-                )
-                scroll.setGeometry(self._geometry_scroll_awal)
-                self._sinkronkan_ukuran_tabel_dalam_scroll(
-                    self._geometry_scroll_awal.width(),
-                    self._geometry_scroll_awal.height(),
-                )
-                self._atur_kolom_sesuai_lebar(self._geometry_scroll_awal.width())
-            elif self._geometry_table_awal is not None:
-                self._atur_kolom_sesuai_lebar(self._geometry_table_awal.width())
-            self._terapkan_tinggi_baris_normal()
-            return
+        is_max = self.isMaximized()
+        kanan_sidebar = self._rapikan_tombol_sidebar(is_max)
+        self._rapikan_lbl_admin(is_max)
 
-        lebar = central.width()
-        tinggi = central.height()
+        if not is_max:
+            geo_s = self._geo_awal(scroll)
+            self._rapikan_elemen_konten(False, geo_s.x(), geo_s.width())
+            scroll.setGeometry(geo_s)
+            self._sinkronkan_ukuran_tabel_dalam_scroll(geo_s.width(), geo_s.height())
+            self._atur_kolom_sesuai_lebar(geo_s.width())
+        else:
+            x = kanan_sidebar + 24
+            y = self._geo_awal(scroll).y()
+            w_area = max(400, self._central.width() - x - 28)
+            h_area = max(250, self._central.height() - y - 28)
+            self._rapikan_elemen_konten(True, x, w_area)
+            scroll.setGeometry(x, y, w_area, h_area)
+            self._sinkronkan_ukuran_tabel_dalam_scroll(w_area, h_area)
+            self._atur_kolom_sesuai_lebar(w_area)
 
-        kanan_sidebar = self._rapikan_tombol_sidebar(True)
-        self._rapikan_lbl_admin(True)
-
-        x = kanan_sidebar + 24
-        y = (
-            self._geometry_scroll_awal.y()
-            if self._geometry_scroll_awal is not None
-            else 160
-        )
-        margin_kanan = 28
-        margin_bawah = 28
-
-        lebar_area = max(400, lebar - x - margin_kanan)
-        tinggi_area = max(250, tinggi - y - margin_bawah)
-
-        self._rapikan_elemen_konten(True, x, lebar_area)
-
-        scroll.setGeometry(x, y, lebar_area, tinggi_area)
-        self._sinkronkan_ukuran_tabel_dalam_scroll(lebar_area, tinggi_area)
-        self._atur_kolom_sesuai_lebar(lebar_area)
         self._terapkan_tinggi_baris_normal()
 
     def resizeEvent(self, event):
@@ -450,31 +307,16 @@ class AdminMonitoringRuangController(QMainWindow):
         self.ui.comboBox.clear()
         self.ui.comboBox.addItem("Semua")
 
-        conn = None
-        cursor = None
-
+        conn = cursor = None
         try:
             conn = get_db_connection()
             cursor = conn.cursor()
-            cursor.execute(
-                """
-                SELECT nama_gedung
-                FROM lokasi_gedung
-                ORDER BY nama_gedung ASC
-                """
-            )
-            data_gedung = cursor.fetchall() or []
-            for row in data_gedung:
+            cursor.execute("SELECT nama_gedung FROM lokasi_gedung ORDER BY nama_gedung ASC")
+            for row in cursor.fetchall() or []:
                 if row and row[0]:
                     self.ui.comboBox.addItem(str(row[0]))
-
         except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Gagal Memuat Gedung",
-                f"Data gedung gagal dimuat:\n{e}"
-            )
-
+            QMessageBox.warning(self, "Gagal Memuat Gedung", f"Data gedung gagal dimuat:\n{e}")
         finally:
             if cursor:
                 cursor.close()
@@ -489,69 +331,34 @@ class AdminMonitoringRuangController(QMainWindow):
 
     def load_data(self):
         keyword = self.ui.lineEdit.text().strip()
-        gedung = self.ui.comboBox.currentText()
-        if gedung == "Semua":
-            gedung = ""
+        gedung = "" if self.ui.comboBox.currentText() == "Semua" else self.ui.comboBox.currentText()
 
         try:
-            data_ruang = self.model.select_data_ruang(
-                keyword=keyword,
-                gedung=gedung
-            ) or []
-
+            data_ruang = self.model.select_data_ruang(keyword=keyword, gedung=gedung) or []
             self.table_model.clear()
             self.table_model.setHorizontalHeaderLabels([
-                "Kode Ruang",
-                "Nama Ruang",
-                "Gedung",
-                "Kapasitas",
-                "Fasilitas",
-                "Status",
+                "Kode Ruang", "Nama Ruang", "Gedung", "Kapasitas", "Fasilitas", "Status"
             ])
 
             for row in data_ruang:
                 if not row:
                     continue
-                item_kode = QStandardItem(str(row[0] or ""))
-                item_nama = QStandardItem(str(row[1] or ""))
-                item_gedung = QStandardItem(str(row[2] or ""))
-                item_kapasitas = QStandardItem(
-                    f"{row[3]} Org" if row[3] is not None else "-"
-                )
-                item_fasilitas = QStandardItem(str(row[4] or "-"))
-                item_status = QStandardItem(str(row[5] or ""))
-
-                daftar_item = [
-                    item_kode,
-                    item_nama,
-                    item_gedung,
-                    item_kapasitas,
-                    item_fasilitas,
-                    item_status,
+                vals = [
+                    str(row[0] or ""), str(row[1] or ""), str(row[2] or ""),
+                    f"{row[3]} Org" if row[3] is not None else "-",
+                    str(row[4] or "-"), str(row[5] or "")
                 ]
-                for item in daftar_item:
+                items = [QStandardItem(v) for v in vals]
+                for item in items:
                     item.setTextAlignment(Qt.AlignCenter)
-
-                self.table_model.appendRow(daftar_item)
+                self.table_model.appendRow(items)
 
             self._terapkan_tinggi_baris_normal()
-
             scroll = getattr(self.ui, "scrollArea", None)
-            if self.isMaximized() and scroll is not None:
-                self._atur_kolom_sesuai_lebar(scroll.width())
-            elif scroll is not None and self._geometry_scroll_awal is not None:
-                self._atur_kolom_sesuai_lebar(self._geometry_scroll_awal.width())
-
+            if scroll:
+                self._atur_kolom_sesuai_lebar(scroll.width() if self.isMaximized() else self._geo_awal(scroll).width())
         except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Gagal Memuat Data",
-                f"Data ruang gagal dimuat:\n{e}"
-            )
-
-    def _setup_menubar(self):
-        if hasattr(self.ui, "actionLihat_Profil") and self.ui.actionLihat_Profil is not None:
-            self.ui.actionLihat_Profil.triggered.connect(self.buka_profil)
+            QMessageBox.warning(self, "Gagal Memuat Data", f"Data ruang gagal dimuat:\n{e}")
 
     def _buka_halaman(self, controller_class):
         try:
@@ -562,17 +369,15 @@ class AdminMonitoringRuangController(QMainWindow):
             self.halaman = window_baru
 
             app = QApplication.instance()
-            if app is not None:
+            if app:
                 setattr(app, "_aktif_window", window_baru)
 
             if sedang_max:
                 window_baru.showMaximized()
-                if hasattr(window_baru, "_atur_responsif_max"):
-                    window_baru._atur_responsif_max()
-                elif hasattr(window_baru, "_atur_area_tabel"):
-                    window_baru._atur_area_tabel()
-                elif hasattr(window_baru, "_sesuaikan_tabel_maximize"):
-                    window_baru._sesuaikan_tabel_maximize()
+                for method in ("_atur_responsif_max", "_atur_area_tabel", "_sesuaikan_tabel_maximize"):
+                    if hasattr(window_baru, method):
+                        getattr(window_baru, method)()
+                        break
             else:
                 if geometri_normal.isValid() and not geometri_normal.isEmpty():
                     window_baru.setGeometry(geometri_normal)
@@ -581,13 +386,8 @@ class AdminMonitoringRuangController(QMainWindow):
             window_baru.raise_()
             window_baru.activateWindow()
             self.close()
-
         except Exception as e:
-            QMessageBox.warning(
-                self,
-                "Gagal Membuka Halaman",
-                str(e)
-            )
+            QMessageBox.warning(self, "Gagal Membuka Halaman", str(e))
 
     def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
@@ -611,18 +411,14 @@ class AdminMonitoringRuangController(QMainWindow):
 
     def logout(self):
         konfirmasi = QMessageBox.question(
-            self,
-            "Konfirmasi Logout",
-            "Apakah kamu yakin ingin logout?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
+            self, "Konfirmasi Logout", "Apakah kamu yakin ingin logout?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
-
         if konfirmasi == QMessageBox.Yes:
             from controller.login import LoginController
             self.login_window = LoginController()
             app = QApplication.instance()
-            if app is not None:
+            if app:
                 setattr(app, "_aktif_window", self.login_window)
             self.login_window.show()
             self.close()
