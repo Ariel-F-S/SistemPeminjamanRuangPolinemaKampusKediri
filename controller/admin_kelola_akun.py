@@ -1,4 +1,3 @@
-
 from PyQt5.QtWidgets import (
     QMainWindow, QMessageBox, QHeaderView,
     QAbstractItemView, QAction, QLabel, QPushButton
@@ -54,19 +53,55 @@ class AdminKelolaAkunController(QMainWindow):
             if widget is not None
         ]
 
-        # Cari label dari teks yang sudah ada di Qt Designer
-        self._lbl_judul = self._cari_label_by_teks("POLINEMA")
-        self._lbl_sub_filter = self._cari_label_by_teks("Pencarian")
-        self._lbl_cari_akun = self._cari_label_by_teks("Cari Akun")
-        self._lbl_filter_akun = (
-            self._cari_label_by_teks("Filter Akun")
-            or self._cari_label_by_teks("Filter")
+        # Cari label exact (mengabaikan spasi dan titik dua di akhir)
+        self._lbl_judul = self._cari_label_exact("POLINEMA")
+        self._lbl_sub_filter = self._cari_label_exact(
+            "Pencarian & Filter Akun"
         )
-        self._lbl_daftar_akun = self._cari_label_by_teks("Daftar Akun")
+        self._lbl_cari_akun = self._cari_label_exact(
+            "Cari Akun"
+        )
+        self._lbl_filter_akun = self._cari_label_exact(
+            "Filter Akun"
+        )
+        self._lbl_daftar_akun = (
+            self._cari_label_exact("Daftar Akun Terdaftar")
+            or self._cari_label_exact("Daftar Akun")
+        )
+
+        if self._lbl_sub_filter is not None:
+            self._lbl_sub_filter.setText(
+                "Pencarian & Filter Akun"
+            )
+            self._lbl_sub_filter.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
+            self._lbl_sub_filter.setStyleSheet(
+                "color: #36B5A5;"
+            )
+
+        if self._lbl_cari_akun is not None:
+            self._lbl_cari_akun.setText("Cari Akun :")
+            self._lbl_cari_akun.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
+            self._lbl_cari_akun.setStyleSheet(
+                "color: white;"
+            )
 
         if self._lbl_filter_akun is not None:
             self._lbl_filter_akun.setText("Filter Akun :")
-            self._lbl_filter_akun.setStyleSheet("color: white;")
+            self._lbl_filter_akun.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
+            self._lbl_filter_akun.setStyleSheet(
+                "color: white;"
+            )
+
+        if self._lbl_daftar_akun is not None:
+            self._lbl_daftar_akun.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
 
         # Simpan widget yang perlu dikembalikan ke posisi awal
         widget_terpantau = [
@@ -225,9 +260,9 @@ class AdminKelolaAkunController(QMainWindow):
         """)
 
     # =====================================================
-    # CARI LABEL BERDASARKAN TEKS
+    # CARI LABEL BERDASARKAN TEKS EXACT
     # =====================================================
-    def _cari_label_by_teks(self, kata_kunci):
+    def _cari_label_exact(self, teks):
         central = (
             getattr(self.ui, "centralwidget", None)
             or self.centralWidget()
@@ -236,8 +271,11 @@ class AdminKelolaAkunController(QMainWindow):
         if central is None:
             return None
 
+        target = teks.strip().rstrip(":").strip().lower()
+
         for label in central.findChildren(QLabel):
-            if kata_kunci.lower() in label.text().lower():
+            current = label.text().strip().rstrip(":").strip().lower()
+            if current == target:
                 return label
 
         return None
@@ -255,11 +293,14 @@ class AdminKelolaAkunController(QMainWindow):
         for widget, icon_size in self._icon_awal.items():
             widget.setIconSize(icon_size)
 
-        # Warna Filter Akun tetap putih
+        if self._lbl_cari_akun is not None:
+            self._lbl_cari_akun.setStyleSheet("color: white;")
+
         if self._lbl_filter_akun is not None:
             self._lbl_filter_akun.setStyleSheet("color: white;")
 
         if self._lbl_sub_filter is not None:
+            self._lbl_sub_filter.setStyleSheet("color: #36B5A5;")
             self._lbl_sub_filter.raise_()
 
         scroll = getattr(self.ui, "scrollArea", None)
@@ -269,6 +310,18 @@ class AdminKelolaAkunController(QMainWindow):
             geo_scroll = self._geometry_awal.get(
                 scroll, scroll.geometry()
             )
+
+            # Pastikan scrollArea tidak naik menindih label "Daftar Akun Terdaftar"
+            if self._lbl_daftar_akun is not None:
+                geo_lbl = self._geometry_awal.get(
+                    self._lbl_daftar_akun,
+                    self._lbl_daftar_akun.geometry()
+                )
+                batas_atas = geo_lbl.bottom() + 8
+                if geo_scroll.top() < batas_atas:
+                    selisih = batas_atas - geo_scroll.top()
+                    geo_scroll = geo_scroll.adjusted(0, selisih, 0, 0)
+                    scroll.setGeometry(geo_scroll)
 
             width = max(300, geo_scroll.width() - 4)
             height = max(180, geo_scroll.height() - 4)
@@ -285,6 +338,12 @@ class AdminKelolaAkunController(QMainWindow):
 
             table.setGeometry(0, 0, width, height)
             table.show()
+
+        if self._lbl_daftar_akun is not None:
+            self._lbl_daftar_akun.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
+            self._lbl_daftar_akun.raise_()
 
     # =====================================================
     # ATUR POSISI RESPONSIVE
@@ -315,40 +374,35 @@ class AdminKelolaAkunController(QMainWindow):
         # =====================================================
         # 1. JUDUL ATAS
         # =====================================================
+        y_judul_atas = 14
+        tinggi_judul_atas = 32
+
         if self._lbl_judul is not None:
             geo = self._geometry_awal.get(
                 self._lbl_judul,
                 self._lbl_judul.geometry()
             )
-
             x = max(20, geo.x())
-            y = max(12, geo.y())
+            tinggi_judul_atas = max(30, geo.height())
 
             self._lbl_judul.setGeometry(
-                x, y, max(400, lebar - x - 24),
-                max(30, geo.height())
+                x, y_judul_atas,
+                max(400, lebar - x - 24),
+                tinggi_judul_atas
             )
             self._lbl_judul.raise_()
 
         # =====================================================
         # 2. SIDEBAR
         # =====================================================
-        lebar_sidebar = 200 if is_max else 160
+        lebar_sidebar = 200 if is_max else 165
         tinggi_btn = 42 if is_max else 36
         jarak_btn = 14 if is_max else 12
         font_pt = 11 if is_max else 10
         icon_size = 18 if is_max else 16
 
-        geo_btn = (
-            self._geometry_awal.get(
-                self._sidebar_buttons[0],
-                self._sidebar_buttons[0].geometry()
-            )
-            if self._sidebar_buttons else None
-        )
-
-        x_sidebar = max(20, geo_btn.x()) if geo_btn else 20
-        y_sidebar = max(56, geo_btn.y()) if geo_btn else 56
+        x_sidebar = 20
+        y_sidebar = y_judul_atas + tinggi_judul_atas + 14
 
         for index, button in enumerate(self._sidebar_buttons):
             y = y_sidebar + index * (tinggi_btn + jarak_btn)
@@ -369,82 +423,51 @@ class AdminKelolaAkunController(QMainWindow):
         # =====================================================
         # 3. AREA KONTEN KANAN
         # =====================================================
-        x_konten = x_sidebar + lebar_sidebar + 24
-        lebar_konten = max(
-            480, lebar - x_konten - 24
+        x_konten = x_sidebar + lebar_sidebar + 28
+        lebar_konten = max(480, lebar - x_konten - 24)
+
+        geo_input = self._geometry_awal.get(self.ui.lineEdit)
+        geo_tambah = self._geometry_awal.get(self.ui.pushButton_8)
+
+        tinggi_label_sub = 24
+        tinggi_input = max(
+            30,
+            geo_input.height() if geo_input is not None else 32
         )
 
-        geo_sub = self._geometry_awal.get(
-            self._lbl_sub_filter
-        )
-        geo_cari = self._geometry_awal.get(
-            self._lbl_cari_akun
-        )
-        geo_input = self._geometry_awal.get(
-            self.ui.lineEdit
-        )
-        geo_tambah = self._geometry_awal.get(
-            self.ui.pushButton_8
-        )
-        geo_daftar = self._geometry_awal.get(
-            self._lbl_daftar_akun
-        )
+        # Posisi sub-judul & baris filter di bawah judul atas
+        y_sub = y_sidebar
+        y_filter = y_sub + tinggi_label_sub + 6
 
-        # -----------------------------------------------------
-        # JUDUL: PENCARIAN & FILTER AKUN
-        # Hanya satu kali pengaturan geometry
-        # -----------------------------------------------------
         if self._lbl_sub_filter is not None:
-            tinggi_judul = (
-                max(24, geo_sub.height())
-                if geo_sub is not None else 24
-            )
-
             self._lbl_sub_filter.setGeometry(
-                x_konten, 12, lebar_konten, tinggi_judul
+                x_konten, y_sub,
+                lebar_konten, tinggi_label_sub
             )
-            self._lbl_sub_filter.setStyleSheet(
-                "color: #36B5A5;"
-            )
+            self._lbl_sub_filter.setStyleSheet("color: #36B5A5;")
             self._lbl_sub_filter.raise_()
 
-        # -----------------------------------------------------
-        # BARIS FILTER
-        # -----------------------------------------------------
-        y_filter = (
-            geo_input.y()
-            if geo_input is not None
-            else (geo_cari.y() if geo_cari else 36)
-        )
+        w_combo = 140 if is_max else 120
+        w_button_cari = 98 if is_max else 88
+        gap = 10
 
-        tinggi_input = max(
-            28,
-            geo_input.height() if geo_input else 30
-        )
-
-        w_label_cari = 82
-        w_label_filter = 92
-        w_combo = 135 if is_max else 120
-        w_button_cari = 96 if is_max else 88
-        gap = 8
-
-        # Label Cari Akun
+        # Label Cari Akun di kiri baris filter
         if self._lbl_cari_akun is not None:
             w_label_cari = max(
-                72,
-                self._lbl_cari_akun.sizeHint().width() + 6
+                90,
+                self._lbl_cari_akun.sizeHint().width() + 12
             )
-
             self._lbl_cari_akun.setGeometry(
                 x_konten, y_filter,
                 w_label_cari, tinggi_input
             )
+            self._lbl_cari_akun.setStyleSheet("color: white;")
             self._lbl_cari_akun.raise_()
+        else:
+            w_label_cari = 90
 
-        # Tombol Cari di ujung kanan
-        x_button_cari = (
-            x_konten + lebar_konten - w_button_cari
-        )
+        # Tombol Cari di ujung kanan baris filter
+        x_button_cari = x_konten + lebar_konten - w_button_cari
 
         # ComboBox sebelum tombol Cari
         x_combo = x_button_cari - gap - w_combo
@@ -452,33 +475,23 @@ class AdminKelolaAkunController(QMainWindow):
         # Label Filter Akun sebelum ComboBox
         if self._lbl_filter_akun is not None:
             w_label_filter = max(
-                80,
-                self._lbl_filter_akun.sizeHint().width() + 6
+                95,
+                self._lbl_filter_akun.sizeHint().width() + 12
             )
-
-            x_label_filter = (
-                x_combo - gap - w_label_filter
-            )
+            x_label_filter = x_combo - gap - w_label_filter
 
             self._lbl_filter_akun.setGeometry(
                 x_label_filter, y_filter,
                 w_label_filter, tinggi_input
             )
-
-            # Warna tulisan sesuai Qt Designer
-            self._lbl_filter_akun.setStyleSheet(
-                "color: white;"
-            )
+            self._lbl_filter_akun.setStyleSheet("color: white;")
             self._lbl_filter_akun.raise_()
         else:
             x_label_filter = x_combo - gap
 
-        # Input pencarian mengisi ruang yang tersedia
+        # Input pencarian mengisi ruang tersisa di tengah
         x_input = x_konten + w_label_cari + gap
-        width_input = max(
-            140,
-            x_label_filter - gap - x_input
-        )
+        width_input = max(140, x_label_filter - gap - x_input)
 
         self.ui.lineEdit.setGeometry(
             x_input, y_filter,
@@ -499,27 +512,18 @@ class AdminKelolaAkunController(QMainWindow):
         self.ui.pushButton_7.raise_()
 
         # -----------------------------------------------------
-        # DAFTAR AKUN DAN TAMBAH AKUN
+        # DAFTAR AKUN TERDAFTAR DAN TAMBAH AKUN (TEPAT DI ATAS TABEL)
         # -----------------------------------------------------
-        y_tambah = (
-            geo_tambah.y()
-            if geo_tambah is not None
-            else y_filter + tinggi_input + 14
+        y_tambah = y_filter + tinggi_input + 18
+        tinggi_tambah = max(
+            28,
+            geo_tambah.height() if geo_tambah is not None else 34
         )
-
-        tinggi_tambah = (
-            geo_tambah.height()
-            if geo_tambah is not None else 34
-        )
-
         width_tambah = (
             geo_tambah.width()
-            if geo_tambah is not None else 160
+            if geo_tambah is not None else 165
         )
-
-        x_tambah = (
-            x_konten + lebar_konten - width_tambah
-        )
+        x_tambah = x_konten + lebar_konten - width_tambah
 
         self.ui.pushButton_8.setGeometry(
             x_tambah, y_tambah,
@@ -528,9 +532,12 @@ class AdminKelolaAkunController(QMainWindow):
         self.ui.pushButton_8.raise_()
 
         if self._lbl_daftar_akun is not None:
+            self._lbl_daftar_akun.setAlignment(
+                Qt.AlignLeft | Qt.AlignVCenter
+            )
             self._lbl_daftar_akun.setGeometry(
                 x_konten, y_tambah,
-                max(180, x_tambah - x_konten - 16),
+                max(220, x_tambah - x_konten - 16),
                 tinggi_tambah
             )
             self._lbl_daftar_akun.raise_()
@@ -548,7 +555,6 @@ class AdminKelolaAkunController(QMainWindow):
 
         if btn_ubah is not None and btn_hapus is not None:
             total_width = width_crud * 2 + jarak_crud
-
             x_crud = x_konten + max(
                 0, (lebar_konten - total_width) // 2
             )
@@ -557,7 +563,6 @@ class AdminKelolaAkunController(QMainWindow):
                 x_crud, y_crud,
                 width_crud, tinggi_crud
             )
-
             btn_hapus.setGeometry(
                 x_crud + width_crud + jarak_crud,
                 y_crud, width_crud, tinggi_crud
@@ -570,12 +575,10 @@ class AdminKelolaAkunController(QMainWindow):
             y_scroll_bawah = tinggi - 20
 
         # =====================================================
-        # 5. SCROLL AREA DAN TABEL
+        # 5. SCROLL AREA DAN TABEL (DI BAWAH LABEL DAFTAR AKUN)
         # =====================================================
-        y_scroll = y_tambah + tinggi_tambah + 10
-        tinggi_scroll = max(
-            180, y_scroll_bawah - y_scroll
-        )
+        y_scroll = y_tambah + tinggi_tambah + 12
+        tinggi_scroll = max(180, y_scroll_bawah - y_scroll)
 
         scroll = getattr(self.ui, "scrollArea", None)
         table = getattr(self.ui, "tableView", None)
@@ -585,7 +588,7 @@ class AdminKelolaAkunController(QMainWindow):
                 x_konten, y_scroll,
                 lebar_konten, tinggi_scroll
             )
-            scroll.raise_()
+            scroll.lower()
 
             if table is not None:
                 width_inside = max(300, lebar_konten - 4)
@@ -607,6 +610,9 @@ class AdminKelolaAkunController(QMainWindow):
                     0, 0, width_inside, height_inside
                 )
                 table.show()
+
+        if self._lbl_daftar_akun is not None:
+            self._lbl_daftar_akun.raise_()
 
         self._atur_proporsi_kolom()
         self._sesuaikan_tinggi_baris()

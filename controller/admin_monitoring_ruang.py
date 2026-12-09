@@ -109,7 +109,7 @@ class AdminMonitoringRuangController(QMainWindow):
         v_header.setDefaultSectionSize(TINGGI_BARIS_NORMAL)
 
         h_header = self.ui.tableView.horizontalHeader()
-        h_header.setStretchLastSection(False)
+        h_header.setStretchLastSection(True)
         h_header.setMinimumHeight(34)
 
         self._setup_table_style()
@@ -345,19 +345,26 @@ class AdminMonitoringRuangController(QMainWindow):
         if tv is None:
             return
 
-        lebar_area = max(300, lebar_target - 24)
-        proporsi = [0.12, 0.22, 0.14, 0.10, 0.30, 0.12]
-        minimum = [80, 140, 95, 75, 160, 85]
+        h_header = tv.horizontalHeader()
+        h_header.setStretchLastSection(True)
+
+        viewport_w = tv.viewport().width() if tv.viewport() is not None else 0
+        lebar_area = max(300, viewport_w if viewport_w > 40 else (lebar_target - 4))
+
+        # Kolom: 0=Kode Ruang, 1=Nama Ruang, 2=Gedung, 3=Kapasitas, 4=Fasilitas, 5=Status (dimaksimalkan)
+        proporsi = [0.11, 0.20, 0.13, 0.09, 0.25, 0.22]
+        minimum = [75, 130, 85, 70, 140, 110]
 
         lebar_kolom = [
             max(minimum[i], int(lebar_area * proporsi[i]))
             for i in range(6)
         ]
-        selisih = lebar_area - sum(lebar_kolom)
 
+        # Jika total melebihi lebar_area, potong kolom non-status dulu
+        selisih = lebar_area - sum(lebar_kolom)
         if selisih < 0:
             kelebihan = abs(selisih)
-            for kolom in (4, 1, 2, 5, 0, 3):
+            for kolom in (4, 1, 2, 0, 3, 5):
                 bisa_kurang = max(0, lebar_kolom[kolom] - minimum[kolom])
                 potong = min(kelebihan, bisa_kurang)
                 lebar_kolom[kolom] -= potong
@@ -365,10 +372,11 @@ class AdminMonitoringRuangController(QMainWindow):
                 if kelebihan <= 0:
                     break
         elif selisih > 0:
-            lebar_kolom[4] += selisih
+            # Maksimalkan sisa lebar ke kolom Status (index 5)
+            lebar_kolom[5] += selisih
 
         for kolom, lebar in enumerate(lebar_kolom):
-            tv.setColumnWidth(kolom, max(1, lebar))
+            h_header.resizeSection(kolom, max(1, lebar))
 
     def _terapkan_tinggi_baris_normal(self):
         for index in range(self.table_model.rowCount()):
