@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'data_ruang_admin.ui'
+# Form implementation generated from reading ui file 'ui\data_ruang_admin.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -11,7 +11,6 @@
 from PyQt5 import QtCore, QtGui, QtWidgets
 import resources_rc
 
-
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
@@ -21,23 +20,8 @@ class Ui_MainWindow(object):
 "    background-color: #121358;\n"
 "}")
         self.centralwidget.setObjectName("centralwidget")
-        self.pushButton_6 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_6.setGeometry(QtCore.QRect(20, 250, 131, 28))
-        self.pushButton_6.setStyleSheet("QPushButton {\n"
-"    background-color: #232F72;\n"
-"    color: #FFFFFF;\n"
-"    border-radius: 5px;\n"
-"}\n"
-"QPushButton:hover {\n"
-"    background-color: #36ADA3;\n"
-"    color: #FFFFFF;\n"
-"}")
-        icon = QtGui.QIcon()
-        icon.addPixmap(QtGui.QPixmap(":/icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton_6.setIcon(icon)
-        self.pushButton_6.setObjectName("pushButton_6")
         self.label_3 = QtWidgets.QLabel(self.centralwidget)
-        self.label_3.setGeometry(QtCore.QRect(20, 10, 431, 20))
+        self.label_3.setGeometry(QtCore.QRect(20, 12, 520, 22))
         font = QtGui.QFont()
         font.setPointSize(10)
         font.setBold(True)
@@ -46,127 +30,159 @@ class Ui_MainWindow(object):
         self.label_3.setStyleSheet("color: #36ADA3;")
         self.label_3.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
         self.label_3.setObjectName("label_3")
-        self.pushButton_5 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_5.setGeometry(QtCore.QRect(20, 210, 131, 28))
-        self.pushButton_5.setStyleSheet("QPushButton {\n"
+        self.pushButton = QtWidgets.QPushButton(self.centralwidget)
+        self.pushButton.setGeometry(QtCore.QRect(20, 50, 135, 30))
+        self.pushButton.setStyleSheet("QPushButton {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    padding: 0 8px;\n"
+"}\n"
+"QPushButton:hover {\n"
+"    background-color: #2F578A;\n"
+"    color: #FFFFFF;\n"
+"}")
+        icon = QtGui.QIcon()
+        icon.addPixmap(QtGui.QPixmap("ui\\../icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton.setIcon(icon)
+        self.pushButton.setObjectName("pushButton")
+        self.pushButton_2 = QtWidgets.QPushButton(self.centralwidget)
+        self.pushButton_2.setGeometry(QtCore.QRect(20, 90, 135, 30))
+        self.pushButton_2.setStyleSheet("QPushButton {\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
+"    border-radius: 5px;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon1 = QtGui.QIcon()
-        icon1.addPixmap(QtGui.QPixmap(":/icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton_5.setIcon(icon1)
-        self.pushButton_5.setObjectName("pushButton_5")
-        self.pushButton = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton.setGeometry(QtCore.QRect(20, 50, 131, 28))
-        self.pushButton.setStyleSheet("QPushButton {\n"
-"    background-color: #232F72;\n"
-"    color: #FFFFFF;\n"
-"    border-radius: 5px;\n"
-"}\n"
-"QPushButton:hover {\n"
-"    background-color: #2F578A;\n"
-"    color: #FFFFFF;\n"
-"}")
-        icon2 = QtGui.QIcon()
-        icon2.addPixmap(QtGui.QPixmap(":/icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton.setIcon(icon2)
-        self.pushButton.setObjectName("pushButton")
+        icon1.addPixmap(QtGui.QPixmap("ui\\../icon/user.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton_2.setIcon(icon1)
+        self.pushButton_2.setObjectName("pushButton_2")
         self.pushButton_3 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_3.setGeometry(QtCore.QRect(20, 130, 131, 28))
+        self.pushButton_3.setGeometry(QtCore.QRect(20, 130, 135, 30))
         self.pushButton_3.setStyleSheet("QPushButton {\n"
 "    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "    font-weight: bold;\n"
+"    padding: 0 8px;\n"
 "}")
-        icon3 = QtGui.QIcon()
-        icon3.addPixmap(QtGui.QPixmap(":/icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton_3.setIcon(icon3)
+        icon2 = QtGui.QIcon()
+        icon2.addPixmap(QtGui.QPixmap("ui\\../icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton_3.setIcon(icon2)
         self.pushButton_3.setObjectName("pushButton_3")
         self.pushButton_4 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_4.setGeometry(QtCore.QRect(20, 170, 131, 28))
+        self.pushButton_4.setGeometry(QtCore.QRect(20, 170, 135, 30))
         self.pushButton_4.setStyleSheet("QPushButton {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    padding: 0 8px;\n"
+"}\n"
+"QPushButton:hover {\n"
+"    background-color: #2F578A;\n"
+"    color: #FFFFFF;\n"
+"}")
+        icon3 = QtGui.QIcon()
+        icon3.addPixmap(QtGui.QPixmap("ui\\../icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton_4.setIcon(icon3)
+        self.pushButton_4.setObjectName("pushButton_4")
+        self.pushButton_5 = QtWidgets.QPushButton(self.centralwidget)
+        self.pushButton_5.setGeometry(QtCore.QRect(20, 210, 135, 30))
+        self.pushButton_5.setStyleSheet("QPushButton {\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
+"    border-radius: 5px;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon4 = QtGui.QIcon()
-        icon4.addPixmap(QtGui.QPixmap(":/icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton_4.setIcon(icon4)
-        self.pushButton_4.setObjectName("pushButton_4")
-        self.pushButton_2 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_2.setGeometry(QtCore.QRect(20, 90, 131, 28))
-        self.pushButton_2.setStyleSheet("QPushButton {\n"
+        icon4.addPixmap(QtGui.QPixmap("ui\\../icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton_5.setIcon(icon4)
+        self.pushButton_5.setObjectName("pushButton_5")
+        self.pushButton_6 = QtWidgets.QPushButton(self.centralwidget)
+        self.pushButton_6.setGeometry(QtCore.QRect(20, 250, 135, 30))
+        self.pushButton_6.setStyleSheet("QPushButton {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
-"    background-color: #2F578A;\n"
+"    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon5 = QtGui.QIcon()
-        icon5.addPixmap(QtGui.QPixmap(":/icon/user.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        self.pushButton_2.setIcon(icon5)
-        self.pushButton_2.setObjectName("pushButton_2")
-        self.label_4 = QtWidgets.QLabel(self.centralwidget)
-        self.label_4.setGeometry(QtCore.QRect(440, 80, 91, 21))
-        self.label_4.setStyleSheet("color: #FFFFFF;")
-        self.label_4.setObjectName("label_4")
-        self.comboBox = QtWidgets.QComboBox(self.centralwidget)
-        self.comboBox.setGeometry(QtCore.QRect(530, 80, 101, 22))
-        self.comboBox.setStyleSheet("background-color: #232F72;\n"
-"color: #FFFFFF;\n"
-"border: 1px solid #2F578A;\n"
-"border-radius: 4px;\n"
-"padding-left: 5px;")
-        self.comboBox.setObjectName("comboBox")
-        self.label_2 = QtWidgets.QLabel(self.centralwidget)
-        self.label_2.setGeometry(QtCore.QRect(180, 80, 71, 21))
-        self.label_2.setStyleSheet("color: #FFFFFF;")
-        self.label_2.setObjectName("label_2")
+        icon5.addPixmap(QtGui.QPixmap("ui\\../icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        self.pushButton_6.setIcon(icon5)
+        self.pushButton_6.setObjectName("pushButton_6")
         self.label = QtWidgets.QLabel(self.centralwidget)
-        self.label.setGeometry(QtCore.QRect(170, 50, 161, 16))
+        self.label.setGeometry(QtCore.QRect(175, 50, 200, 20))
         font = QtGui.QFont()
         font.setBold(True)
         font.setWeight(75)
         self.label.setFont(font)
         self.label.setStyleSheet("color: #36ADA3;")
         self.label.setObjectName("label")
+        self.label_2 = QtWidgets.QLabel(self.centralwidget)
+        self.label_2.setGeometry(QtCore.QRect(175, 78, 80, 28))
+        self.label_2.setStyleSheet("color: #FFFFFF;")
+        self.label_2.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
+        self.label_2.setObjectName("label_2")
         self.lineEdit = QtWidgets.QLineEdit(self.centralwidget)
-        self.lineEdit.setGeometry(QtCore.QRect(260, 80, 171, 22))
+        self.lineEdit.setGeometry(QtCore.QRect(262, 78, 188, 28))
         self.lineEdit.setStyleSheet("background-color: #232F72;\n"
 "color: #FFFFFF;\n"
 "border: 1px solid #2F578A;\n"
 "border-radius: 4px;\n"
-"padding-left: 5px;")
+"padding: 0 8px;")
         self.lineEdit.setObjectName("lineEdit")
+        self.label_4 = QtWidgets.QLabel(self.centralwidget)
+        self.label_4.setGeometry(QtCore.QRect(466, 78, 88, 28))
+        self.label_4.setStyleSheet("color: #FFFFFF;")
+        self.label_4.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
+        self.label_4.setObjectName("label_4")
+        self.comboBox = QtWidgets.QComboBox(self.centralwidget)
+        self.comboBox.setGeometry(QtCore.QRect(560, 78, 115, 28))
+        self.comboBox.setStyleSheet("background-color: #232F72;\n"
+"color: #FFFFFF;\n"
+"border: 1px solid #2F578A;\n"
+"border-radius: 4px;\n"
+"padding: 0 8px;")
+        self.comboBox.setObjectName("comboBox")
         self.pushButton_7 = QtWidgets.QPushButton(self.centralwidget)
-        self.pushButton_7.setGeometry(QtCore.QRect(640, 80, 93, 25))
+        self.pushButton_7.setGeometry(QtCore.QRect(687, 78, 88, 28))
         self.pushButton_7.setStyleSheet("QPushButton {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
 "    font-weight: bold;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #36ADA3;\n"
 "}")
         icon6 = QtGui.QIcon()
-        icon6.addPixmap(QtGui.QPixmap(":/icon/search.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon6.addPixmap(QtGui.QPixmap("ui\\../icon/search.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_7.setIcon(icon6)
         self.pushButton_7.setObjectName("pushButton_7")
+        self.label_5 = QtWidgets.QLabel(self.centralwidget)
+        self.label_5.setGeometry(QtCore.QRect(175, 124, 180, 20))
+        font = QtGui.QFont()
+        font.setBold(True)
+        font.setWeight(75)
+        self.label_5.setFont(font)
+        self.label_5.setStyleSheet("color: #36ADA3;")
+        self.label_5.setObjectName("label_5")
         self.scrollArea = QtWidgets.QScrollArea(self.centralwidget)
-        self.scrollArea.setGeometry(QtCore.QRect(170, 160, 591, 341))
+        self.scrollArea.setGeometry(QtCore.QRect(175, 150, 600, 370))
         self.scrollArea.setStyleSheet("QScrollArea {\n"
 "    border: 2px solid #2F578A;\n"
 "    border-radius: 6px;\n"
@@ -175,10 +191,10 @@ class Ui_MainWindow(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollArea.setObjectName("scrollArea")
         self.scrollAreaWidgetContents = QtWidgets.QWidget()
-        self.scrollAreaWidgetContents.setGeometry(QtCore.QRect(0, 0, 587, 337))
+        self.scrollAreaWidgetContents.setGeometry(QtCore.QRect(0, 0, 596, 366))
         self.scrollAreaWidgetContents.setObjectName("scrollAreaWidgetContents")
         self.tableView = QtWidgets.QTableView(self.scrollAreaWidgetContents)
-        self.tableView.setGeometry(QtCore.QRect(0, 0, 591, 341))
+        self.tableView.setGeometry(QtCore.QRect(0, 0, 596, 366))
         self.tableView.setStyleSheet("QTableView {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
@@ -192,14 +208,6 @@ class Ui_MainWindow(object):
 "}")
         self.tableView.setObjectName("tableView")
         self.scrollArea.setWidget(self.scrollAreaWidgetContents)
-        self.label_5 = QtWidgets.QLabel(self.centralwidget)
-        self.label_5.setGeometry(QtCore.QRect(170, 130, 161, 16))
-        font = QtGui.QFont()
-        font.setBold(True)
-        font.setWeight(75)
-        self.label_5.setFont(font)
-        self.label_5.setStyleSheet("color: #36ADA3;")
-        self.label_5.setObjectName("label_5")
         MainWindow.setCentralWidget(self.centralwidget)
         self.menubar = QtWidgets.QMenuBar(MainWindow)
         self.menubar.setGeometry(QtCore.QRect(0, 0, 800, 26))
@@ -221,27 +229,17 @@ class Ui_MainWindow(object):
     def retranslateUi(self, MainWindow):
         _translate = QtCore.QCoreApplication.translate
         MainWindow.setWindowTitle(_translate("MainWindow", "Data Ruang - Admin"))
-        self.pushButton_6.setText(_translate("MainWindow", "Logout"))
         self.label_3.setText(_translate("MainWindow", "POLINEMA PSDKU KEDIRI - Data Ruang - Admin"))
-        self.pushButton_5.setText(_translate("MainWindow", "Data Peminjaman"))
         self.pushButton.setText(_translate("MainWindow", "Dashboard"))
+        self.pushButton_2.setText(_translate("MainWindow", "Kelola Akun"))
         self.pushButton_3.setText(_translate("MainWindow", "Data Ruang"))
         self.pushButton_4.setText(_translate("MainWindow", "Pengajuan"))
-        self.pushButton_2.setText(_translate("MainWindow", "Kelola Akun"))
-        self.label_4.setText(_translate("MainWindow", "Filter Gedung :"))
-        self.label_2.setText(_translate("MainWindow", "Cari Ruang :"))
+        self.pushButton_5.setText(_translate("MainWindow", "Data Peminjaman"))
+        self.pushButton_6.setText(_translate("MainWindow", "Logout"))
         self.label.setText(_translate("MainWindow", "Pencarian & Filter Ruang"))
+        self.label_2.setText(_translate("MainWindow", "Cari Ruang :"))
+        self.label_4.setText(_translate("MainWindow", "Filter Gedung :"))
         self.pushButton_7.setText(_translate("MainWindow", "Cari"))
         self.label_5.setText(_translate("MainWindow", "Daftar Ruang"))
         self.menuAdmin.setTitle(_translate("MainWindow", "Admin"))
         self.actionLihat_Profil.setText(_translate("MainWindow", "Lihat Profil"))
-
-
-if __name__ == "__main__":
-    import sys
-    app = QtWidgets.QApplication(sys.argv)
-    MainWindow = QtWidgets.QMainWindow()
-    ui = Ui_MainWindow()
-    ui.setupUi(MainWindow)
-    MainWindow.show()
-    sys.exit(app.exec_())

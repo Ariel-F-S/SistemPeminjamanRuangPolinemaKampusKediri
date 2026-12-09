@@ -275,9 +275,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
         self.load_data()
 
-    # =====================================================
+    
     # SIMPAN GEOMETRY, FONT, STYLE ASLI
-    # =====================================================
+    
     def _simpan_tampilan_awal(self):
 
         self._geometry_awal.clear()
@@ -308,9 +308,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             if isinstance(widget, QPushButton):
                 self._icon_awal[widget] = widget.iconSize()
 
-    # =====================================================
+    
     # MENCARI TABEL AKTIF
-    # =====================================================
+    
     def _ambil_tabel(self):
 
         if hasattr(self.ui, "tableWidget"):
@@ -428,9 +428,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 lbl_n4.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
                 lbl_n4.setGeometry(x_n4, 4, w_n4, h_lbl4)
 
-    # =====================================================
+    
     # RESPONSIVE MAXIMIZE
-    # =====================================================
+    
     def _atur_responsif_max(self):
 
         if self._sedang_mengatur:
@@ -604,9 +604,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
+    
     # RESTORE TAMPILAN DESIGNER
-    # =====================================================
+    
     def _kembalikan_tampilan_awal(self):
 
         if self._sedang_mengatur:
@@ -676,9 +676,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
+    
     # RESIZE EVENT
-    # =====================================================
+    
     def resizeEvent(self, event):
 
         super().resizeEvent(event)
@@ -694,9 +694,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
             self._kembalikan_tampilan_awal()
 
-    # =====================================================
+    
     # WINDOW STATE EVENT
-    # =====================================================
+    
     def changeEvent(self, event):
 
         super().changeEvent(event)
@@ -714,9 +714,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
                 self._kembalikan_tampilan_awal()
 
-    # =====================================================
+    
     # MENU BAR
-    # =====================================================
+    
     def _setup_menubar(self):
 
         for act in self.findChildren(QAction):
@@ -770,9 +770,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                     self.logout
                 )
 
-    # =====================================================
+    
     # PROPORSI KOLOM
-    # =====================================================
+    
     def _atur_proporsi_kolom(self, header):
 
         header.setSectionResizeMode(
@@ -805,9 +805,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             QHeaderView.ResizeToContents
         )
 
-    # =====================================================
+    
     # UPDATE STATISTIK
-    # =====================================================
+    
     def _update_statistik_kartu(self):
 
         conn = None
@@ -876,9 +876,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
                 str(jml_disetujui)
             )
 
-    # =====================================================
+    
     # AMBIL DATA PEMINJAMAN
-    # =====================================================
+    
     def _ambil_data_peminjaman(self):
 
         data = (
@@ -894,9 +894,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             key=lambda r: r[0]
         )
 
-    # =====================================================
+    
     # LOAD DATA
-    # =====================================================
+    
     def load_data(self):
 
         self._update_statistik_kartu()
@@ -1023,9 +1023,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             for r in range(self.table_model.rowCount()):
                 self.ui.tableView.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
-    # =====================================================
+    
     # CETAK PDF
-    # =====================================================
+    
     def cetak_riwayat_pdf(self):
 
         rows = self._ambil_data_peminjaman()
@@ -1375,9 +1375,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             )
         )
 
-    # =====================================================
+    
     # DETAIL PENGAJUAN
-    # =====================================================
+    
     def buka_detail_pengajuan(self):
 
         id_pengajuan = None
@@ -1431,9 +1431,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
 
             dialog.exec_()
 
-    # =====================================================
+    
     # NAVIGASI
-    # =====================================================
+    
     def _pindah_halaman(self, controller):
 
         sebelumnya_max = self.isMaximized()
@@ -1496,9 +1496,9 @@ class AdminMonitoringPeminjamanController(QMainWindow):
             AdminLihatProfilController(self.user)
         )
 
-    # =====================================================
+    
     # LOGOUT
-    # =====================================================
+    
     def logout(self):
 
         reply = QMessageBox.question(

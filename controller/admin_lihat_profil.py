@@ -16,9 +16,9 @@ except ImportError:
 from model.connectiondb import get_db_connection
 
 
-# =========================================================
+
 # MENENTUKAN CLASS UI
-# =========================================================
+
 _ui_candidates = [
     n for n in dir(_ui_form)
     if n.startswith("Ui_")
@@ -83,9 +83,9 @@ class AdminLihatProfilController(_BaseClass):
         self.load_profil()
         self._sesuaikan_ukuran_tombol(self.isMaximized())
 
-    # =====================================================
+    
     # PENYESUAIAN UKURAN TOMBOL (JIKA ADA DI UI)
-    # =====================================================
+    
     def _sesuaikan_ukuran_tombol(self, is_max: bool):
         buttons = self._central.findChildren(QPushButton)
         if not buttons:
@@ -118,9 +118,9 @@ class AdminLihatProfilController(_BaseClass):
             else:
                 btn.setStyleSheet(f"padding: 4px {pad_x}px;")
 
-    # =====================================================
+    
     # SIMPAN GEOMETRY & STYLE ASLI UI DESIGNER
-    # =====================================================
+    
     def _simpan_geometry_awal(self):
         self._geometry_awal.clear()
         self._style_awal.clear()
@@ -129,10 +129,10 @@ class AdminLihatProfilController(_BaseClass):
             self._geometry_awal[widget] = widget.geometry()
             self._style_awal[widget] = widget.styleSheet() or ""
 
-    # =====================================================
+    
     # RESPONSIVE MAXIMIZED
     # CARD PROFIL
-    # =====================================================
+    
     def _atur_responsif_max(self):
         if self._sedang_mengatur:
             return
@@ -254,9 +254,9 @@ class AdminLihatProfilController(_BaseClass):
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
+    
     # KEMBALIKAN GEOMETRY ASLI
-    # =====================================================
+    
     def _kembalikan_geometry_awal(self):
         if self._sedang_mengatur:
             return
@@ -272,9 +272,9 @@ class AdminLihatProfilController(_BaseClass):
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
+    
     # RESIZE EVENT
-    # =====================================================
+    
     def resizeEvent(self, event):
         super().resizeEvent(event)
 
@@ -283,9 +283,9 @@ class AdminLihatProfilController(_BaseClass):
         else:
             self._kembalikan_geometry_awal()
 
-    # =====================================================
+    
     # WINDOW STATE EVENT
-    # =====================================================
+    
     def changeEvent(self, event):
         super().changeEvent(event)
 
@@ -295,9 +295,9 @@ class AdminLihatProfilController(_BaseClass):
             else:
                 self._kembalikan_geometry_awal()
 
-    # =====================================================
+    
     # MENU BAR
-    # =====================================================
+    
     def _setup_menubar(self):
         semua_action = list(self.findChildren(QAction))
 
@@ -327,9 +327,9 @@ class AdminLihatProfilController(_BaseClass):
             elif "logout" in teks or "keluar" in teks:
                 act.triggered.connect(self.logout)
 
-    # =====================================================
+    
     # LOAD PROFIL ADMIN
-    # =====================================================
+    
     def load_profil(self):
         id_pengguna = self.user.get("id_pengguna")
         if not id_pengguna:
@@ -398,9 +398,9 @@ class AdminLihatProfilController(_BaseClass):
         if hasattr(self.ui, "lblBadgeRole"):
             self.ui.lblBadgeRole.setText("Admin")
 
-    # =====================================================
+    
     # PINDAH HALAMAN
-    # =====================================================
+    
     def _pindah_halaman(self, controller_cls, *args):
         sebelumnya_max = self.isMaximized()
 
@@ -413,9 +413,9 @@ class AdminLihatProfilController(_BaseClass):
 
         self.close()
 
-    # =====================================================
+    
     # NAVIGASI ADMIN
-    # =====================================================
+    
     def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
         self._pindah_halaman(DashboardAdminController, self.user)

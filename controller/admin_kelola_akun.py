@@ -22,9 +22,9 @@ class AdminKelolaAkunController(QMainWindow):
         self.user = user_data
         self.model = User()
 
-        # =====================================================
+        
         # SIMPAN GEOMETRY AWAL QT DESIGNER
-        # =====================================================
+        
         self._geometry_awal = {}
         self._font_awal = {}
         self._icon_awal = {}
@@ -127,9 +127,9 @@ class AdminKelolaAkunController(QMainWindow):
             if isinstance(widget, QPushButton):
                 self._icon_awal[widget] = widget.iconSize()
 
-        # =====================================================
+        
         # PENCARIAN DAN FILTER
-        # =====================================================
+        
         self.ui.lineEdit.setPlaceholderText(
             "Cari nama / username..."
         )
@@ -139,9 +139,9 @@ class AdminKelolaAkunController(QMainWindow):
             "Semua", "Admin", "BMN", "OKI"
         ])
 
-        # =====================================================
+        
         # MODEL TABEL
-        # =====================================================
+        
         self.table_model = QStandardItemModel(self)
         self.ui.tableView.setModel(self.table_model)
 
@@ -170,9 +170,9 @@ class AdminKelolaAkunController(QMainWindow):
 
         self._setup_table_style()
 
-        # =====================================================
+        
         # NAVIGASI SIDEBAR
-        # =====================================================
+        
         self.ui.pushButton.clicked.connect(self.buka_dashboard)
 
         self.ui.pushButton_3.setEnabled(True)
@@ -189,9 +189,9 @@ class AdminKelolaAkunController(QMainWindow):
         )
         self.ui.pushButton_6.clicked.connect(self.logout)
 
-        # =====================================================
+        
         # FILTER DAN CRUD
-        # =====================================================
+        
         self.ui.pushButton_7.clicked.connect(self.load_data)
         self.ui.lineEdit.returnPressed.connect(self.load_data)
         self.ui.comboBox.currentTextChanged.connect(self.load_data)
@@ -204,9 +204,9 @@ class AdminKelolaAkunController(QMainWindow):
         self.load_data()
         self._rapikan_posisi()
 
-    # =====================================================
+    
     # STYLE TABEL
-    # =====================================================
+    
     def _setup_table_style(self):
         if getattr(self.ui, "scrollArea", None) is not None:
             self.ui.scrollArea.setStyleSheet("""
@@ -259,9 +259,9 @@ class AdminKelolaAkunController(QMainWindow):
             }
         """)
 
-    # =====================================================
+    
     # CARI LABEL BERDASARKAN TEKS EXACT
-    # =====================================================
+    
     def _cari_label_exact(self, teks):
         central = (
             getattr(self.ui, "centralwidget", None)
@@ -280,9 +280,9 @@ class AdminKelolaAkunController(QMainWindow):
 
         return None
 
-    # =====================================================
+    
     # KEMBALIKAN POSISI AWAL QT DESIGNER
-    # =====================================================
+    
     def _kembalikan_posisi_awal(self):
         for widget, geometry in self._geometry_awal.items():
             widget.setGeometry(geometry)
@@ -345,9 +345,9 @@ class AdminKelolaAkunController(QMainWindow):
             )
             self._lbl_daftar_akun.raise_()
 
-    # =====================================================
+    
     # ATUR POSISI RESPONSIVE
-    # =====================================================
+    
     def _rapikan_posisi(self):
         if not self._geometry_awal:
             return
@@ -371,9 +371,9 @@ class AdminKelolaAkunController(QMainWindow):
             self._sesuaikan_tinggi_baris()
             return
 
-        # =====================================================
+        
         # 1. JUDUL ATAS
-        # =====================================================
+        
         y_judul_atas = 14
         tinggi_judul_atas = 32
 
@@ -392,9 +392,9 @@ class AdminKelolaAkunController(QMainWindow):
             )
             self._lbl_judul.raise_()
 
-        # =====================================================
+        
         # 2. SIDEBAR
-        # =====================================================
+        
         lebar_sidebar = 200 if is_max else 165
         tinggi_btn = 42 if is_max else 36
         jarak_btn = 14 if is_max else 12
@@ -420,9 +420,9 @@ class AdminKelolaAkunController(QMainWindow):
             button.setFont(font)
             button.raise_()
 
-        # =====================================================
+        
         # 3. AREA KONTEN KANAN
-        # =====================================================
+        
         x_konten = x_sidebar + lebar_sidebar + 28
         lebar_konten = max(480, lebar - x_konten - 24)
 
@@ -542,9 +542,9 @@ class AdminKelolaAkunController(QMainWindow):
             )
             self._lbl_daftar_akun.raise_()
 
-        # =====================================================
+        
         # 4. TOMBOL UBAH DAN HAPUS
-        # =====================================================
+        
         tinggi_crud = 40 if is_max else 36
         width_crud = 145 if is_max else 130
         jarak_crud = 16
@@ -574,9 +574,9 @@ class AdminKelolaAkunController(QMainWindow):
         else:
             y_scroll_bawah = tinggi - 20
 
-        # =====================================================
+        
         # 5. SCROLL AREA DAN TABEL (DI BAWAH LABEL DAFTAR AKUN)
-        # =====================================================
+        
         y_scroll = y_tambah + tinggi_tambah + 12
         tinggi_scroll = max(180, y_scroll_bawah - y_scroll)
 
@@ -617,9 +617,9 @@ class AdminKelolaAkunController(QMainWindow):
         self._atur_proporsi_kolom()
         self._sesuaikan_tinggi_baris()
 
-    # =====================================================
+    
     # LEBAR KOLOM TABEL
-    # =====================================================
+    
     def _atur_proporsi_kolom(self):
         header = self.ui.tableView.horizontalHeader()
         header.setStretchLastSection(False)
@@ -640,16 +640,16 @@ class AdminKelolaAkunController(QMainWindow):
         self.ui.tableView.setColumnWidth(4, 100)
         self.ui.tableView.setColumnWidth(5, 100)
 
-    # =====================================================
+    
     # EVENT RESIZE
-    # =====================================================
+    
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._rapikan_posisi()
 
-    # =====================================================
+    
     # TINGGI BARIS TABEL
-    # =====================================================
+    
     def _sesuaikan_tinggi_baris(self):
         self.ui.tableView.resizeRowsToContents()
 
@@ -659,9 +659,9 @@ class AdminKelolaAkunController(QMainWindow):
                     row, TINGGI_BARIS_NORMAL
                 )
 
-    # =====================================================
+    
     # MENU BAR
-    # =====================================================
+    
     def _setup_menubar(self):
         for action in self.findChildren(QAction):
             text = action.text().lower().replace("&", "").strip()
@@ -685,9 +685,9 @@ class AdminKelolaAkunController(QMainWindow):
             elif "logout" in text or "keluar" in text:
                 action.triggered.connect(self.logout)
 
-    # =====================================================
+    
     # LOAD DATA AKUN
-    # =====================================================
+    
     def load_data(self):
         keyword = self.ui.lineEdit.text().strip()
         role_filter = self.ui.comboBox.currentText()
@@ -729,9 +729,9 @@ class AdminKelolaAkunController(QMainWindow):
 
         self._sesuaikan_tinggi_baris()
 
-    # =====================================================
+    
     # ID AKUN TERPILIH
-    # =====================================================
+    
     def _get_selected_id(self):
         indexes = (
             self.ui.tableView.selectionModel().selectedRows()
@@ -744,9 +744,9 @@ class AdminKelolaAkunController(QMainWindow):
             indexes[0].row(), 0
         ).data(Qt.UserRole)
 
-    # =====================================================
+    
     # TAMBAH AKUN
-    # =====================================================
+    
     def buka_tambah_akun(self):
         from controller.dialog_tambah_akun import (
             DialogTambahAkunController
@@ -757,9 +757,9 @@ class AdminKelolaAkunController(QMainWindow):
         if dialog.exec_():
             self.load_data()
 
-    # =====================================================
+    
     # UBAH AKUN
-    # =====================================================
+    
     def buka_ubah_akun(self):
         id_pengguna = self._get_selected_id()
 
@@ -781,9 +781,9 @@ class AdminKelolaAkunController(QMainWindow):
         if dialog.exec_():
             self.load_data()
 
-    # =====================================================
+    
     # HAPUS AKUN
-    # =====================================================
+    
     def hapus_akun(self):
         id_pengguna = self._get_selected_id()
 
@@ -823,9 +823,9 @@ class AdminKelolaAkunController(QMainWindow):
                     "memiliki relasi data pengajuan peminjaman!"
                 )
 
-    # =====================================================
+    
     # PINDAH HALAMAN
-    # =====================================================
+    
     def _pindah_halaman(self, controller_cls, *args):
         try:
             maximized = self.isMaximized()
@@ -843,9 +843,9 @@ class AdminKelolaAkunController(QMainWindow):
                 self, "Gagal Membuka Halaman", str(error)
             )
 
-    # =====================================================
+    
     # NAVIGASI HALAMAN
-    # =====================================================
+    
     def buka_dashboard(self):
         from controller.dashboard_admin import (
             DashboardAdminController
@@ -886,9 +886,9 @@ class AdminKelolaAkunController(QMainWindow):
             AdminLihatProfilController, self.user
         )
 
-    # =====================================================
+    
     # LOGOUT
-    # =====================================================
+    
     def logout(self):
         reply = QMessageBox.question(
             self,
