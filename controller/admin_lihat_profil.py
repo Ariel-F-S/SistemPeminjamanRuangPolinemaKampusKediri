@@ -58,9 +58,10 @@ class AdminLihatProfilController(_BaseClass):
             self._central = self
 
         # =================================================
-        # SIMPAN GEOMETRY ASLI UI DESIGNER
+        # SIMPAN GEOMETRY & STYLE ASLI UI DESIGNER
         # =================================================
         self._geometry_awal = {}
+        self._style_awal = {}
         self._sedang_mengatur = False
 
         self._simpan_geometry_awal()
@@ -96,8 +97,12 @@ class AdminLihatProfilController(_BaseClass):
             min_h, font_pt, icon_sz, pad_x = 36, 10, 16, 12
 
         for btn in buttons:
-            current_w = max(btn.width(), btn.minimumWidth())
-            target_w = int(current_w * 1.25) if is_max else current_w
+            base_w = (
+                self._geometry_awal[btn].width()
+                if btn in self._geometry_awal
+                else max(btn.width(), btn.minimumWidth())
+            )
+            target_w = int(base_w * 1.25) if is_max else base_w
 
             btn.setMinimumSize(target_w, min_h)
             btn.setMaximumHeight(max(min_h, btn.maximumHeight()))
@@ -107,19 +112,22 @@ class AdminLihatProfilController(_BaseClass):
             font.setPointSize(font_pt)
             btn.setFont(font)
 
-            existing_qss = btn.styleSheet() or ""
-            btn.setStyleSheet(
-                f"{existing_qss}\nQPushButton {{ padding: 4px {pad_x}px; }}"
-            )
+            base_qss = self._style_awal.get(btn, "")
+            if base_qss:
+                btn.setStyleSheet(base_qss)
+            else:
+                btn.setStyleSheet(f"padding: 4px {pad_x}px;")
 
     # =====================================================
-    # SIMPAN GEOMETRY ASLI UI DESIGNER
+    # SIMPAN GEOMETRY & STYLE ASLI UI DESIGNER
     # =====================================================
     def _simpan_geometry_awal(self):
         self._geometry_awal.clear()
+        self._style_awal.clear()
 
         for widget in self._central.findChildren(QWidget):
             self._geometry_awal[widget] = widget.geometry()
+            self._style_awal[widget] = widget.styleSheet() or ""
 
     # =====================================================
     # RESPONSIVE MAXIMIZED
@@ -150,13 +158,6 @@ class AdminLihatProfilController(_BaseClass):
                     max(350, width - 400),
                     32
                 )
-                self.ui.lblHeaderTitle.setStyleSheet(
-                    """
-                    color: #3368A0;
-                    font-weight: bold;
-                    font-size: 18px;
-                    """
-                )
 
             if hasattr(self.ui, "lblHeaderRole"):
                 self.ui.lblHeaderRole.setGeometry(
@@ -164,13 +165,6 @@ class AdminLihatProfilController(_BaseClass):
                     14,
                     280,
                     32
-                )
-                self.ui.lblHeaderRole.setStyleSheet(
-                    """
-                    color: #3368A0;
-                    font-weight: bold;
-                    font-size: 16px;
-                    """
                 )
 
             if hasattr(self.ui, "lineHeader"):
@@ -200,13 +194,6 @@ class AdminLihatProfilController(_BaseClass):
                     24,
                     card_width - 64,
                     34
-                )
-                self.ui.lblCardTitle.setStyleSheet(
-                    """
-                    color: #3368A0;
-                    font-weight: bold;
-                    font-size: 17px;
-                    """
                 )
 
             avatar_size = 150
@@ -256,31 +243,11 @@ class AdminLihatProfilController(_BaseClass):
                 if hasattr(self.ui, lbl_name):
                     lbl = getattr(self.ui, lbl_name)
                     lbl.setGeometry(label_x, y, label_width, row_height)
-                    lbl.setStyleSheet(
-                        """
-                        color: #3368A0;
-                        font-weight: bold;
-                        font-size: 16px;
-                        """
-                    )
 
                 inp_name = input_names[i]
                 if hasattr(self.ui, inp_name):
                     inp = getattr(self.ui, inp_name)
                     inp.setGeometry(input_x, y, input_width, row_height)
-                    inp.setStyleSheet(
-                        """
-                        QLineEdit {
-                            background-color: #F2EFE7;
-                            color: #3368A0;
-                            border: 1px solid #66A3BF;
-                            border-radius: 7px;
-                            padding: 8px 12px;
-                            font-size: 16px;
-                            font-weight: 600;
-                        }
-                        """
-                    )
 
             self._sesuaikan_ukuran_tombol(True)
 

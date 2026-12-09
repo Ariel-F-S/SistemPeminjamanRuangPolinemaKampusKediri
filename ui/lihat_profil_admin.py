@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'lihat_profil_admin.ui'
+# Form implementation generated from reading ui file 'ui\lihat_profil_admin.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -9,26 +9,84 @@
 
 
 from PyQt5 import QtCore, QtGui, QtWidgets
-import resources_rc
 
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
         MainWindow.resize(820, 460)
-        MainWindow.setStyleSheet("QMainWindow { background-color: #121358; }\n"
-"QFrame#cardProfil { background-color: #232F72; border: 1px solid #2F578A; border-radius: 10px; }\n"
-"QLineEdit[readOnly=\"true\"] { background-color: #121358; color: #FFFFFF; border: 1px solid #2F578A; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }")
+        MainWindow.setStyleSheet("QMainWindow {\n"
+"    background-color: #121358;\n"
+"}\n"
+"QWidget#centralwidget {\n"
+"    background-color: #121358;\n"
+"}\n"
+"QMenuBar {\n"
+"    background-color: #121358;\n"
+"    color: #FFFFFF;\n"
+"    border-bottom: 1px solid #2F578A;\n"
+"}\n"
+"QMenuBar::item:selected {\n"
+"    background-color: #232F72;\n"
+"    color: #36ADA3;\n"
+"}\n"
+"QMenu {\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
+"    border: 1px solid #2F578A;\n"
+"}\n"
+"QMenu::item:selected {\n"
+"    background-color: #2F578A;\n"
+"    color: #FFFFFF;\n"
+"}\n"
+"QFrame#cardProfil {\n"
+"    background-color: #FFFFFF;\n"
+"    border: 1px solid #66A3BF;\n"
+"    border-radius: 10px;\n"
+"}\n"
+"QFrame#cardProfil QLabel {\n"
+"    color: #1E293B;\n"
+"    background-color: transparent;\n"
+"}\n"
+"QFrame#cardProfil QLabel#lblCardTitle {\n"
+"    color: #121358;\n"
+"    font-weight: bold;\n"
+"    font-size: 13px;\n"
+"}\n"
+"QFrame#cardProfil QLabel#lblAvatar {\n"
+"    background-color: #232F72;\n"
+"    color: #FFFFFF;\n"
+"    font-size: 26px;\n"
+"    font-weight: bold;\n"
+"    border-radius: 65px;\n"
+"}\n"
+"QFrame#cardProfil QLabel#lblBadgeRole {\n"
+"    background-color: #36ADA3;\n"
+"    color: #FFFFFF;\n"
+"    font-weight: bold;\n"
+"    font-size: 12px;\n"
+"    border-radius: 14px;\n"
+"}\n"
+"QLineEdit[readOnly=\"true\"],\n"
+"QFrame#cardProfil QLineEdit {\n"
+"    background-color: #F4F7F6;\n"
+"    color: #1E293B;\n"
+"    border: 1px solid #66A3BF;\n"
+"    border-radius: 6px;\n"
+"    padding: 6px 10px;\n"
+"    font-size: 13px;\n"
+"    font-weight: 600;\n"
+"}")
         self.centralwidget = QtWidgets.QWidget(MainWindow)
         self.centralwidget.setObjectName("centralwidget")
         self.lblHeaderTitle = QtWidgets.QLabel(self.centralwidget)
         self.lblHeaderTitle.setGeometry(QtCore.QRect(20, 12, 480, 24))
-        self.lblHeaderTitle.setStyleSheet("color: #36ADA3; font-weight: bold; font-size: 14px;")
+        self.lblHeaderTitle.setStyleSheet("color: #36ADA3; font-weight: bold; font-size: 14px; background-color: transparent;")
         self.lblHeaderTitle.setObjectName("lblHeaderTitle")
         self.lblHeaderRole = QtWidgets.QLabel(self.centralwidget)
         self.lblHeaderRole.setGeometry(QtCore.QRect(580, 12, 220, 24))
         self.lblHeaderRole.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter)
-        self.lblHeaderRole.setStyleSheet("color: #36ADA3; font-weight: bold; font-size: 13px;")
+        self.lblHeaderRole.setStyleSheet("color: #36ADA3; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lblHeaderRole.setObjectName("lblHeaderRole")
         self.lineHeader = QtWidgets.QFrame(self.centralwidget)
         self.lineHeader.setGeometry(QtCore.QRect(20, 40, 780, 2))
@@ -41,64 +99,70 @@ class Ui_MainWindow(object):
         self.cardProfil.setObjectName("cardProfil")
         self.lblCardTitle = QtWidgets.QLabel(self.cardProfil)
         self.lblCardTitle.setGeometry(QtCore.QRect(24, 18, 350, 22))
-        self.lblCardTitle.setStyleSheet("color: #36ADA3; font-weight: bold; font-size: 13px;")
+        self.lblCardTitle.setStyleSheet("color: #121358; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lblCardTitle.setObjectName("lblCardTitle")
         self.lblAvatar = QtWidgets.QLabel(self.cardProfil)
         self.lblAvatar.setGeometry(QtCore.QRect(35, 65, 130, 130))
         self.lblAvatar.setAlignment(QtCore.Qt.AlignCenter)
-        self.lblAvatar.setStyleSheet("background-color: #36ADA3; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;")
+        self.lblAvatar.setStyleSheet("background-color: #232F72; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;")
         self.lblAvatar.setObjectName("lblAvatar")
         self.lblBadgeRole = QtWidgets.QLabel(self.cardProfil)
         self.lblBadgeRole.setGeometry(QtCore.QRect(35, 210, 130, 28))
         self.lblBadgeRole.setAlignment(QtCore.Qt.AlignCenter)
-        self.lblBadgeRole.setStyleSheet("background-color: #2F578A; color: #FFFFFF; font-weight: bold; font-size: 12px; border-radius: 14px;")
+        self.lblBadgeRole.setStyleSheet("background-color: #36ADA3; color: #FFFFFF; font-weight: bold; font-size: 12px; border-radius: 14px;")
         self.lblBadgeRole.setObjectName("lblBadgeRole")
         self.lbl1 = QtWidgets.QLabel(self.cardProfil)
         self.lbl1.setGeometry(QtCore.QRect(200, 65, 150, 32))
-        self.lbl1.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl1.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl1.setObjectName("lbl1")
         self.txtNama = QtWidgets.QLineEdit(self.cardProfil)
         self.txtNama.setGeometry(QtCore.QRect(360, 65, 390, 34))
+        self.txtNama.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtNama.setReadOnly(True)
         self.txtNama.setObjectName("txtNama")
         self.lbl2 = QtWidgets.QLabel(self.cardProfil)
         self.lbl2.setGeometry(QtCore.QRect(200, 112, 150, 32))
-        self.lbl2.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl2.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl2.setObjectName("lbl2")
         self.txtUsername = QtWidgets.QLineEdit(self.cardProfil)
         self.txtUsername.setGeometry(QtCore.QRect(360, 112, 390, 34))
+        self.txtUsername.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtUsername.setReadOnly(True)
         self.txtUsername.setObjectName("txtUsername")
         self.lbl3 = QtWidgets.QLabel(self.cardProfil)
         self.lbl3.setGeometry(QtCore.QRect(200, 159, 150, 32))
-        self.lbl3.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl3.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl3.setObjectName("lbl3")
         self.txtNip = QtWidgets.QLineEdit(self.cardProfil)
         self.txtNip.setGeometry(QtCore.QRect(360, 159, 390, 34))
+        self.txtNip.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtNip.setReadOnly(True)
         self.txtNip.setObjectName("txtNip")
         self.lbl4 = QtWidgets.QLabel(self.cardProfil)
         self.lbl4.setGeometry(QtCore.QRect(200, 206, 150, 32))
-        self.lbl4.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl4.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl4.setObjectName("lbl4")
         self.txtEmail = QtWidgets.QLineEdit(self.cardProfil)
         self.txtEmail.setGeometry(QtCore.QRect(360, 206, 390, 34))
+        self.txtEmail.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtEmail.setReadOnly(True)
         self.txtEmail.setObjectName("txtEmail")
         self.lbl5 = QtWidgets.QLabel(self.cardProfil)
         self.lbl5.setGeometry(QtCore.QRect(200, 253, 150, 32))
-        self.lbl5.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl5.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl5.setObjectName("lbl5")
         self.txtNoTelepon = QtWidgets.QLineEdit(self.cardProfil)
         self.txtNoTelepon.setGeometry(QtCore.QRect(360, 253, 390, 34))
+        self.txtNoTelepon.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtNoTelepon.setReadOnly(True)
         self.txtNoTelepon.setObjectName("txtNoTelepon")
         self.lbl6 = QtWidgets.QLabel(self.cardProfil)
         self.lbl6.setGeometry(QtCore.QRect(200, 300, 150, 32))
-        self.lbl6.setStyleSheet("color: #FFFFFF; font-weight: bold; font-size: 13px;")
+        self.lbl6.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;")
         self.lbl6.setObjectName("lbl6")
         self.txtStatus = QtWidgets.QLineEdit(self.cardProfil)
         self.txtStatus.setGeometry(QtCore.QRect(360, 300, 390, 34))
+        self.txtStatus.setStyleSheet("background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;")
         self.txtStatus.setReadOnly(True)
         self.txtStatus.setObjectName("txtStatus")
         MainWindow.setCentralWidget(self.centralwidget)
@@ -157,13 +221,3 @@ class Ui_MainWindow(object):
         self.actionMonitoringPeminjaman.setText(_translate("MainWindow", "Monitoring Peminjaman"))
         self.actionLihatProfil.setText(_translate("MainWindow", "Lihat Profil"))
         self.actionLogout.setText(_translate("MainWindow", "Logout"))
-
-
-if __name__ == "__main__":
-    import sys
-    app = QtWidgets.QApplication(sys.argv)
-    MainWindow = QtWidgets.QMainWindow()
-    ui = Ui_MainWindow()
-    ui.setupUi(MainWindow)
-    MainWindow.show()
-    sys.exit(app.exec_())
