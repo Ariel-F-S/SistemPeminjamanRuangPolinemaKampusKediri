@@ -49,6 +49,18 @@ class OkiRiwayatPengajuanController(_BaseClass):
         if isinstance(lbl_oki, QLabel):
             lbl_oki.setText(f"OKI: {nama_oki}")
 
+        self._geometry_garis_header_awal = (
+            self.ui.garisHeader.geometry()
+            if hasattr(self.ui, "garisHeader") and self.ui.garisHeader is not None
+            else None
+        )
+
+        self._geometry_garis_filter_awal = (
+            self.ui.garisFilter.geometry()
+            if hasattr(self.ui, "garisFilter") and self.ui.garisFilter is not None
+            else None
+        )
+
         daftar_cmb = self.findChildren(QComboBox)
         self.cmb_status = daftar_cmb[0] if daftar_cmb else None
 
@@ -77,6 +89,30 @@ class OkiRiwayatPengajuanController(_BaseClass):
         self.tabel = daftar_tbl[0] if daftar_tbl else None
 
         if self.tabel:
+            self.tabel.setStyleSheet("""
+                QTableWidget {
+                    background-color: #FFFFFF;
+                    alternate-background-color: #F4F7FA;
+                    color: #111827;
+                    gridline-color: #D8E1EB;
+                    border: 2px solid #2F578A;
+                    border-radius: 6px;
+                    selection-background-color: #CBE7E3;
+                    selection-color: #111827;
+                }
+                QTableWidget::item {
+                    color: #111827;
+                    padding: 4px;
+                }
+                QHeaderView::section {
+                    background-color: #36ADA3;
+                    color: #FFFFFF;
+                    font-weight: bold;
+                    padding: 4px;
+                    border: none;
+                }
+            """)
+
             self.tabel.setColumnCount(6)
 
             self.tabel.setHorizontalHeaderLabels([
@@ -100,6 +136,8 @@ class OkiRiwayatPengajuanController(_BaseClass):
 
             self.tabel.verticalHeader().setVisible(False)
             self.tabel.setWordWrap(True)
+            self.tabel.setAlternatingRowColors(False)
+            self.tabel.setSortingEnabled(False)
 
             self.tabel.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -158,6 +196,31 @@ class OkiRiwayatPengajuanController(_BaseClass):
         QTimer.singleShot(0, self._perbarui_layout_tabel)
         QTimer.singleShot(80, self._perbarui_layout_tabel)
         QTimer.singleShot(180, self._perbarui_layout_tabel)
+
+    def _rapikan_garis(self, maximized):
+        kanan_tabel = (
+            self.tabel.x() + self.tabel.width()
+            if self.tabel is not None
+            else None
+        )
+
+        for garis, geo_awal in (
+            (getattr(self.ui, "garisHeader", None), self._geometry_garis_header_awal),
+            (getattr(self.ui, "garisFilter", None), self._geometry_garis_filter_awal),
+        ):
+            if garis is None or geo_awal is None:
+                continue
+
+            if not maximized:
+                garis.setGeometry(geo_awal)
+            elif kanan_tabel is not None and kanan_tabel > geo_awal.x():
+                garis.setGeometry(
+                    geo_awal.x(),
+                    geo_awal.y(),
+                    max(geo_awal.width(), kanan_tabel - geo_awal.x()),
+                    geo_awal.height()
+                )
+            garis.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
         lbl = getattr(self.ui, "lblOki", None)
@@ -366,6 +429,8 @@ class OkiRiwayatPengajuanController(_BaseClass):
                     tinggi
                 )
 
+            self._rapikan_garis(True)
+
             self.tabel.setHorizontalScrollBarPolicy(
                 Qt.ScrollBarAlwaysOff
             )
@@ -399,6 +464,8 @@ class OkiRiwayatPengajuanController(_BaseClass):
                 self.tabel.setGeometry(
                     self._geometry_tabel_normal
                 )
+
+            self._rapikan_garis(False)
 
             self.tabel.setHorizontalScrollBarPolicy(
                 Qt.ScrollBarAsNeeded
@@ -516,7 +583,7 @@ class OkiRiwayatPengajuanController(_BaseClass):
                 params.append(status_filter)
 
             sql += """
-                ORDER BY p.id_pengajuan DESC
+                ORDER BY p.id_pengajuan ASC
             """
 
             cursor.execute(

@@ -420,7 +420,6 @@ class BmnKelolaRuangController(_BaseClass):
         self.user = user_data or {}
         self.win = None
 
-        # Simpan geometry asli dari file UI.
         self._geometry_tabel_awal = None
         self._geometry_tombol_awal = {}
         self._geometry_filter_awal = {}
@@ -430,6 +429,9 @@ class BmnKelolaRuangController(_BaseClass):
         self._lbl_bmn = None
         self._geometry_lbl_bmn_awal = None
         self._btn_cari = None
+        self._tombol_tambah = None
+        self._tombol_ubah = None
+        self._tombol_hapus = None
         self._sidebar_buttons = []
         self._label_konten = []
 
@@ -438,7 +440,6 @@ class BmnKelolaRuangController(_BaseClass):
         if tabel_awal is not None:
             self._geometry_tabel_awal = tabel_awal.geometry()
 
-        # Deteksi tombol navigasi sidebar dan simpan posisi/font awalnya.
         kandidat_nav = []
         for nama_btn in (
             "pushButton",
@@ -466,19 +467,22 @@ class BmnKelolaRuangController(_BaseClass):
             self._geometry_nav_awal[btn_nav] = btn_nav.geometry()
             self._font_nav_awal[btn_nav] = QFont(btn_nav.font())
 
-        # Simpan posisi tombol aksi yang akan diatur saat maximize.
         for tombol in self.findChildren(QPushButton):
             teks = tombol.text().lower().strip()
 
             if "cari" in teks and self._btn_cari is None:
                 self._btn_cari = tombol
 
-            if (
-                "ubah ruang" in teks
-                or "edit ruang" in teks
-                or "hapus ruang" in teks
-                or "tambah ruang baru" in teks
-            ):
+            if "tambah ruang baru" in teks and self._tombol_tambah is None:
+                self._tombol_tambah = tombol
+                self._geometry_tombol_awal[tombol] = tombol.geometry()
+
+            elif ("ubah ruang" in teks or "edit ruang" in teks) and self._tombol_ubah is None:
+                self._tombol_ubah = tombol
+                self._geometry_tombol_awal[tombol] = tombol.geometry()
+
+            elif "hapus ruang" in teks and self._tombol_hapus is None:
+                self._tombol_hapus = tombol
                 self._geometry_tombol_awal[tombol] = tombol.geometry()
 
         nama_bmn = self.user.get("nama", "Petugas BMN")
@@ -526,7 +530,6 @@ class BmnKelolaRuangController(_BaseClass):
             elif teks_lbl == "gedung" and self._lbl_gedung is None:
                 self._lbl_gedung = lbl
 
-            # Simpan label judul konten (bukan header atas, bukan role BMN, bukan label filter inline)
             if lbl is not self._lbl_bmn and lbl.geometry().y() >= 55:
                 self._label_konten.append(lbl)
                 self._geometry_label_konten_awal[lbl] = lbl.geometry()
@@ -568,7 +571,6 @@ class BmnKelolaRuangController(_BaseClass):
             header.setMinimumHeight(34)
             header.setDefaultAlignment(Qt.AlignCenter)
 
-            # Tinggi baris normal agar tidak melebar berlebih
             v_header = self.tabel.verticalHeader()
             v_header.setVisible(False)
             v_header.setSectionResizeMode(QHeaderView.Fixed)
@@ -647,15 +649,15 @@ class BmnKelolaRuangController(_BaseClass):
         if not self._sidebar_buttons:
             return 160
 
-        lebar_sidebar = 200 if maximized else 165
+        lebar_sidebar = 200 if maximized else 155
         tinggi_btn = 42 if maximized else 36
         jarak_btn = 14 if maximized else 12
-        font_pt = 11.0 if maximized else 10.0
-        icon_size = 18 if maximized else 16
+        font_pt = 11.0 if maximized else 9.5
+        icon_size = 18 if maximized else 15
 
         pertama = self._sidebar_buttons[0]
         geo_awal = self._geometry_nav_awal.get(pertama, pertama.geometry())
-        x_sidebar = max(20, geo_awal.x())
+        x_sidebar = max(16, min(geo_awal.x(), 20))
         y_sidebar = geo_awal.y()
 
         for index, button in enumerate(self._sidebar_buttons):
@@ -671,7 +673,7 @@ class BmnKelolaRuangController(_BaseClass):
         return x_sidebar + lebar_sidebar
 
     def _rapikan_label_konten(self, maximized, kanan_sidebar):
-        x_konten = kanan_sidebar + 20
+        x_konten = kanan_sidebar + (20 if maximized else 16)
         y_judul_terendah = None
 
         for lbl in self._label_konten:
@@ -705,39 +707,62 @@ class BmnKelolaRuangController(_BaseClass):
         if ref_geo is None:
             return
 
-        tinggi_kontrol = 36 if maximized else 32
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self
+        lebar_central = central.width() if central is not None else self.width()
+
+        tinggi_kontrol = 36 if maximized else 30
         y_baris = max(ref_geo.y(), y_minimum) if y_minimum is not None else ref_geo.y()
-        x_cursor = (kanan_sidebar + 20) if kanan_sidebar is not None else max(195, ref_geo.x())
+        x_cursor = (kanan_sidebar + (20 if maximized else 16)) if kanan_sidebar is not None else max(180, ref_geo.x())
+        batas_kanan = max(x_cursor + 420, lebar_central - (20 if maximized else 16))
+
+        lebar_lbl_cari = 98 if maximized else 82
+        gap_lbl_inp = 10 if maximized else 6
+        gap_inp_gedung = 22 if maximized else 12
+        lebar_lbl_gedung = 66 if maximized else 52
+        gap_lbl_cmb = 8 if maximized else 6
+        lebar_btn_cari = 104 if maximized else 66
+        gap_cmb_btn = 14 if maximized else 8
+
+        lebar_tetap_kanan = (
+            gap_inp_gedung
+            + lebar_lbl_gedung
+            + gap_lbl_cmb
+            + gap_cmb_btn
+            + lebar_btn_cari
+        )
+
+        if maximized:
+            lebar_inp = 280
+            lebar_cmb = 175
+        else:
+            sisa_dinamis = max(230, batas_kanan - x_cursor - lebar_lbl_cari - gap_lbl_inp - lebar_tetap_kanan)
+            lebar_inp = max(145, int(sisa_dinamis * 0.58))
+            lebar_cmb = max(105, sisa_dinamis - lebar_inp)
 
         if self._lbl_cari_ruang is not None:
-            lebar_lbl = 98 if maximized else 90
             self._lbl_cari_ruang.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-            self._lbl_cari_ruang.setGeometry(x_cursor, y_baris, lebar_lbl, tinggi_kontrol)
+            self._lbl_cari_ruang.setGeometry(x_cursor, y_baris, lebar_lbl_cari, tinggi_kontrol)
             self._lbl_cari_ruang.raise_()
-            x_cursor += lebar_lbl + 10
+            x_cursor += lebar_lbl_cari + gap_lbl_inp
 
         if self.inp_cari is not None:
-            lebar_inp = 280 if maximized else 210
             self.inp_cari.setGeometry(x_cursor, y_baris, lebar_inp, tinggi_kontrol)
             self.inp_cari.raise_()
-            x_cursor += lebar_inp + 22
+            x_cursor += lebar_inp + gap_inp_gedung
 
         if self._lbl_gedung is not None:
-            lebar_gedung = 66 if maximized else 60
             self._lbl_gedung.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-            self._lbl_gedung.setGeometry(x_cursor, y_baris, lebar_gedung, tinggi_kontrol)
+            self._lbl_gedung.setGeometry(x_cursor, y_baris, lebar_lbl_gedung, tinggi_kontrol)
             self._lbl_gedung.raise_()
-            x_cursor += lebar_gedung + 8
+            x_cursor += lebar_lbl_gedung + gap_lbl_cmb
 
         if self.cmb_gedung is not None:
-            lebar_cmb = 175 if maximized else 145
             self.cmb_gedung.setGeometry(x_cursor, y_baris, lebar_cmb, tinggi_kontrol)
             self.cmb_gedung.raise_()
-            x_cursor += lebar_cmb + 14
+            x_cursor += lebar_cmb + gap_cmb_btn
 
         if self._btn_cari is not None:
-            lebar_btn = 104 if maximized else 92
-            self._btn_cari.setGeometry(x_cursor, y_baris, lebar_btn, tinggi_kontrol)
+            self._btn_cari.setGeometry(x_cursor, y_baris, lebar_btn_cari, tinggi_kontrol)
             self._btn_cari.raise_()
 
     def _setup_table_style(self):
@@ -1202,7 +1227,7 @@ class BmnKelolaRuangController(_BaseClass):
     def _sesuaikan_tabel_maximize(self):
         """
         Mengatur navigasi, label konten, filter, tabel, dan tombol saat maximize.
-        Saat normal (minimize/restore), geometry kembali ke awal dan kolom diatur normal.
+        Saat normal (minimize/restore), geometry kembali rapi di dalam jendela normal.
         """
 
         tabel = getattr(self, "tabel", None)
@@ -1211,21 +1236,48 @@ class BmnKelolaRuangController(_BaseClass):
         if tabel is None or central is None:
             return
 
-        # Window normal: rapikan navigasi, label & filter, kembalikan tabel & tombol aksi ke awal.
         if not self.isMaximized():
             kanan_nav = self._rapikan_navigasi_sidebar(False)
             self._rapikan_lbl_bmn(False)
             y_filter = self._rapikan_label_konten(False, kanan_nav)
             self._rapikan_baris_filter(False, kanan_nav, y_filter)
 
+            posisi_x_norm = kanan_nav + 16
+            lebar_norm = max(300, central.width() - posisi_x_norm - 16)
+
+            y_tambah_norm = (y_filter + 38) if y_filter is not None else 148
+            if self._tombol_tambah is not None:
+                geo_tambah = self._geometry_tombol_awal.get(
+                    self._tombol_tambah, self._tombol_tambah.geometry()
+                )
+                w_tambah = min(geo_tambah.width(), max(150, lebar_norm))
+                h_tambah = geo_tambah.height() or 30
+                x_tambah = posisi_x_norm + max(0, lebar_norm - w_tambah)
+                self._tombol_tambah.setGeometry(x_tambah, y_tambah_norm, w_tambah, h_tambah)
+                self._tombol_tambah.raise_()
+
             if self._geometry_tabel_awal is not None:
                 geo_tbl = self._geometry_tabel_awal
-                posisi_x_norm = kanan_nav + 20
-                lebar_norm = max(300, central.width() - posisi_x_norm - 20)
-                tabel.setGeometry(posisi_x_norm, geo_tbl.y(), lebar_norm, geo_tbl.height())
+                y_tbl_norm = y_tambah_norm + ((self._tombol_tambah.height() + 8) if self._tombol_tambah is not None else 0)
+                tinggi_norm = max(140, min(geo_tbl.height(), central.height() - y_tbl_norm - 58))
+                tabel.setGeometry(posisi_x_norm, y_tbl_norm, lebar_norm, tinggi_norm)
+                tabel.raise_()
 
-            for tombol, geometry in self._geometry_tombol_awal.items():
-                tombol.setGeometry(geometry)
+                y_aksi_norm = y_tbl_norm + tinggi_norm + 10
+                if self._tombol_ubah is not None and self._tombol_hapus is not None:
+                    geo_u = self._geometry_tombol_awal.get(self._tombol_ubah, self._tombol_ubah.geometry())
+                    geo_h = self._geometry_tombol_awal.get(self._tombol_hapus, self._tombol_hapus.geometry())
+                    w_u = geo_u.width() or 115
+                    h_u = geo_u.height() or 30
+                    w_h = geo_h.width() or 115
+                    h_h = geo_h.height() or 30
+                    jarak = 24
+                    total_w = w_u + w_h + jarak
+                    x_u = posisi_x_norm + max(0, (lebar_norm - total_w) // 2)
+                    self._tombol_ubah.setGeometry(x_u, y_aksi_norm, w_u, h_u)
+                    self._tombol_hapus.setGeometry(x_u + w_u + jarak, y_aksi_norm, w_h, h_h)
+                    self._tombol_ubah.raise_()
+                    self._tombol_hapus.raise_()
 
             for r in range(tabel.rowCount()):
                 tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
@@ -1247,7 +1299,6 @@ class BmnKelolaRuangController(_BaseClass):
         y_filter = self._rapikan_label_konten(True, kanan_nav)
         self._rapikan_baris_filter(True, kanan_nav, y_filter)
 
-        # Posisi tabel mengikuti lebar sidebar navigasi.
         posisi_x = kanan_nav + 20
         posisi_y = max(190, (y_filter + 44) if y_filter is not None else 190)
 
@@ -1267,33 +1318,26 @@ class BmnKelolaRuangController(_BaseClass):
         for r in range(tabel.rowCount()):
             tabel.setRowHeight(r, TINGGI_BARIS_NORMAL)
 
-        # Cari tombol berdasarkan teks UI.
-        tombol_ubah = None
-        tombol_hapus = None
-        tombol_tambah = None
+        tombol_ubah = self._tombol_ubah
+        tombol_hapus = self._tombol_hapus
+        tombol_tambah = self._tombol_tambah
 
-        for tombol in self.findChildren(QPushButton):
-            teks = tombol.text().lower()
+        if tombol_ubah is None or tombol_hapus is None or tombol_tambah is None:
+            for tombol in self.findChildren(QPushButton):
+                teks = tombol.text().lower()
+                if ("ubah ruang" in teks or "edit ruang" in teks) and tombol_ubah is None:
+                    tombol_ubah = tombol
+                elif "hapus ruang" in teks and tombol_hapus is None:
+                    tombol_hapus = tombol
+                elif "tambah ruang baru" in teks and tombol_tambah is None:
+                    tombol_tambah = tombol
 
-            if "ubah ruang" in teks or "edit ruang" in teks:
-                tombol_ubah = tombol
-
-            elif "hapus ruang" in teks:
-                tombol_hapus = tombol
-
-            elif "tambah ruang baru" in teks:
-                tombol_tambah = tombol
-
-        # Tombol tambah berada di kanan atas tabel.
         if tombol_tambah is not None:
             tombol_tambah.move(
-                posisi_x
-                + lebar_tabel
-                - tombol_tambah.width(),
+                posisi_x + lebar_tabel - tombol_tambah.width(),
                 140
             )
 
-        # Tombol ubah dan hapus sejajar di bawah tabel.
         posisi_tombol_y = (
             posisi_y
             + tinggi_tabel

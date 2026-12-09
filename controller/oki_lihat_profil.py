@@ -4,6 +4,7 @@ from PyQt5.QtWidgets import (
     QMessageBox,
     QLineEdit,
     QLabel,
+    QFrame,
     QAction
 )
 from PyQt5.QtCore import Qt, QTimer
@@ -23,16 +24,10 @@ class OkiLihatProfilController(_BaseClass):
         self.user = user_data or {}
         self.win = None
 
-        # =================================================
-        # CENTRAL WIDGET
-        # =================================================
         self._central = self.centralWidget()
         if self._central is None:
             self._central = self
 
-        # =================================================
-        # SIMPAN GEOMETRY ASLI UI DESIGNER
-        # =================================================
         self._geometry_awal = {}
         self._sedang_mengatur = False
 
@@ -41,14 +36,12 @@ class OkiLihatProfilController(_BaseClass):
         for w in self.findChildren(QLineEdit):
             w.setReadOnly(True)
 
+        self._terapkan_gaya_profil(maximized=False)
         self._setup_menubar()
         self.load_profil()
 
         QTimer.singleShot(0, self._perbarui_tampilan_responsif)
 
-    # =====================================================
-    # SIMPAN GEOMETRY ASLI UI DESIGNER
-    # =====================================================
     def _simpan_geometry_awal(self):
         self._geometry_awal.clear()
 
@@ -69,9 +62,129 @@ class OkiLihatProfilController(_BaseClass):
 
         return None
 
-    # =====================================================
-    # RESPONSIVE MAXIMIZED (SEJAJAR PROFIL ADMIN)
-    # =====================================================
+    def _terapkan_gaya_profil(self, maximized=False):
+        card_profil = self._cari_widget(
+            ["cardProfil", "frameProfil", "frameCard", "groupBoxProfil"],
+            widget_type=QFrame
+        )
+        if card_profil is not None:
+            card_profil.setStyleSheet(
+                """
+                QFrame {
+                    background-color: #FFFFFF;
+                    border: 1px solid #D8E1EB;
+                    border-radius: 12px;
+                }
+                """
+            )
+
+        lbl_card_title = self._cari_widget(
+            ["lblCardTitle", "lblJudulCard", "lblSubJudul"],
+            widget_type=QLabel
+        )
+        if lbl_card_title is not None:
+            font_px = 17 if maximized else 13
+            lbl_card_title.setStyleSheet(
+                f"""
+                background-color: transparent;
+                border: none;
+                color: #111827;
+                font-weight: bold;
+                font-size: {font_px}px;
+                """
+            )
+
+        lbl_avatar = self._cari_widget(
+            ["lblAvatar", "lblLogo", "lblFoto"],
+            widget_type=QLabel
+        )
+        if lbl_avatar is not None:
+            size_px = 150 if maximized else 130
+            radius_px = size_px // 2
+            font_px = 30 if maximized else 24
+            lbl_avatar.setAlignment(Qt.AlignCenter)
+            lbl_avatar.setStyleSheet(
+                f"""
+                background-color: #121358;
+                color: #FFFFFF;
+                font-size: {font_px}px;
+                font-weight: bold;
+                border-radius: {radius_px}px;
+                border: none;
+                """
+            )
+
+        lbl_badge = self._cari_widget(
+            ["lblBadgeRole", "lblRoleBadge", "lblBadge"],
+            widget_type=QLabel
+        )
+        if lbl_badge is not None:
+            radius_px = 18 if maximized else 14
+            font_px = 13 if maximized else 12
+            lbl_badge.setAlignment(Qt.AlignCenter)
+            lbl_badge.setStyleSheet(
+                f"""
+                background-color: #36ADA3;
+                color: #FFFFFF;
+                font-weight: bold;
+                font-size: {font_px}px;
+                border-radius: {radius_px}px;
+                border: none;
+                """
+            )
+
+        label_names = ["lbl1", "lbl2", "lbl3", "lbl4", "lbl5", "lbl6"]
+        input_names = [
+            "txtNamaOrganisasi",
+            "txtUsername",
+            "txtPenanggungJawab",
+            "txtNimKetua",
+            "txtEmail",
+            "txtNoTelepon"
+        ]
+
+        label_font_px = 15 if maximized else 13
+        input_font_px = 15 if maximized else 13
+        pad_v = 8 if maximized else 6
+        pad_h = 12 if maximized else 10
+
+        for i in range(6):
+            lbl = self._cari_widget(
+                [label_names[i]],
+                fallback_index=i + 4,
+                widget_type=QLabel
+            )
+            if lbl is not None:
+                lbl.setStyleSheet(
+                    f"""
+                    background-color: transparent;
+                    border: none;
+                    color: #111827;
+                    font-weight: bold;
+                    font-size: {label_font_px}px;
+                    """
+                )
+
+            inp = self._cari_widget(
+                [input_names[i]],
+                fallback_index=i,
+                widget_type=QLineEdit
+            )
+            if inp is not None:
+                inp.setStyleSheet(
+                    f"""
+                    QLineEdit {{
+                        background-color: #F4F7FA;
+                        color: #111827;
+                        border: 1px solid #CBD5E1;
+                        border-radius: 7px;
+                        padding: {pad_v}px {pad_h}px;
+                        font-size: {input_font_px}px;
+                        font-weight: 600;
+                    }}
+                    """
+                )
+
     def _atur_responsif_max(self):
         if self._sedang_mengatur:
             return
@@ -103,7 +216,7 @@ class OkiLihatProfilController(_BaseClass):
                 )
                 lbl_header_title.setStyleSheet(
                     """
-                    color: #3368A0;
+                    color: #36ADA3;
                     font-weight: bold;
                     font-size: 18px;
                     """
@@ -123,7 +236,7 @@ class OkiLihatProfilController(_BaseClass):
                 lbl_header_role.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 lbl_header_role.setStyleSheet(
                     """
-                    color: #3368A0;
+                    color: #36ADA3;
                     font-weight: bold;
                     font-size: 16px;
                     """
@@ -166,13 +279,6 @@ class OkiLihatProfilController(_BaseClass):
                     24,
                     card_width - 64,
                     34
-                )
-                lbl_card_title.setStyleSheet(
-                    """
-                    color: #3368A0;
-                    font-weight: bold;
-                    font-size: 17px;
-                    """
                 )
 
             avatar_size = 150
@@ -233,13 +339,6 @@ class OkiLihatProfilController(_BaseClass):
                 )
                 if lbl is not None:
                     lbl.setGeometry(label_x, y, label_width, row_height)
-                    lbl.setStyleSheet(
-                        """
-                        color: #3368A0;
-                        font-weight: bold;
-                        font-size: 16px;
-                        """
-                    )
 
                 inp = self._cari_widget(
                     [input_names[i]],
@@ -248,26 +347,12 @@ class OkiLihatProfilController(_BaseClass):
                 )
                 if inp is not None:
                     inp.setGeometry(input_x, y, input_width, row_height)
-                    inp.setStyleSheet(
-                        """
-                        QLineEdit {
-                            background-color: #F2EFE7;
-                            color: #3368A0;
-                            border: 1px solid #66A3BF;
-                            border-radius: 7px;
-                            padding: 8px 12px;
-                            font-size: 16px;
-                            font-weight: 600;
-                        }
-                        """
-                    )
+
+            self._terapkan_gaya_profil(maximized=True)
 
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
-    # KEMBALIKAN GEOMETRY ASLI
-    # =====================================================
     def _kembalikan_geometry_awal(self):
         if self._sedang_mengatur:
             return
@@ -278,6 +363,7 @@ class OkiLihatProfilController(_BaseClass):
             for widget, geometry in self._geometry_awal.items():
                 if widget is not None:
                     widget.setGeometry(geometry)
+            self._terapkan_gaya_profil(maximized=False)
         finally:
             self._sedang_mengatur = False
 
@@ -351,35 +437,50 @@ class OkiLihatProfilController(_BaseClass):
         if hasattr(self.ui, "txtNoTelepon"):
             self.ui.txtNoTelepon.setText(str(no_telepon or "-"))
 
+    def _pindah_halaman(self, controller_baru):
+        sedang_max = self.isMaximized()
+        geometri_normal = self.normalGeometry()
+
+        self.win = controller_baru
+
+        if sedang_max:
+            self.win.showMaximized()
+            if hasattr(self.win, "_perbarui_layout_tabel"):
+                QTimer.singleShot(0, self.win._perbarui_layout_tabel)
+                QTimer.singleShot(80, self.win._perbarui_layout_tabel)
+                QTimer.singleShot(180, self.win._perbarui_layout_tabel)
+            elif hasattr(self.win, "_atur_responsif_max"):
+                QTimer.singleShot(0, self.win._atur_responsif_max)
+                QTimer.singleShot(80, self.win._atur_responsif_max)
+                QTimer.singleShot(180, self.win._atur_responsif_max)
+        else:
+            if geometri_normal.isValid() and not geometri_normal.isEmpty():
+                self.win.setGeometry(geometri_normal)
+            self.win.show()
+
+        self.win.raise_()
+        self.win.activateWindow()
+        self.close()
+
     def buka_dashboard(self):
         from controller.dashboard_oki import DashboardOKIController
-        self.win = DashboardOKIController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(DashboardOKIController(self.user))
 
     def buka_daftar_ruang(self):
         from controller.oki_lihat_ruang import OkiLihatRuangController
-        self.win = OkiLihatRuangController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(OkiLihatRuangController(self.user))
 
     def buka_ajukan_pinjam(self):
         from controller.oki_ajukan_peminjaman import OkiAjukanPeminjamanController
-        self.win = OkiAjukanPeminjamanController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(OkiAjukanPeminjamanController(self.user))
 
     def buka_riwayat(self):
         from controller.oki_riwayat_pengajuan import OkiRiwayatPengajuanController
-        self.win = OkiRiwayatPengajuanController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(OkiRiwayatPengajuanController(self.user))
 
     def buka_jadwal(self):
         from controller.oki_jadwal_disetujui import OKIJadwalDisetujuiController
-        self.win = OKIJadwalDisetujuiController(self.user)
-        self.win.show()
-        self.close()
+        self._pindah_halaman(OKIJadwalDisetujuiController(self.user))
 
     def logout(self):
         reply = QMessageBox.question(

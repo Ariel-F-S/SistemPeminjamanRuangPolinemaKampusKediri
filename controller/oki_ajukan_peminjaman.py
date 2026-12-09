@@ -42,6 +42,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
         self.user = user_data or {}
         self.win = None
+        self._sedang_mengatur = False
 
         self.id_ruang_terpilih = id_ruang_terpilih
         self.kode_ruang_terpilih = kode_ruang_terpilih
@@ -83,6 +84,24 @@ class OkiAjukanPeminjamanController(QMainWindow):
             else None
         )
 
+        self._geometry_garis_sidebar_awal = (
+            self.ui.garisSidebar.geometry()
+            if hasattr(self.ui, "garisSidebar") and self.ui.garisSidebar is not None
+            else None
+        )
+
+        self._geometry_garis_header_awal = (
+            self.ui.garisHeader.geometry()
+            if hasattr(self.ui, "garisHeader") and self.ui.garisHeader is not None
+            else None
+        )
+
+        self._geometry_garis_tengah_awal = (
+            self.ui.garisTengah.geometry()
+            if hasattr(self.ui, "garisTengah") and self.ui.garisTengah is not None
+            else None
+        )
+
         self._lbl_catatan_jadwal = self._temukan_label_catatan_jadwal()
         self._geometry_catatan_awal = (
             self._lbl_catatan_jadwal.geometry()
@@ -109,6 +128,9 @@ class OkiAjukanPeminjamanController(QMainWindow):
             - self._geometry_tabel_awal.bottom()
         ) if parent_tabel is not None else 28
 
+        self._rapikan_label_ruang_tgl()
+        self._rapikan_status_hasil(maximized=False)
+
         self.setup_table()
         self.connect_signals()
         self.load_daftar_ruang()
@@ -116,6 +138,115 @@ class OkiAjukanPeminjamanController(QMainWindow):
         QTimer.singleShot(0, self._inisialisasi_layout)
         QTimer.singleShot(80, self._inisialisasi_layout)
         QTimer.singleShot(180, self._inisialisasi_layout)
+
+    def _rapikan_label_ruang_tgl(self):
+        if hasattr(self.ui, "lblRuangTgl") and self.ui.lblRuangTgl is not None:
+            teks = self.ui.lblRuangTgl.text() or ""
+            if "&&" in teks:
+                self.ui.lblRuangTgl.setText(teks.replace("&&", "&"))
+
+    def _rapikan_status_hasil(self, maximized=False):
+        lbl_status = getattr(self.ui, "lblStatusHasil", None)
+        if not isinstance(lbl_status, QLabel) or self._geometry_status_awal is None:
+            return
+
+        geo_awal = self._geometry_status_awal
+        batas_kanan_form = (
+            self._geometry_garis_tengah_awal.x() - 12
+            if self._geometry_garis_tengah_awal is not None
+            else geo_awal.x() + 340
+        )
+        lebar_tersedia = max(240, batas_kanan_form - geo_awal.x())
+        tinggi_baru = max(36, geo_awal.height() + (8 if maximized else 6))
+
+        lbl_status.setWordWrap(True)
+        lbl_status.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        lbl_status.setGeometry(
+            geo_awal.x(),
+            geo_awal.y() - 4,
+            lebar_tersedia,
+            tinggi_baru
+        )
+        lbl_status.raise_()
+
+    def _rapikan_garis_sidebar(self, maximized):
+        garis_s = getattr(self.ui, "garisSidebar", None)
+        if garis_s is None or self._geometry_garis_sidebar_awal is None:
+            return
+
+        geo_s = self._geometry_garis_sidebar_awal
+        if not maximized:
+            garis_s.setGeometry(geo_s)
+        else:
+            central = self.centralWidget() or self
+            parent_s = garis_s.parentWidget()
+            tinggi_central = central.height() if central is not None else 0
+            tinggi_parent = parent_s.height() if parent_s is not None else 0
+            tinggi_target = max(
+                geo_s.height(),
+                tinggi_central - geo_s.y(),
+                tinggi_parent - geo_s.y()
+            )
+            garis_s.setGeometry(
+                geo_s.x(),
+                geo_s.y(),
+                geo_s.width(),
+                max(200, tinggi_target)
+            )
+        garis_s.raise_()
+
+    def _rapikan_garis_header_dan_tengah(self, maximized, x_tabel=None, lebar_tabel=None, tinggi_tabel=None):
+        if hasattr(self.ui, "garisHeader") and self._geometry_garis_header_awal is not None:
+            geo_h = self._geometry_garis_header_awal
+            if not maximized:
+                self.ui.garisHeader.setGeometry(geo_h)
+            else:
+                if x_tabel is None or lebar_tabel is None:
+                    geo_tbl = self.ui.tableWidget.geometry()
+                    x_tabel = geo_tbl.x()
+                    lebar_tabel = geo_tbl.width()
+                kanan_target = x_tabel + lebar_tabel
+                lebar_baru = max(geo_h.width(), kanan_target - geo_h.x())
+                self.ui.garisHeader.setGeometry(
+                    geo_h.x(),
+                    geo_h.y(),
+                    lebar_baru,
+                    geo_h.height()
+                )
+            self.ui.garisHeader.raise_()
+
+        if hasattr(self.ui, "garisTengah") and self._geometry_garis_tengah_awal is not None:
+            geo_t = self._geometry_garis_tengah_awal
+            if not maximized:
+                self.ui.garisTengah.setGeometry(geo_t)
+            else:
+                central = self.centralWidget() or self
+                parent_t = self.ui.garisTengah.parentWidget()
+                parent_tabel = self.ui.tableWidget.parentWidget()
+
+                bawah_target = 0
+                if self._lbl_catatan_jadwal is not None:
+                    bawah_catatan = self._lbl_catatan_jadwal.y() + self._lbl_catatan_jadwal.height() + 12
+                    if parent_tabel is not None and parent_t is not None and parent_tabel is not parent_t:
+                        bawah_catatan = parent_t.mapFrom(parent_tabel, QPoint(0, bawah_catatan)).y()
+                    bawah_target = max(bawah_target, bawah_catatan)
+
+                if parent_t is not None:
+                    bawah_target = max(bawah_target, parent_t.height() - 12)
+                if central is not None:
+                    bawah_central = central.height() - 12
+                    if parent_t is not None and parent_t is not central:
+                        bawah_central = parent_t.mapFrom(central, QPoint(0, bawah_central)).y()
+                    bawah_target = max(bawah_target, bawah_central)
+
+                tinggi_maks = max(geo_t.height(), bawah_target - geo_t.y())
+                self.ui.garisTengah.setGeometry(
+                    geo_t.x(),
+                    geo_t.y(),
+                    geo_t.width(),
+                    tinggi_maks
+                )
+            self.ui.garisTengah.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
         lbl = getattr(self.ui, "lblOki", None)
@@ -147,10 +278,10 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
     def _temukan_label_catatan_jadwal(self):
         for nama_attr in (
+            "lblCatatan",
             "lblCatatanJadwal",
             "lblInfoJadwal",
             "lblKeteranganJadwal",
-            "lblCatatan",
         ):
             if hasattr(self.ui, nama_attr):
                 return getattr(self.ui, nama_attr)
@@ -201,6 +332,30 @@ class OkiAjukanPeminjamanController(QMainWindow):
     def setup_table(self):
         tabel = self.ui.tableWidget
 
+        tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7FA;
+                color: #111827;
+                gridline-color: #D8E1EB;
+                border: 2px solid #2F578A;
+                border-radius: 6px;
+                selection-background-color: #CBE7E3;
+                selection-color: #111827;
+            }
+            QTableWidget::item {
+                color: #111827;
+                padding: 4px;
+            }
+            QHeaderView::section {
+                background-color: #36ADA3;
+                color: #FFFFFF;
+                font-weight: bold;
+                padding: 4px;
+                border: none;
+            }
+        """)
+
         tabel.setColumnCount(4)
 
         tabel.setHorizontalHeaderLabels([
@@ -240,6 +395,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
             QAbstractItemView.NoEditTriggers
         )
 
+        tabel.setAlternatingRowColors(False)
         tabel.setSortingEnabled(False)
 
         tabel.setSizePolicy(
@@ -329,117 +485,145 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
 
     def _atur_responsif_max(self):
-        if not self.isMaximized():
+        if not self.isMaximized() or self._sedang_mengatur:
             return
 
-        QApplication.processEvents()
+        self._sedang_mengatur = True
 
-        tabel = self.ui.tableWidget
-        parent_tabel = tabel.parentWidget()
-        central = self.centralWidget() or self
+        try:
+            QApplication.processEvents()
 
-        if parent_tabel is None:
-            return
+            tabel = self.ui.tableWidget
+            parent_tabel = tabel.parentWidget()
+            central = self.centralWidget() or self
 
-        if central is not None and central.layout() is None:
-            avail = self.screen().availableGeometry() if self.screen() else None
-            target_w = max(self.width(), avail.width() if avail else 0)
-            target_h = max(self.height(), avail.height() if avail else 0)
-            if target_w > central.width() and target_h > central.height():
-                central.resize(target_w, target_h)
+            if parent_tabel is None:
+                return
 
-        if (
-            parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            cw = central.width()
-            ch = central.height()
-            px = self._geometry_parent_tabel_awal.x()
-            py = self._geometry_parent_tabel_awal.y()
-            if cw > px and ch > py:
-                parent_tabel.setGeometry(
-                    px,
-                    py,
-                    max(450, cw - px),
-                    max(300, ch - py)
-                )
+            if central is not None and central.layout() is None:
+                avail = self.screen().availableGeometry() if self.screen() else None
+                target_w = max(self.width(), avail.width() if avail else 0)
+                target_h = max(self.height(), avail.height() if avail else 0)
+                if target_w > central.width() and target_h > central.height():
+                    central.resize(target_w, target_h)
 
-        self._rapikan_lbl_oki(True)
+            if (
+                parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                cw = central.width()
+                ch = central.height()
+                px = self._geometry_parent_tabel_awal.x()
+                py = self._geometry_parent_tabel_awal.y()
+                if cw > px and ch > py:
+                    parent_tabel.setGeometry(
+                        px,
+                        py,
+                        max(450, cw - px),
+                        max(300, ch - py)
+                    )
 
-        parent_width = parent_tabel.width()
-        parent_height = parent_tabel.height()
+            self._rapikan_lbl_oki(True)
+            self._rapikan_garis_sidebar(True)
+            self._rapikan_status_hasil(maximized=True)
 
-        x = self._geometry_tabel_awal.x()
-        y = self._geometry_tabel_awal.y()
+            parent_width = parent_tabel.width()
+            parent_height = parent_tabel.height()
 
-        margin_kanan = max(
-            24,
-            self._margin_kanan_awal
-        )
+            x = self._geometry_tabel_awal.x()
+            y = self._geometry_tabel_awal.y()
 
-        catatan_tinggi = (
-            self._lbl_catatan_jadwal.height() + 14
-            if self._lbl_catatan_jadwal is not None
-            else 0
-        )
-
-        margin_bawah = max(
-            28 + catatan_tinggi,
-            self._margin_bawah_awal
-        )
-
-        lebar_tabel = max(
-            400,
-            parent_width - x - margin_kanan
-        )
-
-        tinggi_tabel = max(
-            180,
-            parent_height - y - margin_bawah
-        )
-
-        tabel.setGeometry(
-            x,
-            y,
-            lebar_tabel,
-            tinggi_tabel
-        )
-
-        self._rapikan_catatan_jadwal()
-        self._atur_kolom_maximize()
-
-        QTimer.singleShot(
-            0,
-            self._atur_kolom_maximize
-        )
-
-    def _kembalikan_geometry_normal(self):
-        if self.isMaximized():
-            return
-
-        parent_tabel = self.ui.tableWidget.parentWidget()
-        central = self.centralWidget() or self
-
-        if (
-            parent_tabel is not None
-            and parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            parent_tabel.setGeometry(
-                self._geometry_parent_tabel_awal
+            margin_kanan = max(
+                24,
+                self._margin_kanan_awal
             )
 
-        self._rapikan_lbl_oki(False)
+            catatan_tinggi = (
+                self._lbl_catatan_jadwal.height() + 14
+                if self._lbl_catatan_jadwal is not None
+                else 0
+            )
 
-        self.ui.tableWidget.setGeometry(
-            self._geometry_tabel_awal
-        )
+            margin_bawah = max(
+                28 + catatan_tinggi,
+                self._margin_bawah_awal
+            )
 
-        self._rapikan_catatan_jadwal()
-        self._atur_kolom_normal()
+            lebar_tabel = max(
+                400,
+                parent_width - x - margin_kanan
+            )
+
+            tinggi_tabel = max(
+                180,
+                parent_height - y - margin_bawah
+            )
+
+            tabel.setGeometry(
+                x,
+                y,
+                lebar_tabel,
+                tinggi_tabel
+            )
+
+            self._rapikan_catatan_jadwal()
+
+            self._rapikan_garis_header_dan_tengah(
+                True,
+                x_tabel=x,
+                lebar_tabel=lebar_tabel,
+                tinggi_tabel=tinggi_tabel
+            )
+
+            self._atur_kolom_maximize()
+
+            QTimer.singleShot(
+                0,
+                self._atur_kolom_maximize
+            )
+        finally:
+            self._sedang_mengatur = False
+
+    def _kembalikan_geometry_normal(self):
+        if self.isMaximized() or self._sedang_mengatur:
+            return
+
+        self._sedang_mengatur = True
+
+        try:
+            parent_tabel = self.ui.tableWidget.parentWidget()
+            central = self.centralWidget() or self
+
+            if (
+                parent_tabel is not None
+                and parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                parent_tabel.setGeometry(
+                    self._geometry_parent_tabel_awal
+                )
+
+            self._rapikan_lbl_oki(False)
+            self._rapikan_garis_sidebar(False)
+            self._rapikan_status_hasil(maximized=False)
+
+            self.ui.tableWidget.setGeometry(
+                self._geometry_tabel_awal
+            )
+
+            self._rapikan_catatan_jadwal()
+
+            self._rapikan_garis_header_dan_tengah(False)
+
+            self._atur_kolom_normal()
+        finally:
+            self._sedang_mengatur = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+
+        if self._sedang_mengatur:
+            return
 
         if self.isMaximized():
             self._atur_responsif_max()
@@ -766,6 +950,8 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
             jumlah = cursor.fetchone()[0]
 
+            self._rapikan_status_hasil(maximized=self.isMaximized())
+
             if jumlah > 0:
                 self.ui.lblStatusHasil.setText(
                     "Ruangan tidak tersedia "
@@ -773,7 +959,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 )
 
                 self.ui.lblStatusHasil.setStyleSheet(
-                    "color: red; font-weight: bold;"
+                    "color: #FF5A5F; font-weight: bold;"
                 )
 
                 self.load_jadwal_terpakai()
@@ -785,7 +971,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
 
             self.ui.lblStatusHasil.setStyleSheet(
-                "color: green; font-weight: bold;"
+                "color: #36ADA3; font-weight: bold;"
             )
 
             self.load_jadwal_terpakai()

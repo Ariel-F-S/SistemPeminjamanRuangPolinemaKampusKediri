@@ -3,6 +3,7 @@ import traceback
 from PyQt5.QtWidgets import (
     QMainWindow,
     QWidget,
+    QFrame,
     QMessageBox,
     QTableWidgetItem,
     QHeaderView,
@@ -43,6 +44,7 @@ class DashboardOKIController(_BaseClass):
 
         self.user = user_data or {}
         self.win = None
+        self._sedang_mengatur = False
 
         self.setWindowTitle(
             "Dashboard OKI - POLINEMA PSDKU KEDIRI"
@@ -87,6 +89,8 @@ class DashboardOKIController(_BaseClass):
             - self._geometry_tabel_awal.bottom()
         )
 
+        self._geometry_garis_awal = self._temukan_garis_horizontal()
+
         self.setup_table()
         self.connect_signals()
         self._setup_menubar()
@@ -95,6 +99,71 @@ class DashboardOKIController(_BaseClass):
         QTimer.singleShot(0, self._inisialisasi_layout)
         QTimer.singleShot(80, self._inisialisasi_layout)
         QTimer.singleShot(180, self._inisialisasi_layout)
+
+    def _temukan_garis_horizontal(self):
+        hasil = {}
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        batas_kiri_konten = self._geometry_tabel_awal.x() - 20
+
+        containers = []
+        for c in (parent_tabel, central):
+            if c is not None and c not in containers:
+                containers.append(c)
+
+        for container in containers:
+            for child in container.findChildren(QFrame):
+                if child is self.ui.tableWidget:
+                    continue
+                geo = child.geometry()
+                is_hline = child.frameShape() == QFrame.HLine
+                is_thin_line = (
+                    child.objectName().lower().startswith("line")
+                    and 0 < geo.height() <= 6
+                    and geo.width() >= 150
+                )
+                if (is_hline or is_thin_line) and geo.x() >= batas_kiri_konten:
+                    hasil[child] = geo
+
+        return hasil
+
+    def _rapikan_garis_horizontal(self, maximized, x_target=None, lebar_target=None):
+        if not self._geometry_garis_awal:
+            return
+
+        if not maximized:
+            for garis, geo_awal in self._geometry_garis_awal.items():
+                if garis is not None:
+                    garis.setGeometry(geo_awal)
+                    garis.raise_()
+            return
+
+        if x_target is None or lebar_target is None:
+            geo_tbl = self.ui.tableWidget.geometry()
+            x_target = geo_tbl.x()
+            lebar_target = geo_tbl.width()
+
+        parent_tabel = self.ui.tableWidget.parentWidget()
+
+        for garis, geo_awal in self._geometry_garis_awal.items():
+            if garis is None:
+                continue
+
+            parent_garis = garis.parentWidget()
+            if parent_garis is parent_tabel:
+                gx = x_target
+            elif parent_garis is not None and parent_tabel is not None:
+                gx = parent_tabel.mapTo(parent_garis, QPoint(x_target, geo_awal.y())).x()
+            else:
+                gx = geo_awal.x()
+
+            garis.setGeometry(
+                gx,
+                geo_awal.y(),
+                max(200, lebar_target),
+                max(2, geo_awal.height())
+            )
+            garis.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
         lbl = getattr(self.ui, "lblOki", None)
@@ -132,6 +201,30 @@ class DashboardOKIController(_BaseClass):
 
     def setup_table(self):
         tabel = self.ui.tableWidget
+
+        tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7FA;
+                color: #111827;
+                gridline-color: #D8E1EB;
+                border: 2px solid #2F578A;
+                border-radius: 6px;
+                selection-background-color: #CBE7E3;
+                selection-color: #111827;
+            }
+            QTableWidget::item {
+                color: #111827;
+                padding: 4px;
+            }
+            QHeaderView::section {
+                background-color: #36ADA3;
+                color: #FFFFFF;
+                font-weight: bold;
+                padding: 4px;
+                border: none;
+            }
+        """)
 
         tabel.setColumnCount(5)
 
@@ -178,7 +271,7 @@ class DashboardOKIController(_BaseClass):
             QAbstractItemView.NoEditTriggers
         )
 
-        tabel.setAlternatingRowColors(True)
+        tabel.setAlternatingRowColors(False)
         tabel.setSortingEnabled(False)
 
         tabel.doubleClicked.connect(
@@ -282,107 +375,128 @@ class DashboardOKIController(_BaseClass):
             )
 
     def _atur_responsif_max(self):
-        if not self.isMaximized():
+        if not self.isMaximized() or self._sedang_mengatur:
             return
 
-        QApplication.processEvents()
+        self._sedang_mengatur = True
 
-        tabel = self.ui.tableWidget
-        parent_tabel = tabel.parentWidget()
-        central = self.centralWidget() if isinstance(self, QMainWindow) else self
+        try:
+            QApplication.processEvents()
 
-        if parent_tabel is None:
-            return
+            tabel = self.ui.tableWidget
+            parent_tabel = tabel.parentWidget()
+            central = self.centralWidget() if isinstance(self, QMainWindow) else self
 
-        if central is not None and central.layout() is None:
-            avail = self.screen().availableGeometry() if self.screen() else None
-            target_w = max(self.width(), avail.width() if avail else 0)
-            target_h = max(self.height(), avail.height() if avail else 0)
-            if target_w > central.width() and target_h > central.height():
-                central.resize(target_w, target_h)
+            if parent_tabel is None:
+                return
 
-        if (
-            parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            cw = central.width()
-            ch = central.height()
-            px = self._geometry_parent_tabel_awal.x()
-            py = self._geometry_parent_tabel_awal.y()
-            if cw > px and ch > py:
-                parent_tabel.setGeometry(
-                    px,
-                    py,
-                    max(450, cw - px),
-                    max(300, ch - py)
-                )
+            if central is not None and central.layout() is None:
+                avail = self.screen().availableGeometry() if self.screen() else None
+                target_w = max(self.width(), avail.width() if avail else 0)
+                target_h = max(self.height(), avail.height() if avail else 0)
+                if target_w > central.width() and target_h > central.height():
+                    central.resize(target_w, target_h)
 
-        self._rapikan_lbl_oki(True)
+            if (
+                parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                cw = central.width()
+                ch = central.height()
+                px = self._geometry_parent_tabel_awal.x()
+                py = self._geometry_parent_tabel_awal.y()
+                if cw > px and ch > py:
+                    parent_tabel.setGeometry(
+                        px,
+                        py,
+                        max(450, cw - px),
+                        max(300, ch - py)
+                    )
 
-        parent_width = parent_tabel.width()
-        parent_height = parent_tabel.height()
+            self._rapikan_lbl_oki(True)
 
-        x = self._geometry_tabel_awal.x()
-        y = self._geometry_tabel_awal.y()
+            parent_width = parent_tabel.width()
+            parent_height = parent_tabel.height()
 
-        margin_kanan = max(
-            24,
-            self._margin_kanan_awal
-        )
+            x = self._geometry_tabel_awal.x()
+            y = self._geometry_tabel_awal.y()
 
-        margin_bawah = max(
-            28,
-            self._margin_bawah_awal
-        )
-
-        lebar_tabel = max(
-            400,
-            parent_width - x - margin_kanan
-        )
-
-        tinggi_tabel = max(
-            180,
-            parent_height - y - margin_bawah
-        )
-
-        tabel.setGeometry(
-            x,
-            y,
-            lebar_tabel,
-            tinggi_tabel
-        )
-
-        QTimer.singleShot(
-            0,
-            self._atur_kolom_maximize
-        )
-
-    def _kembalikan_geometry_normal(self):
-        if self.isMaximized():
-            return
-
-        parent_tabel = self.ui.tableWidget.parentWidget()
-        central = self.centralWidget() if isinstance(self, QMainWindow) else self
-
-        if (
-            parent_tabel is not None
-            and parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            parent_tabel.setGeometry(
-                self._geometry_parent_tabel_awal
+            margin_kanan = max(
+                24,
+                self._margin_kanan_awal
             )
 
-        self._rapikan_lbl_oki(False)
+            margin_bawah = max(
+                28,
+                self._margin_bawah_awal
+            )
 
-        self.ui.tableWidget.setGeometry(
-            self._geometry_tabel_awal
-        )
+            lebar_tabel = max(
+                400,
+                parent_width - x - margin_kanan
+            )
 
-        self._atur_kolom_normal()
+            tinggi_tabel = max(
+                180,
+                parent_height - y - margin_bawah
+            )
+
+            tabel.setGeometry(
+                x,
+                y,
+                lebar_tabel,
+                tinggi_tabel
+            )
+
+            self._rapikan_garis_horizontal(
+                True,
+                x_target=x,
+                lebar_target=lebar_tabel
+            )
+
+            QTimer.singleShot(
+                0,
+                self._atur_kolom_maximize
+            )
+        finally:
+            self._sedang_mengatur = False
+
+    def _kembalikan_geometry_normal(self):
+        if self.isMaximized() or self._sedang_mengatur:
+            return
+
+        self._sedang_mengatur = True
+
+        try:
+            parent_tabel = self.ui.tableWidget.parentWidget()
+            central = self.centralWidget() if isinstance(self, QMainWindow) else self
+
+            if (
+                parent_tabel is not None
+                and parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                parent_tabel.setGeometry(
+                    self._geometry_parent_tabel_awal
+                )
+
+            self._rapikan_lbl_oki(False)
+
+            self.ui.tableWidget.setGeometry(
+                self._geometry_tabel_awal
+            )
+
+            self._rapikan_garis_horizontal(False)
+
+            self._atur_kolom_normal()
+        finally:
+            self._sedang_mengatur = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+
+        if self._sedang_mengatur:
+            return
 
         if self.isMaximized():
             self._atur_responsif_max()

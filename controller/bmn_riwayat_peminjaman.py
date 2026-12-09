@@ -1,17 +1,14 @@
 import os
-from datetime import datetime
 
 from PyQt5.QtWidgets import (
     QMainWindow,
     QWidget,
     QMessageBox,
-    QTableWidget,
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
     QAbstractSpinBox,
     QComboBox,
-    QSpinBox,
     QPushButton,
     QLabel,
     QFileDialog,
@@ -44,7 +41,6 @@ import ui.riwayat_peminjaman_BMN as _ui_form
 from model.connectiondb import get_db_connection
 
 
-# MENENTUKAN CLASS UI
 _ui_name = [
     n for n in dir(_ui_form)
     if n.startswith("Ui_")
@@ -59,16 +55,15 @@ _BaseClass = (
 )
 
 
-# STYLE FILTER
 _COMBO_STYLE = """
 QComboBox {
     background-color: #28466F;
     color: #FFFFFF;
     border: 1px solid #5478A4;
     border-radius: 5px;
-    padding-left: 8px;
-    padding-right: 22px;
-    font-size: 9.5pt;
+    padding-left: 7px;
+    padding-right: 20px;
+    font-size: 9pt;
     font-weight: 600;
 }
 
@@ -80,7 +75,7 @@ QComboBox:hover {
 QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
-    width: 22px;
+    width: 20px;
     background-color: #203A5E;
     border-left: 1px solid #5478A4;
     border-top-right-radius: 5px;
@@ -107,9 +102,9 @@ QSpinBox {
     color: #FFFFFF;
     border: 1px solid #5478A4;
     border-radius: 5px;
-    padding-left: 6px;
-    padding-right: 6px;
-    font-size: 9.5pt;
+    padding-left: 5px;
+    padding-right: 5px;
+    font-size: 9pt;
     font-weight: 600;
 }
 
@@ -163,7 +158,7 @@ def _pasang_panah_combo(combo, arah="down"):
     else:
         overlay._arah = arah
 
-    lebar_btn = 22
+    lebar_btn = 20
     tinggi = max(16, combo.height() - 2)
     x_pos = max(0, combo.width() - lebar_btn - 1)
     y_pos = max(1, (combo.height() - tinggi) // 2)
@@ -195,9 +190,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self._column_width_awal = []
         self._sidebar_buttons = []
 
-        # =================================================
-        # WIDGET SESUAI FILE UI DESIGNER
-        # =================================================
         self.central = (
             self.ui.centralwidget
             if hasattr(self.ui, "centralwidget")
@@ -229,9 +221,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             if isinstance(b, QPushButton)
         ]
 
-        # =================================================
-        # LABEL USER BMN
-        # =================================================
         nama_bmn = self.user.get(
             "nama",
             "Petugas BMN"
@@ -244,14 +233,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
             self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
 
-        # =================================================
-        # FILTER BULAN
-        # =================================================
         self._setup_filter_bulan()
 
-        # =================================================
-        # FILTER TAHUN (MODEL KETIK TANPA TOMBOL SPIN)
-        # =================================================
         self.spin_tahun.setStyleSheet(
             _SPIN_STYLE
         )
@@ -269,28 +252,14 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             Qt.AlignCenter
         )
 
-        # =================================================
-        # FILTER RUANG
-        # =================================================
         self.cmb_ruang.setStyleSheet(
             _COMBO_STYLE
         )
 
         self._load_filter_ruang()
-
-        # =================================================
-        # TABEL
-        # =================================================
         self._setup_tabel()
-
-        # =================================================
-        # SIMPAN GEOMETRY ASLI UI DESIGNER
-        # =================================================
         self._simpan_geometry_awal()
 
-        # =================================================
-        # BUTTON
-        # =================================================
         self.btn_dashboard.clicked.connect(
             self.buka_dashboard
         )
@@ -319,14 +288,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self.cetak_laporan_pdf
         )
 
-        # =================================================
-        # MENU BAR
-        # =================================================
         self._setup_menubar()
 
-        # =================================================
-        # LOAD DATA AWAL
-        # =================================================
         self._kembalikan_geometry_awal()
         self.load_data()
 
@@ -334,9 +297,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         QTimer.singleShot(80, self._perbarui_layout_tabel)
         QTimer.singleShot(180, self._perbarui_layout_tabel)
 
-    # =====================================================
-    # LABEL BMN POJOK KANAN ATAS
-    # =====================================================
     def _temukan_label_bmn(self):
         for nama_label in (
             "lblBmn",
@@ -388,9 +348,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         )
         lbl.raise_()
 
-    # =====================================================
-    # SETUP FILTER BULAN
-    # =====================================================
     def _setup_filter_bulan(self):
 
         self.cmb_bulan.setStyleSheet(
@@ -425,9 +382,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self.cmb_bulan.setCurrentIndex(0)
         self.cmb_bulan.blockSignals(False)
 
-    # =====================================================
-    # STYLE & SETUP TABEL
-    # =====================================================
     def _setup_table_style(self):
         if not self.tabel:
             return
@@ -442,11 +396,11 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 gridline-color: #DCE5E3;
                 selection-background-color: #DCEAF5;
                 selection-color: #1E293B;
-                font-size: 10pt;
+                font-size: 9pt;
             }
             QTableWidget::item {
                 color: #1E293B;
-                padding: 3px 6px;
+                padding: 2px 4px;
                 border-bottom: 1px solid #E5ECEA;
                 border-right: 1px solid #E5ECEA;
             }
@@ -465,8 +419,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 background-color: #2B9E90;
                 color: #FFFFFF;
                 font-weight: bold;
-                font-size: 10pt;
-                padding: 5px 6px;
+                font-size: 9pt;
+                padding: 4px 4px;
                 border: none;
                 border-right: 1px solid #24877B;
             }
@@ -496,13 +450,13 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         header.setStretchLastSection(False)
 
         lebar_awal = [
-            38,
-            115,
-            145,
-            130,
-            110,
-            78,
-            135,
+            32,
+            95,
+            128,
+            118,
+            96,
+            66,
+            95,
         ]
 
         for index, lebar in enumerate(
@@ -547,9 +501,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self.buka_detail
         )
 
-    # =====================================================
-    # SIMPAN GEOMETRY AWAL
-    # =====================================================
     def _simpan_geometry_awal(self):
 
         self._geometry_awal.clear()
@@ -576,22 +527,19 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         ]
 
-    # =====================================================
-    # NAVIGASI SIDEBAR & BARIS FILTER
-    # =====================================================
     def _rapikan_navigasi_sidebar(self, maximized):
         if not self._sidebar_buttons:
             return 160
 
-        lebar_sidebar = 200 if maximized else 165
+        lebar_sidebar = 200 if maximized else 152
         tinggi_btn = 42 if maximized else 36
         jarak_btn = 14 if maximized else 12
-        font_pt = 11.0 if maximized else 10.0
-        icon_size = 18 if maximized else 16
+        font_pt = 11.0 if maximized else 9.0
+        icon_size = 18 if maximized else 15
 
         pertama = self._sidebar_buttons[0]
         geo_awal = self._geometry_awal.get(pertama, pertama.geometry())
-        x_sidebar = max(20, geo_awal.x())
+        x_sidebar = max(14, min(geo_awal.x(), 16))
         y_sidebar = geo_awal.y()
 
         for index, button in enumerate(self._sidebar_buttons):
@@ -607,14 +555,14 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         return x_sidebar + lebar_sidebar
 
     def _rapikan_label_dan_filter(self, maximized, kanan_sidebar, lebar_area):
-        x_konten = kanan_sidebar + 20
-        margin_kanan = 25
+        x_konten = kanan_sidebar + (20 if maximized else 14)
+        margin_kanan = 25 if maximized else 16
 
         for nama_lbl in ("label_2", "label_6", "label_7"):
             lbl_judul = getattr(self.ui, nama_lbl, None)
             if isinstance(lbl_judul, QLabel) and lbl_judul in self._geometry_awal:
                 geo = self._geometry_awal[lbl_judul]
-                if geo.x() < x_konten:
+                if geo.x() < x_konten or not maximized:
                     lbl_judul.setGeometry(
                         x_konten,
                         geo.y(),
@@ -623,49 +571,55 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     )
                     lbl_judul.raise_()
 
-        tinggi_filter = 32 if maximized else 30
-        posisi_y_filter = 116
+        tinggi_filter = 32 if maximized else 28
+        posisi_y_filter = 116 if maximized else 112
         x_cursor = x_konten
 
         lbl_bulan = getattr(self.ui, "label_3", None)
         if isinstance(lbl_bulan, QLabel):
+            w_bulan_lbl = 52 if maximized else 42
             lbl_bulan.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-            lbl_bulan.setGeometry(x_cursor, posisi_y_filter, 52, tinggi_filter)
+            lbl_bulan.setGeometry(x_cursor, posisi_y_filter, w_bulan_lbl, tinggi_filter)
             lbl_bulan.raise_()
-            x_cursor += 56
+            x_cursor += w_bulan_lbl + (4 if maximized else 2)
 
-        lebar_bulan = 176 if maximized else 152
+        lebar_bulan = 176 if maximized else 128
         self.cmb_bulan.setGeometry(x_cursor, posisi_y_filter, lebar_bulan, tinggi_filter)
         self.cmb_bulan.raise_()
         _pasang_panah_combo(self.cmb_bulan, arah="down")
-        x_cursor += lebar_bulan + 16
+        x_cursor += lebar_bulan + (16 if maximized else 10)
 
         lbl_tahun = getattr(self.ui, "label_4", None)
         if isinstance(lbl_tahun, QLabel):
+            w_tahun_lbl = 54 if maximized else 44
             lbl_tahun.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-            lbl_tahun.setGeometry(x_cursor, posisi_y_filter, 54, tinggi_filter)
+            lbl_tahun.setGeometry(x_cursor, posisi_y_filter, w_tahun_lbl, tinggi_filter)
             lbl_tahun.raise_()
-            x_cursor += 58
+            x_cursor += w_tahun_lbl + (4 if maximized else 2)
 
-        lebar_tahun = 76 if maximized else 68
+        lebar_tahun = 76 if maximized else 56
         self.spin_tahun.setGeometry(x_cursor, posisi_y_filter, lebar_tahun, tinggi_filter)
         self.spin_tahun.raise_()
-        x_cursor += lebar_tahun + 16
+        x_cursor += lebar_tahun + (16 if maximized else 10)
 
         lbl_ruang = getattr(self.ui, "label_5", None)
         if isinstance(lbl_ruang, QLabel):
+            w_ruang_lbl = 54 if maximized else 44
             lbl_ruang.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-            lbl_ruang.setGeometry(x_cursor, posisi_y_filter, 54, tinggi_filter)
+            lbl_ruang.setGeometry(x_cursor, posisi_y_filter, w_ruang_lbl, tinggi_filter)
             lbl_ruang.raise_()
-            x_cursor += 58
+            x_cursor += w_ruang_lbl + (4 if maximized else 2)
 
-        lebar_tombol_filter = 104 if maximized else 92
+        lebar_tombol_filter = 104 if maximized else 78
+        gap_combo_btn = 14 if maximized else 8
+        min_combo_ruang = 130 if maximized else 110
+
         x_tombol_filter = max(
-            x_cursor + 130,
+            x_cursor + min_combo_ruang + gap_combo_btn,
             lebar_area - lebar_tombol_filter - margin_kanan,
         )
 
-        lebar_combo_ruang = max(130, x_tombol_filter - x_cursor - 14)
+        lebar_combo_ruang = max(min_combo_ruang, x_tombol_filter - x_cursor - gap_combo_btn)
         self.cmb_ruang.setGeometry(x_cursor, posisi_y_filter, lebar_combo_ruang, tinggi_filter)
         self.cmb_ruang.raise_()
         _pasang_panah_combo(self.cmb_ruang, arah="down")
@@ -678,11 +632,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         )
         self.btn_tampilkan.raise_()
 
-        return x_konten, max(350, lebar_area - x_konten - margin_kanan)
+        kanan_baris = x_tombol_filter + lebar_tombol_filter
+        lebar_konten = max(350, kanan_baris - x_konten)
+        return x_konten, lebar_konten
 
-    # =====================================================
-    # RESPONSIVE MAXIMIZED
-    # =====================================================
     def _atur_responsif_max(self):
 
         if self._sedang_mengatur:
@@ -821,9 +774,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         else:
             self._kembalikan_geometry_awal()
 
-    # =====================================================
-    # KEMBALIKAN GEOMETRY ASLI & RAPIKAN NAVIGASI NORMAL
-    # =====================================================
     def _kembalikan_geometry_awal(self):
 
         if self._sedang_mengatur:
@@ -848,7 +798,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             x_konten, table_width = self._rapikan_label_dan_filter(
                 False,
                 kanan_nav,
-                max(lebar_area, kanan_nav + 840),
+                lebar_area,
             )
 
             geo_tbl = self._geometry_awal.get(self.tabel)
@@ -862,7 +812,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
             geo_cetak = self._geometry_awal.get(self.btn_cetak)
             if geo_cetak is not None and geo_tbl is not None:
-                cetak_w = max(geo_cetak.width(), 220)
+                cetak_w = min(max(geo_cetak.width(), 220), table_width)
                 cetak_x = x_konten + max(0, (table_width - cetak_w) // 2)
                 self.btn_cetak.setGeometry(
                     cetak_x,
@@ -880,12 +830,14 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     lebar
                 )
 
+            self.tabel.resizeRowsToContents()
+            for row_index in range(self.tabel.rowCount()):
+                if self.tabel.rowHeight(row_index) < 48:
+                    self.tabel.setRowHeight(row_index, 48)
+
         finally:
             self._sedang_mengatur = False
 
-    # =====================================================
-    # RESIZE EVENT
-    # =====================================================
     def resizeEvent(self, event):
 
         super().resizeEvent(event)
@@ -901,9 +853,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
             self._kembalikan_geometry_awal()
 
-    # =====================================================
-    # WINDOW STATE EVENT
-    # =====================================================
     def changeEvent(self, event):
 
         super().changeEvent(event)
@@ -925,9 +874,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
                 self._kembalikan_geometry_awal()
 
-    # =====================================================
-    # MENU BAR
-    # =====================================================
     def _setup_menubar(self):
 
         semua_action = list(
@@ -975,9 +921,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     self.logout
                 )
 
-    # =====================================================
-    # LOAD FILTER RUANG
-    # =====================================================
     def _load_filter_ruang(self):
 
         self.cmb_ruang.blockSignals(True)
@@ -1037,18 +980,12 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 False
             )
 
-    # =====================================================
-    # TERAPKAN FILTER
-    # =====================================================
     def terapkan_filter(self):
 
         self.pakai_filter = True
 
         self.load_data()
 
-    # =====================================================
-    # RESET FILTER
-    # =====================================================
     def reset_dan_muat_semua(self):
 
         self.pakai_filter = False
@@ -1062,9 +999,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self.load_data()
 
-    # =====================================================
-    # LOAD DATA
-    # =====================================================
     def load_data(self):
 
         bulan = (
@@ -1252,9 +1186,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self.tabel.setUpdatesEnabled(True)
 
-    # =====================================================
-    # DETAIL PENGAJUAN
-    # =====================================================
     def buka_detail(self):
 
         if self.tabel.currentRow() < 0:
@@ -1283,9 +1214,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         dialog.exec_()
 
-    # =====================================================
-    # CETAK LAPORAN PDF
-    # =====================================================
     def cetak_laporan_pdf(self):
 
         if not self.data_terakhir:
@@ -1448,9 +1376,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         )
 
-    # =====================================================
-    # PINDAH HALAMAN (PERTAHANKAN MAXIMIZED)
-    # =====================================================
     def _pindah_halaman(self, controller_baru):
         sedang_max = self.isMaximized()
         geometri_normal = self.normalGeometry()
@@ -1473,9 +1398,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self.win.activateWindow()
         self.close()
 
-    # =====================================================
-    # DASHBOARD BMN
-    # =====================================================
     def buka_dashboard(self):
 
         from controller.dashboard_bmn import (
@@ -1488,9 +1410,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         )
 
-    # =====================================================
-    # KELOLA RUANG BMN
-    # =====================================================
     def buka_kelola_ruang(self):
 
         from controller.bmn_kelola_ruang import (
@@ -1503,9 +1422,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         )
 
-    # =====================================================
-    # KELOLA PENGAJUAN BMN
-    # =====================================================
     def buka_kelola_pengajuan(self):
 
         from controller.bmn_kelola_pengajuan import (
@@ -1518,9 +1434,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         )
 
-    # =====================================================
-    # PROFIL BMN
-    # =====================================================
     def buka_profil(self):
 
         from controller.bmn_lihat_profil import (
@@ -1533,9 +1446,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             )
         )
 
-    # =====================================================
-    # LOGOUT
-    # =====================================================
     def logout(self):
 
         reply = QMessageBox.question(
@@ -1559,7 +1469,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self.close()
 
 
-# ALIAS CLASS
 RiwayatPeminjamanBMNController = (
     BmnRiwayatPeminjamanController
 )

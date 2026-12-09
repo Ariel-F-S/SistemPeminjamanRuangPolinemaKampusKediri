@@ -1,7 +1,9 @@
+import inspect
 import traceback
 
 from PyQt5.QtWidgets import (
     QMainWindow,
+    QFrame,
     QMessageBox,
     QTableWidgetItem,
     QHeaderView,
@@ -32,6 +34,7 @@ class OkiLihatRuangController(QMainWindow):
         self.user = user_data or {}
         self.data_ruang = []
         self.win = None
+        self._sedang_mengatur = False
 
         self._geometry_tabel_awal = (
             self.ui.tableWidget.geometry()
@@ -40,6 +43,24 @@ class OkiLihatRuangController(QMainWindow):
         self._geometry_lbl_oki_awal = (
             self.ui.lblOki.geometry()
             if hasattr(self.ui, "lblOki") and self.ui.lblOki is not None
+            else None
+        )
+
+        self._geometry_lbl_fasilitas_awal = (
+            self.ui.lblFasilitas.geometry()
+            if hasattr(self.ui, "lblFasilitas") and self.ui.lblFasilitas is not None
+            else None
+        )
+
+        self._geometry_edit_fasilitas_awal = (
+            self.ui.editFasilitas.geometry()
+            if hasattr(self.ui, "editFasilitas") and self.ui.editFasilitas is not None
+            else None
+        )
+
+        self._geometry_btn_ajukan_awal = (
+            self.ui.btnAjukan.geometry()
+            if hasattr(self.ui, "btnAjukan") and self.ui.btnAjukan is not None
             else None
         )
 
@@ -56,11 +77,18 @@ class OkiLihatRuangController(QMainWindow):
             - self._geometry_tabel_awal.right()
         ) if parent_tabel is not None else 24
 
+        bawah_kontrol = self._geometry_tabel_awal.bottom()
+        if self._geometry_btn_ajukan_awal is not None:
+            bawah_kontrol = max(bawah_kontrol, self._geometry_btn_ajukan_awal.bottom())
+        elif self._geometry_edit_fasilitas_awal is not None:
+            bawah_kontrol = max(bawah_kontrol, self._geometry_edit_fasilitas_awal.bottom())
+
         self._margin_bawah_awal = max(
-            28,
-            parent_tabel.height()
-            - self._geometry_tabel_awal.bottom()
-        ) if parent_tabel is not None else 28
+            24,
+            parent_tabel.height() - bawah_kontrol
+        ) if parent_tabel is not None else 24
+
+        self._geometry_garis_awal = self._temukan_garis_horizontal()
 
         nama_oki = (
             self.user.get("nama_organisasi")
@@ -72,6 +100,11 @@ class OkiLihatRuangController(QMainWindow):
             f"OKI: {nama_oki}"
         )
 
+        if hasattr(self.ui, "btnAjukan") and self.ui.btnAjukan is not None:
+            self.ui.btnAjukan.setVisible(True)
+            self.ui.btnAjukan.setEnabled(True)
+            self.ui.btnAjukan.raise_()
+
         self.setup_table()
         self.load_dropdown_gedung()
         self.connect_signals()
@@ -80,6 +113,71 @@ class OkiLihatRuangController(QMainWindow):
         QTimer.singleShot(0, self._inisialisasi_layout)
         QTimer.singleShot(80, self._inisialisasi_layout)
         QTimer.singleShot(180, self._inisialisasi_layout)
+
+    def _temukan_garis_horizontal(self):
+        hasil = {}
+        central = self.centralWidget()
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        batas_kiri_konten = self._geometry_tabel_awal.x() - 20
+
+        containers = []
+        for c in (parent_tabel, central):
+            if c is not None and c not in containers:
+                containers.append(c)
+
+        for container in containers:
+            for child in container.findChildren(QFrame):
+                if child is self.ui.tableWidget:
+                    continue
+                geo = child.geometry()
+                is_hline = child.frameShape() == QFrame.HLine
+                is_thin_line = (
+                    child.objectName().lower().startswith("line")
+                    and 0 < geo.height() <= 6
+                    and geo.width() >= 150
+                )
+                if (is_hline or is_thin_line) and geo.x() >= batas_kiri_konten:
+                    hasil[child] = geo
+
+        return hasil
+
+    def _rapikan_garis_horizontal(self, maximized, x_target=None, lebar_target=None):
+        if not self._geometry_garis_awal:
+            return
+
+        if not maximized:
+            for garis, geo_awal in self._geometry_garis_awal.items():
+                if garis is not None:
+                    garis.setGeometry(geo_awal)
+                    garis.raise_()
+            return
+
+        if x_target is None or lebar_target is None:
+            geo_tbl = self.ui.tableWidget.geometry()
+            x_target = geo_tbl.x()
+            lebar_target = geo_tbl.width()
+
+        parent_tabel = self.ui.tableWidget.parentWidget()
+
+        for garis, geo_awal in self._geometry_garis_awal.items():
+            if garis is None:
+                continue
+
+            parent_garis = garis.parentWidget()
+            if parent_garis is parent_tabel:
+                gx = x_target
+            elif parent_garis is not None and parent_tabel is not None:
+                gx = parent_tabel.mapTo(parent_garis, QPoint(x_target, geo_awal.y())).x()
+            else:
+                gx = geo_awal.x()
+
+            garis.setGeometry(
+                gx,
+                geo_awal.y(),
+                max(200, lebar_target),
+                max(2, geo_awal.height())
+            )
+            garis.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
         lbl = getattr(self.ui, "lblOki", None)
@@ -109,6 +207,77 @@ class OkiLihatRuangController(QMainWindow):
         lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
         lbl.raise_()
 
+    def _rapikan_kontrol_bawah(self, maximized, x_tabel, lebar_tabel, bawah_tabel):
+        lbl_fas = getattr(self.ui, "lblFasilitas", None)
+        edit_fas = getattr(self.ui, "editFasilitas", None)
+        btn_ajukan = getattr(self.ui, "btnAjukan", None)
+
+        if not maximized:
+            if lbl_fas is not None and self._geometry_lbl_fasilitas_awal is not None:
+                lbl_fas.setGeometry(self._geometry_lbl_fasilitas_awal)
+                lbl_fas.setVisible(True)
+                lbl_fas.raise_()
+
+            if edit_fas is not None and self._geometry_edit_fasilitas_awal is not None:
+                edit_fas.setGeometry(self._geometry_edit_fasilitas_awal)
+                edit_fas.setVisible(True)
+                edit_fas.raise_()
+
+            if btn_ajukan is not None and self._geometry_btn_ajukan_awal is not None:
+                btn_ajukan.setGeometry(self._geometry_btn_ajukan_awal)
+                btn_ajukan.setVisible(True)
+                btn_ajukan.setEnabled(True)
+                btn_ajukan.raise_()
+            return
+
+        fas_h = (
+            self._geometry_edit_fasilitas_awal.height()
+            if self._geometry_edit_fasilitas_awal is not None
+            else 28
+        )
+        btn_w = (
+            self._geometry_btn_ajukan_awal.width()
+            if self._geometry_btn_ajukan_awal is not None
+            else 280
+        )
+        btn_h = (
+            self._geometry_btn_ajukan_awal.height()
+            if self._geometry_btn_ajukan_awal is not None
+            else 40
+        )
+
+        fas_y = bawah_tabel + 10
+        btn_y = fas_y + fas_h + 10
+
+        if lbl_fas is not None:
+            lbl_w = (
+                self._geometry_lbl_fasilitas_awal.width()
+                if self._geometry_lbl_fasilitas_awal is not None
+                else 75
+            )
+            lbl_fas.setGeometry(x_tabel, fas_y, lbl_w, fas_h)
+            lbl_fas.setVisible(True)
+            lbl_fas.raise_()
+
+        if edit_fas is not None:
+            edit_x = x_tabel + (
+                self._geometry_lbl_fasilitas_awal.width() + 8
+                if self._geometry_lbl_fasilitas_awal is not None
+                else 83
+            )
+            edit_w = max(200, lebar_tabel - (edit_x - x_tabel))
+            edit_fas.setGeometry(edit_x, fas_y, edit_w, fas_h)
+            edit_fas.setVisible(True)
+            edit_fas.raise_()
+
+        if btn_ajukan is not None:
+            lebar_tombol = min(max(240, btn_w), lebar_tabel)
+            btn_x = max(x_tabel, x_tabel + lebar_tabel - lebar_tombol)
+            btn_ajukan.setGeometry(btn_x, btn_y, lebar_tombol, btn_h)
+            btn_ajukan.setVisible(True)
+            btn_ajukan.setEnabled(True)
+            btn_ajukan.raise_()
+
     def _inisialisasi_layout(self):
         if self.isMaximized():
             self._atur_responsif_max()
@@ -117,6 +286,30 @@ class OkiLihatRuangController(QMainWindow):
 
     def setup_table(self):
         tabel = self.ui.tableWidget
+
+        tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7FA;
+                color: #111827;
+                gridline-color: #D8E1EB;
+                border: 2px solid #2F578A;
+                border-radius: 6px;
+                selection-background-color: #CBE7E3;
+                selection-color: #111827;
+            }
+            QTableWidget::item {
+                color: #111827;
+                padding: 4px;
+            }
+            QHeaderView::section {
+                background-color: #36ADA3;
+                color: #FFFFFF;
+                font-weight: bold;
+                padding: 4px;
+                border: none;
+            }
+        """)
 
         tabel.setColumnCount(6)
 
@@ -160,6 +353,8 @@ class OkiLihatRuangController(QMainWindow):
         )
 
         tabel.setWordWrap(True)
+        tabel.setAlternatingRowColors(False)
+        tabel.setSortingEnabled(False)
 
         tabel.setSizePolicy(
             QSizePolicy.Expanding,
@@ -276,109 +471,156 @@ class OkiLihatRuangController(QMainWindow):
             )
 
     def _atur_responsif_max(self):
-        if not self.isMaximized():
+        if not self.isMaximized() or self._sedang_mengatur:
             return
 
-        QApplication.processEvents()
+        self._sedang_mengatur = True
 
-        tabel = self.ui.tableWidget
-        parent_tabel = tabel.parentWidget()
-        central = self.centralWidget() or self
+        try:
+            QApplication.processEvents()
 
-        if parent_tabel is None:
-            return
+            tabel = self.ui.tableWidget
+            parent_tabel = tabel.parentWidget()
+            central = self.centralWidget() or self
 
-        if central is not None and central.layout() is None:
-            avail = self.screen().availableGeometry() if self.screen() else None
-            target_w = max(self.width(), avail.width() if avail else 0)
-            target_h = max(self.height(), avail.height() if avail else 0)
-            if target_w > central.width() and target_h > central.height():
-                central.resize(target_w, target_h)
+            if parent_tabel is None:
+                return
 
-        if (
-            parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            cw = central.width()
-            ch = central.height()
-            px = self._geometry_parent_tabel_awal.x()
-            py = self._geometry_parent_tabel_awal.y()
-            if cw > px and ch > py:
-                parent_tabel.setGeometry(
-                    px,
-                    py,
-                    max(450, cw - px),
-                    max(300, ch - py)
-                )
+            if central is not None and central.layout() is None:
+                avail = self.screen().availableGeometry() if self.screen() else None
+                target_w = max(self.width(), avail.width() if avail else 0)
+                target_h = max(self.height(), avail.height() if avail else 0)
+                if target_w > central.width() and target_h > central.height():
+                    central.resize(target_w, target_h)
 
-        self._rapikan_lbl_oki(True)
+            if (
+                parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                cw = central.width()
+                ch = central.height()
+                px = self._geometry_parent_tabel_awal.x()
+                py = self._geometry_parent_tabel_awal.y()
+                if cw > px and ch > py:
+                    parent_tabel.setGeometry(
+                        px,
+                        py,
+                        max(450, cw - px),
+                        max(300, ch - py)
+                    )
 
-        parent_width = parent_tabel.width()
-        parent_height = parent_tabel.height()
+            self._rapikan_lbl_oki(True)
 
-        x = self._geometry_tabel_awal.x()
-        y = self._geometry_tabel_awal.y()
+            parent_width = parent_tabel.width()
+            parent_height = parent_tabel.height()
 
-        margin_kanan = max(
-            24,
-            self._margin_kanan_awal
-        )
+            x = self._geometry_tabel_awal.x()
+            y = self._geometry_tabel_awal.y()
 
-        margin_bawah = max(
-            28,
-            self._margin_bawah_awal
-        )
-
-        lebar_tabel = max(
-            400,
-            parent_width - x - margin_kanan
-        )
-
-        tinggi_tabel = max(
-            180,
-            parent_height - y - margin_bawah
-        )
-
-        tabel.setGeometry(
-            x,
-            y,
-            lebar_tabel,
-            tinggi_tabel
-        )
-
-        self._atur_kolom_maximize()
-
-        QTimer.singleShot(
-            0,
-            self._atur_kolom_maximize
-        )
-
-    def _kembalikan_geometry_normal(self):
-        if self.isMaximized():
-            return
-
-        parent_tabel = self.ui.tableWidget.parentWidget()
-        central = self.centralWidget() or self
-
-        if (
-            parent_tabel is not None
-            and parent_tabel is not central
-            and self._geometry_parent_tabel_awal is not None
-        ):
-            parent_tabel.setGeometry(
-                self._geometry_parent_tabel_awal
+            margin_kanan = max(
+                24,
+                self._margin_kanan_awal
             )
 
-        self._rapikan_lbl_oki(False)
+            fas_h = (
+                self._geometry_edit_fasilitas_awal.height()
+                if self._geometry_edit_fasilitas_awal is not None
+                else 28
+            )
+            btn_h = (
+                self._geometry_btn_ajukan_awal.height()
+                if self._geometry_btn_ajukan_awal is not None
+                else 40
+            )
+            tinggi_area_bawah = 10 + fas_h + 10 + btn_h + 16
+            margin_bawah = max(
+                24,
+                self._margin_bawah_awal,
+                tinggi_area_bawah
+            )
 
-        self.ui.tableWidget.setGeometry(
-            self._geometry_tabel_awal
-        )
+            lebar_tabel = max(
+                400,
+                parent_width - x - margin_kanan
+            )
 
-        self._atur_kolom_normal()
+            tinggi_tabel = max(
+                180,
+                parent_height - y - margin_bawah
+            )
+
+            tabel.setGeometry(
+                x,
+                y,
+                lebar_tabel,
+                tinggi_tabel
+            )
+
+            self._rapikan_kontrol_bawah(
+                True,
+                x_tabel=x,
+                lebar_tabel=lebar_tabel,
+                bawah_tabel=y + tinggi_tabel
+            )
+
+            self._rapikan_garis_horizontal(
+                True,
+                x_target=x,
+                lebar_target=lebar_tabel
+            )
+
+            self._atur_kolom_maximize()
+
+            QTimer.singleShot(
+                0,
+                self._atur_kolom_maximize
+            )
+        finally:
+            self._sedang_mengatur = False
+
+    def _kembalikan_geometry_normal(self):
+        if self.isMaximized() or self._sedang_mengatur:
+            return
+
+        self._sedang_mengatur = True
+
+        try:
+            parent_tabel = self.ui.tableWidget.parentWidget()
+            central = self.centralWidget() or self
+
+            if (
+                parent_tabel is not None
+                and parent_tabel is not central
+                and self._geometry_parent_tabel_awal is not None
+            ):
+                parent_tabel.setGeometry(
+                    self._geometry_parent_tabel_awal
+                )
+
+            self._rapikan_lbl_oki(False)
+
+            self.ui.tableWidget.setGeometry(
+                self._geometry_tabel_awal
+            )
+
+            self._rapikan_kontrol_bawah(
+                False,
+                x_tabel=self._geometry_tabel_awal.x(),
+                lebar_tabel=self._geometry_tabel_awal.width(),
+                bawah_tabel=self._geometry_tabel_awal.bottom()
+            )
+
+            self._rapikan_garis_horizontal(False)
+
+            self._atur_kolom_normal()
+        finally:
+            self._sedang_mengatur = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+
+        if self._sedang_mengatur:
+            return
 
         if self.isMaximized():
             self._atur_responsif_max()
@@ -773,6 +1015,56 @@ class OkiLihatRuangController(QMainWindow):
         self.win.activateWindow()
         self.close()
 
+    def _buat_controller_ajukan(self, info=None):
+        from controller.oki_ajukan_peminjaman import (
+            OkiAjukanPeminjamanController
+        )
+
+        if not info:
+            return OkiAjukanPeminjamanController(self.user)
+
+        id_ruang = info.get("id_ruang")
+        kode_ruang = info.get("kode_ruang")
+        params = inspect.signature(OkiAjukanPeminjamanController.__init__).parameters
+        kwargs = {}
+
+        if "id_ruang_terpilih" in params:
+            kwargs["id_ruang_terpilih"] = id_ruang
+        elif "id_ruang" in params:
+            kwargs["id_ruang"] = id_ruang
+
+        if "kode_ruang_terpilih" in params:
+            kwargs["kode_ruang_terpilih"] = kode_ruang
+        elif "kode_ruang" in params:
+            kwargs["kode_ruang"] = kode_ruang
+
+        try:
+            ctrl = OkiAjukanPeminjamanController(self.user, **kwargs)
+        except TypeError:
+            ctrl = OkiAjukanPeminjamanController(self.user)
+
+        ctrl.id_ruang_terpilih = id_ruang
+        ctrl.kode_ruang_terpilih = kode_ruang
+        ctrl.ruang_terpilih = info
+
+        for method_name in (
+            "pilih_ruang_terpilih",
+            "set_ruang_terpilih",
+            "_pilih_ruang_awal",
+        ):
+            fn = getattr(ctrl, method_name, None)
+            if callable(fn):
+                try:
+                    fn(id_ruang, kode_ruang)
+                except TypeError:
+                    try:
+                        fn(id_ruang)
+                    except Exception:
+                        pass
+                break
+
+        return ctrl
+
     def ajukan_ruang_terpilih(self):
         row = self.ui.tableWidget.currentRow()
 
@@ -812,16 +1104,8 @@ class OkiLihatRuangController(QMainWindow):
             return
 
         try:
-            from controller.oki_ajukan_peminjaman import (
-                OkiAjukanPeminjamanController
-            )
-
             self._pindah_halaman(
-                OkiAjukanPeminjamanController(
-                    self.user,
-                    id_ruang_terpilih=info.get("id_ruang"),
-                    kode_ruang_terpilih=info.get("kode_ruang")
-                )
+                self._buat_controller_ajukan(info)
             )
 
         except Exception as e:
@@ -835,12 +1119,8 @@ class OkiLihatRuangController(QMainWindow):
 
     def buka_ajukan_kosong(self):
         try:
-            from controller.oki_ajukan_peminjaman import (
-                OkiAjukanPeminjamanController
-            )
-
             self._pindah_halaman(
-                OkiAjukanPeminjamanController(self.user)
+                self._buat_controller_ajukan(None)
             )
 
         except Exception as e:
