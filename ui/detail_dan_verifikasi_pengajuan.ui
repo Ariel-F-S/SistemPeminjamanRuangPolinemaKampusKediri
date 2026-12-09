@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>650</width>
-    <height>550</height>
+    <width>660</width>
+    <height>560</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -22,9 +22,9 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>20</y>
-     <width>381</width>
-     <height>16</height>
+     <y>18</y>
+     <width>620</width>
+     <height>24</height>
     </rect>
    </property>
    <property name="font">
@@ -46,13 +46,13 @@
     <rect>
      <x>20</x>
      <y>50</y>
-     <width>611</width>
-     <height>131</height>
+     <width>620</width>
+     <height>145</height>
     </rect>
    </property>
    <property name="font">
     <font>
-     <pointsize>8</pointsize>
+     <pointsize>9</pointsize>
      <weight>75</weight>
      <bold>true</bold>
     </font>
@@ -67,11 +67,13 @@
 }
 QGroupBox::title {
     subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 4px;
+    left: 12px;
+    padding: 0 5px;
 }
 QLabel {
     color: #FFFFFF;
+    font-size: 9pt;
+    font-weight: normal;
 }</string>
    </property>
    <property name="title">
@@ -80,11 +82,14 @@ QLabel {
    <widget class="QLabel" name="label_2">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>20</y>
-      <width>81</width>
-      <height>16</height>
+      <x>16</x>
+      <y>28</y>
+      <width>95</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>ID Pengajuan:</string>
@@ -93,11 +98,14 @@ QLabel {
    <widget class="QLabel" name="label_3">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>40</y>
-      <width>91</width>
-      <height>16</height>
+      <x>16</x>
+      <y>54</y>
+      <width>100</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Nama Kegiatan:</string>
@@ -106,11 +114,14 @@ QLabel {
    <widget class="QLabel" name="label_4">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>60</y>
-      <width>91</width>
-      <height>16</height>
+      <x>16</x>
+      <y>80</y>
+      <width>100</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Ruang Dipinjam:</string>
@@ -119,11 +130,14 @@ QLabel {
    <widget class="QLabel" name="label_5">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>80</y>
-      <width>91</width>
-      <height>16</height>
+      <x>16</x>
+      <y>106</y>
+      <width>95</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Waktu Pinjam:</string>
@@ -132,16 +146,11 @@ QLabel {
    <widget class="QLabel" name="label_6">
     <property name="geometry">
      <rect>
-      <x>100</x>
-      <y>20</y>
-      <width>161</width>
-      <height>16</height>
+      <x>120</x>
+      <y>28</y>
+      <width>205</width>
+      <height>20</height>
      </rect>
-    </property>
-    <property name="font">
-     <font>
-      <pointsize>6</pointsize>
-     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -150,16 +159,11 @@ QLabel {
    <widget class="QLabel" name="label_7">
     <property name="geometry">
      <rect>
-      <x>100</x>
-      <y>40</y>
-      <width>161</width>
-      <height>16</height>
+      <x>120</x>
+      <y>54</y>
+      <width>205</width>
+      <height>20</height>
      </rect>
-    </property>
-    <property name="font">
-     <font>
-      <pointsize>6</pointsize>
-     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -168,16 +172,11 @@ QLabel {
    <widget class="QLabel" name="label_8">
     <property name="geometry">
      <rect>
-      <x>100</x>
-      <y>60</y>
-      <width>161</width>
-      <height>16</height>
+      <x>120</x>
+      <y>80</y>
+      <width>205</width>
+      <height>20</height>
      </rect>
-    </property>
-    <property name="font">
-     <font>
-      <pointsize>6</pointsize>
-     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -186,16 +185,11 @@ QLabel {
    <widget class="QLabel" name="label_9">
     <property name="geometry">
      <rect>
-      <x>100</x>
-      <y>80</y>
-      <width>161</width>
-      <height>16</height>
+      <x>120</x>
+      <y>106</y>
+      <width>205</width>
+      <height>20</height>
      </rect>
-    </property>
-    <property name="font">
-     <font>
-      <pointsize>6</pointsize>
-     </font>
     </property>
     <property name="text">
      <string>TextLabel</string>
@@ -205,10 +199,13 @@ QLabel {
     <property name="geometry">
      <rect>
       <x>340</x>
-      <y>20</y>
-      <width>71</width>
-      <height>16</height>
+      <y>28</y>
+      <width>75</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Organisasi:</string>
@@ -218,10 +215,13 @@ QLabel {
     <property name="geometry">
      <rect>
       <x>340</x>
-      <y>40</y>
-      <width>51</width>
-      <height>16</height>
+      <y>54</y>
+      <width>75</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Tanggal:</string>
@@ -231,10 +231,13 @@ QLabel {
     <property name="geometry">
      <rect>
       <x>340</x>
-      <y>60</y>
-      <width>51</width>
-      <height>16</height>
+      <y>80</y>
+      <width>75</width>
+      <height>20</height>
      </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #CBD5E1;</string>
     </property>
     <property name="text">
      <string>Status:</string>
@@ -243,10 +246,10 @@ QLabel {
    <widget class="QLabel" name="label_13">
     <property name="geometry">
      <rect>
-      <x>410</x>
-      <y>20</y>
-      <width>191</width>
-      <height>16</height>
+      <x>420</x>
+      <y>28</y>
+      <width>185</width>
+      <height>20</height>
      </rect>
     </property>
     <property name="text">
@@ -256,10 +259,10 @@ QLabel {
    <widget class="QLabel" name="label_14">
     <property name="geometry">
      <rect>
-      <x>410</x>
-      <y>40</y>
-      <width>181</width>
-      <height>21</height>
+      <x>420</x>
+      <y>54</y>
+      <width>185</width>
+      <height>20</height>
      </rect>
     </property>
     <property name="text">
@@ -269,14 +272,17 @@ QLabel {
    <widget class="QLabel" name="label_15">
     <property name="geometry">
      <rect>
-      <x>410</x>
-      <y>60</y>
-      <width>181</width>
-      <height>41</height>
+      <x>420</x>
+      <y>80</y>
+      <width>185</width>
+      <height>46</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
     </property>
     <property name="alignment">
      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
@@ -287,13 +293,14 @@ QLabel {
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>190</y>
-     <width>611</width>
-     <height>91</height>
+     <y>205</y>
+     <width>620</width>
+     <height>106</height>
     </rect>
    </property>
    <property name="font">
     <font>
+     <pointsize>9</pointsize>
      <weight>75</weight>
      <bold>true</bold>
     </font>
@@ -308,8 +315,8 @@ QLabel {
 }
 QGroupBox::title {
     subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 4px;
+    left: 12px;
+    padding: 0 5px;
 }</string>
    </property>
    <property name="title">
@@ -318,27 +325,29 @@ QGroupBox::title {
    <widget class="QLineEdit" name="lineEdit">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>20</y>
-      <width>331</width>
-      <height>22</height>
+      <x>16</x>
+      <y>28</y>
+      <width>588</width>
+      <height>26</height>
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">background-color: #232F72;
+     <string notr="true">background-color: #1A245B;
 color: #FFFFFF;
 border: 1px solid #2F578A;
 border-radius: 4px;
-padding-left: 5px;</string>
+padding-left: 8px;
+padding-right: 8px;
+font-size: 9pt;</string>
     </property>
    </widget>
    <widget class="QPushButton" name="pushButton">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>50</y>
-      <width>241</width>
-      <height>25</height>
+      <x>16</x>
+      <y>62</y>
+      <width>240</width>
+      <height>30</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -346,7 +355,9 @@ padding-left: 5px;</string>
     background-color: #2F578A;
     color: #FFFFFF;
     border-radius: 5px;
+    font-size: 8.5pt;
     font-weight: bold;
+    padding: 0 10px;
 }
 QPushButton:hover {
     background-color: #36ADA3;
@@ -361,13 +372,14 @@ QPushButton:hover {
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>300</y>
-     <width>611</width>
-     <height>121</height>
+     <y>321</y>
+     <width>620</width>
+     <height>165</height>
     </rect>
    </property>
    <property name="font">
     <font>
+     <pointsize>9</pointsize>
      <weight>75</weight>
      <bold>true</bold>
     </font>
@@ -382,8 +394,8 @@ QPushButton:hover {
 }
 QGroupBox::title {
     subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 4px;
+    left: 12px;
+    padding: 0 5px;
 }
 QLabel {
     color: #FFFFFF;
@@ -392,52 +404,67 @@ QLabel {
    <property name="title">
     <string>Keputusan Verifikasi BMN</string>
    </property>
-   <widget class="QTextEdit" name="textEdit">
-    <property name="geometry">
-     <rect>
-      <x>10</x>
-      <y>40</y>
-      <width>591</width>
-      <height>61</height>
-     </rect>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">background-color: #232F72;
-color: #FFFFFF;
-border: 1px solid #2F578A;
-border-radius: 4px;
-padding: 4px;</string>
-    </property>
-   </widget>
    <widget class="QLabel" name="label_16">
     <property name="geometry">
      <rect>
-      <x>10</x>
-      <y>20</y>
-      <width>391</width>
-      <height>16</height>
+      <x>16</x>
+      <y>26</y>
+      <width>588</width>
+      <height>20</height>
      </rect>
     </property>
+    <property name="styleSheet">
+     <string notr="true">color: #E2E8F0;
+font-size: 9pt;
+font-weight: normal;</string>
+    </property>
     <property name="text">
-     <string>Keterangan/ Alasan Penolakan (wajib diisi jika ditolak):</string>
+     <string>Keterangan / Alasan Penolakan (wajib diisi jika ditolak):</string>
+    </property>
+   </widget>
+   <widget class="QTextEdit" name="textEdit">
+    <property name="geometry">
+     <rect>
+      <x>16</x>
+      <y>52</y>
+      <width>588</width>
+      <height>98</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: #1A245B;
+color: #FFFFFF;
+border: 1px solid #2F578A;
+border-radius: 4px;
+padding: 6px 8px;
+font-size: 9pt;</string>
     </property>
    </widget>
   </widget>
   <widget class="QPushButton" name="pushButton_2">
    <property name="geometry">
     <rect>
-     <x>180</x>
-     <y>480</y>
-     <width>75</width>
-     <height>28</height>
+     <x>160</x>
+     <y>504</y>
+     <width>110</width>
+     <height>34</height>
     </rect>
+   </property>
+   <property name="iconSize">
+    <size>
+     <width>16</width>
+     <height>16</height>
+    </size>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
     background-color: #232F72;
     color: #FFFFFF;
+    border: 1px solid #2F578A;
     border-radius: 5px;
+    font-size: 8.5pt;
     font-weight: bold;
+    padding: 0 8px;
 }
 QPushButton:hover {
     background-color: #2F578A;
@@ -455,18 +482,26 @@ QPushButton:hover {
   <widget class="QPushButton" name="pushButton_3">
    <property name="geometry">
     <rect>
-     <x>270</x>
-     <y>480</y>
-     <width>161</width>
-     <height>28</height>
+     <x>280</x>
+     <y>504</y>
+     <width>172</width>
+     <height>34</height>
     </rect>
+   </property>
+   <property name="iconSize">
+    <size>
+     <width>16</width>
+     <height>16</height>
+    </size>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
     background-color: #2F578A;
     color: #FFFFFF;
     border-radius: 5px;
+    font-size: 8.5pt;
     font-weight: bold;
+    padding: 0 8px;
 }
 QPushButton:hover {
     background-color: #36ADA3;
@@ -483,18 +518,26 @@ QPushButton:hover {
   <widget class="QPushButton" name="pushButton_4">
    <property name="geometry">
     <rect>
-     <x>450</x>
-     <y>480</y>
-     <width>161</width>
-     <height>28</height>
+     <x>462</x>
+     <y>504</y>
+     <width>178</width>
+     <height>34</height>
     </rect>
+   </property>
+   <property name="iconSize">
+    <size>
+     <width>16</width>
+     <height>16</height>
+    </size>
    </property>
    <property name="styleSheet">
     <string notr="true">QPushButton {
     background-color: #36ADA3;
     color: #FFFFFF;
     border-radius: 5px;
+    font-size: 8.5pt;
     font-weight: bold;
+    padding: 0 8px;
 }
 QPushButton:hover {
     background-color: #2F578A;

@@ -5,10 +5,12 @@ from PyQt5.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QPushButton,
     QLabel,
     QApplication,
 )
-from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint
+from PyQt5.QtGui import QFont
+from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint, QSize
 
 import ui.verifikasi_ajuan_BMN as _ui_form
 from model.connectiondb import get_db_connection
@@ -48,8 +50,10 @@ class BmnKelolaPengajuanController(_BaseClass):
 
         # Simpan ukuran asli dari Qt Designer
         self._ukuran_awal = {}
+        self._font_nav_awal = {}
         self._lbl_bmn = None
         self._geometry_lbl_bmn_awal = None
+        self._sidebar_buttons = []
         self._simpan_geometry_awal()
 
         # Hindari penyesuaian berulang
@@ -58,6 +62,8 @@ class BmnKelolaPengajuanController(_BaseClass):
         # TABEL
 
         self.tabel = self.ui.tableWidget
+
+        self._setup_table_style()
 
         self.tabel.setColumnCount(7)
 
@@ -84,6 +90,7 @@ class BmnKelolaPengajuanController(_BaseClass):
         )
 
         self.tabel.setAlternatingRowColors(True)
+        self.tabel.setShowGrid(True)
         self.tabel.verticalHeader().setVisible(False)
         self.tabel.setWordWrap(True)
 
@@ -171,6 +178,50 @@ class BmnKelolaPengajuanController(_BaseClass):
         QTimer.singleShot(80, self._sesuaikan_ukuran_window)
         QTimer.singleShot(180, self._sesuaikan_ukuran_window)
 
+    def _setup_table_style(self):
+        if not self.tabel:
+            return
+
+        self.tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7F6;
+                color: #1E293B;
+                border: 2px solid #C8DFDB;
+                border-radius: 8px;
+                gridline-color: #DCE5E3;
+                selection-background-color: #DCEAF5;
+                selection-color: #1E293B;
+                font-size: 10pt;
+            }
+            QTableWidget::item {
+                color: #1E293B;
+                padding: 3px 6px;
+                border-bottom: 1px solid #E5ECEA;
+                border-right: 1px solid #E5ECEA;
+            }
+            QTableWidget::item:alternate {
+                background-color: #F4F7F6;
+                color: #1E293B;
+            }
+            QTableWidget::item:selected {
+                background-color: #DCEAF5;
+                color: #1E293B;
+            }
+            QHeaderView {
+                background-color: #2B9E90;
+            }
+            QHeaderView::section {
+                background-color: #2B9E90;
+                color: #FFFFFF;
+                font-weight: bold;
+                font-size: 10pt;
+                padding: 5px 6px;
+                border: none;
+                border-right: 1px solid #24877B;
+            }
+        """)
+
     def _temukan_label_bmn(self):
         for nama_lbl in (
             "lblBmn",
@@ -241,11 +292,52 @@ class BmnKelolaPengajuanController(_BaseClass):
                     widget.geometry()
                 )
 
+        self._sidebar_buttons = [
+            b for b in (
+                self.ui.pushButton,
+                self.ui.pushButton_2,
+                self.ui.pushButton_3,
+                self.ui.pushButton_4,
+                self.ui.pushButton_5,
+            )
+            if isinstance(b, QPushButton)
+        ]
+
+        for btn_nav in self._sidebar_buttons:
+            self._font_nav_awal[btn_nav] = QFont(btn_nav.font())
+
         self._lbl_bmn = self._temukan_label_bmn()
         if isinstance(self._lbl_bmn, QLabel):
             nama_bmn = self.user.get("nama", "Petugas BMN")
             self._lbl_bmn.setText(f"BMN: {nama_bmn}")
             self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
+
+    def _rapikan_navigasi_sidebar(self, maximized):
+        if not self._sidebar_buttons:
+            return 160
+
+        lebar_sidebar = 200 if maximized else 165
+        tinggi_btn = 42 if maximized else 36
+        jarak_btn = 14 if maximized else 12
+        font_pt = 11.0 if maximized else 10.0
+        icon_size = 18 if maximized else 16
+
+        pertama = self._sidebar_buttons[0]
+        geo_awal = self._ukuran_awal.get(pertama, pertama.geometry())
+        x_sidebar = max(20, geo_awal.x())
+        y_sidebar = geo_awal.y()
+
+        for index, button in enumerate(self._sidebar_buttons):
+            y = y_sidebar + index * (tinggi_btn + jarak_btn)
+            button.setGeometry(x_sidebar, y, lebar_sidebar, tinggi_btn)
+            button.setIconSize(QSize(icon_size, icon_size))
+
+            font = QFont(self._font_nav_awal.get(button, button.font()))
+            font.setPointSizeF(font_pt)
+            button.setFont(font)
+            button.raise_()
+
+        return x_sidebar + lebar_sidebar
 
     # SHOW EVENT
 
@@ -314,8 +406,43 @@ class BmnKelolaPengajuanController(_BaseClass):
                     if widget is not None:
                         widget.setGeometry(geometry)
 
+                kanan_nav = self._rapikan_navigasi_sidebar(False)
                 self._rapikan_lbl_bmn(False)
 
+                x_konten_norm = max(
+                    self._ukuran_awal[self.ui.tableWidget].x(),
+                    kanan_nav + 20,
+                ) if self.ui.tableWidget in self._ukuran_awal else kanan_nav + 20
+
+                if self.ui.label_2 is not None and self.ui.label_2 in self._ukuran_awal:
+                    g2 = self._ukuran_awal[self.ui.label_2]
+                    self.ui.label_2.setGeometry(x_konten_norm, g2.y(), max(g2.width(), 240), g2.height())
+                    self.ui.label_2.raise_()
+
+                if self.ui.label_5 is not None and self.ui.label_5 in self._ukuran_awal:
+                    g5 = self._ukuran_awal[self.ui.label_5]
+                    self.ui.label_5.setGeometry(x_konten_norm, g5.y(), max(g5.width(), 220), g5.height())
+                    self.ui.label_5.raise_()
+
+                if self.ui.tableWidget is not None and self.ui.tableWidget in self._ukuran_awal:
+                    gt = self._ukuran_awal[self.ui.tableWidget]
+                    geser_x = max(0, x_konten_norm - gt.x())
+                    self.ui.tableWidget.setGeometry(
+                        x_konten_norm,
+                        gt.y(),
+                        max(300, gt.width() - geser_x),
+                        gt.height(),
+                    )
+                    if self.ui.pushButton_7 is not None and self.ui.pushButton_7 in self._ukuran_awal:
+                        gb = self._ukuran_awal[self.ui.pushButton_7]
+                        self.ui.pushButton_7.setGeometry(
+                            x_konten_norm,
+                            gb.y(),
+                            max(300, gt.width() - geser_x),
+                            gb.height(),
+                        )
+
+                self.tabel.resizeRowsToContents()
                 return
 
             QApplication.processEvents()
@@ -330,11 +457,12 @@ class BmnKelolaPengajuanController(_BaseClass):
             lebar = central.width()
             tinggi = central.height()
 
+            kanan_nav = self._rapikan_navigasi_sidebar(True)
             self._rapikan_lbl_bmn(True)
 
             # AREA KONTEN
 
-            x_konten = 180
+            x_konten = kanan_nav + 20
             margin_kanan = 30
 
             lebar_konten = max(
@@ -342,34 +470,63 @@ class BmnKelolaPengajuanController(_BaseClass):
                 lebar - x_konten - margin_kanan
             )
 
-            # INPUT PENCARIAN
+            # JUDUL & BARIS FILTER
 
-            x_tombol_cari = lebar - 105
+            if self.ui.label_2 is not None and self.ui.label_2 in self._ukuran_awal:
+                g2 = self._ukuran_awal[self.ui.label_2]
+                self.ui.label_2.setGeometry(x_konten, g2.y(), max(g2.width(), 280), g2.height())
+                self.ui.label_2.raise_()
+
+            y_filter = 92
+            tinggi_kontrol = 30
+            x_cursor = x_konten
+
+            if self.ui.label_3 is not None:
+                self.ui.label_3.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                self.ui.label_3.setGeometry(x_cursor, y_filter, 48, tinggi_kontrol)
+                self.ui.label_3.raise_()
+                x_cursor += 54
+
+            if self.ui.comboBox is not None:
+                self.ui.comboBox.setGeometry(x_cursor, y_filter, 175, tinggi_kontrol)
+                self.ui.comboBox.raise_()
+                x_cursor += 191
+
+            if self.ui.label_4 is not None:
+                self.ui.label_4.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                self.ui.label_4.setGeometry(x_cursor, y_filter, 52, tinggi_kontrol)
+                self.ui.label_4.raise_()
+                x_cursor += 58
+
+            lebar_btn_cari = 92
+            jarak_btn_cari = 12
+            x_tombol_cari = max(x_cursor + 120, lebar - margin_kanan - lebar_btn_cari)
+            lebar_input = max(160, x_tombol_cari - x_cursor - jarak_btn_cari)
+
+            self.ui.lineEdit.setGeometry(
+                x_cursor,
+                y_filter,
+                lebar_input,
+                tinggi_kontrol
+            )
+            self.ui.lineEdit.raise_()
 
             self.ui.pushButton_6.setGeometry(
                 x_tombol_cari,
-                90,
-                75,
-                25
+                y_filter,
+                lebar_btn_cari,
+                tinggi_kontrol
             )
+            self.ui.pushButton_6.raise_()
 
-            x_input = 440
-
-            lebar_input = max(
-                151,
-                x_tombol_cari - x_input - 10
-            )
-
-            self.ui.lineEdit.setGeometry(
-                x_input,
-                90,
-                lebar_input,
-                22
-            )
+            if self.ui.label_5 is not None and self.ui.label_5 in self._ukuran_awal:
+                g5 = self._ukuran_awal[self.ui.label_5]
+                self.ui.label_5.setGeometry(x_konten, 136, max(g5.width(), 240), max(g5.height(), 22))
+                self.ui.label_5.raise_()
 
             # TABEL
 
-            y_tabel = 170
+            y_tabel = 166
 
             tinggi_tombol = 38
             jarak_tombol = 15
@@ -405,6 +562,8 @@ class BmnKelolaPengajuanController(_BaseClass):
                 lebar_konten,
                 tinggi_tombol
             )
+
+            self.tabel.resizeRowsToContents()
 
         finally:
 

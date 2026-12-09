@@ -4,7 +4,8 @@ from PyQt5.QtWidgets import (
     QComboBox, QSpinBox, QTextEdit, QPushButton, QLabel, QAction,
     QApplication
 )
-from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint
+from PyQt5.QtGui import QFont
+from PyQt5.QtCore import Qt, QTimer, QEvent, QPoint, QSize
 
 import ui.kelola_data_ruang_BMN as _ui_form
 import ui.tambah_ruang_BMN as _ui_tambah_ruang
@@ -422,17 +423,55 @@ class BmnKelolaRuangController(_BaseClass):
         # Simpan geometry asli dari file UI.
         self._geometry_tabel_awal = None
         self._geometry_tombol_awal = {}
+        self._geometry_filter_awal = {}
+        self._geometry_nav_awal = {}
+        self._font_nav_awal = {}
+        self._geometry_label_konten_awal = {}
         self._lbl_bmn = None
         self._geometry_lbl_bmn_awal = None
+        self._btn_cari = None
+        self._sidebar_buttons = []
+        self._label_konten = []
 
         tabel_awal = self.findChild(QTableWidget, "tableWidget")
 
         if tabel_awal is not None:
             self._geometry_tabel_awal = tabel_awal.geometry()
 
-        # Simpan posisi tombol yang akan diatur saat maximize.
+        # Deteksi tombol navigasi sidebar dan simpan posisi/font awalnya.
+        kandidat_nav = []
+        for nama_btn in (
+            "pushButton",
+            "pushButton_2",
+            "pushButton_3",
+            "pushButton_4",
+            "pushButton_5",
+            "pushButton_6",
+        ):
+            obj_btn = getattr(self.ui, nama_btn, None)
+            if isinstance(obj_btn, QPushButton) and obj_btn not in kandidat_nav:
+                kandidat_nav.append(obj_btn)
+
+        if not kandidat_nav:
+            for tombol in self.findChildren(QPushButton):
+                teks_nav = tombol.text().lower().strip()
+                if any(
+                    k in teks_nav
+                    for k in ("dashboard", "kelola ruang", "verifikasi", "ajuan", "pengajuan", "riwayat", "logout")
+                ):
+                    kandidat_nav.append(tombol)
+
+        self._sidebar_buttons = kandidat_nav
+        for btn_nav in self._sidebar_buttons:
+            self._geometry_nav_awal[btn_nav] = btn_nav.geometry()
+            self._font_nav_awal[btn_nav] = QFont(btn_nav.font())
+
+        # Simpan posisi tombol aksi yang akan diatur saat maximize.
         for tombol in self.findChildren(QPushButton):
-            teks = tombol.text().lower()
+            teks = tombol.text().lower().strip()
+
+            if "cari" in teks and self._btn_cari is None:
+                self._btn_cari = tombol
 
             if (
                 "ubah ruang" in teks
@@ -477,11 +516,37 @@ class BmnKelolaRuangController(_BaseClass):
             self._load_filter_gedung()
             self.cmb_gedung.currentIndexChanged.connect(self.load_data)
 
+        self._lbl_cari_ruang = None
+        self._lbl_gedung = None
+
+        for lbl in self.findChildren(QLabel):
+            teks_lbl = lbl.text().lower().replace(":", "").strip()
+            if "cari ruang" in teks_lbl and self._lbl_cari_ruang is None:
+                self._lbl_cari_ruang = lbl
+            elif teks_lbl == "gedung" and self._lbl_gedung is None:
+                self._lbl_gedung = lbl
+
+            # Simpan label judul konten (bukan header atas, bukan role BMN, bukan label filter inline)
+            if lbl is not self._lbl_bmn and lbl.geometry().y() >= 55:
+                self._label_konten.append(lbl)
+                self._geometry_label_konten_awal[lbl] = lbl.geometry()
+
+        for widget_filter in (
+            self._lbl_cari_ruang,
+            self.inp_cari,
+            self._lbl_gedung,
+            self.cmb_gedung,
+            self._btn_cari,
+        ):
+            if widget_filter is not None:
+                self._geometry_filter_awal[widget_filter] = widget_filter.geometry()
+
         daftar_tbl = self.findChildren(QTableWidget)
 
         self.tabel = daftar_tbl[0] if daftar_tbl else None
 
         if self.tabel:
+            self._setup_table_style()
             self.tabel.setColumnCount(7)
 
             self.tabel.setHorizontalHeaderLabels([
@@ -513,6 +578,7 @@ class BmnKelolaRuangController(_BaseClass):
 
             self.tabel.setWordWrap(False)
             self.tabel.setAlternatingRowColors(True)
+            self.tabel.setShowGrid(True)
 
             self.tabel.setSelectionBehavior(
                 QAbstractItemView.SelectRows
@@ -568,17 +634,160 @@ class BmnKelolaRuangController(_BaseClass):
                 btn.clicked.connect(self.hapus_ruang)
 
         self._setup_menubar()
+        kanan_nav = self._rapikan_navigasi_sidebar(False)
+        y_filter = self._rapikan_label_konten(False, kanan_nav)
+        self._rapikan_baris_filter(False, kanan_nav, y_filter)
         self.load_data()
 
         QTimer.singleShot(0, self._sesuaikan_tabel_maximize)
         QTimer.singleShot(80, self._sesuaikan_tabel_maximize)
         QTimer.singleShot(180, self._sesuaikan_tabel_maximize)
 
+    def _rapikan_navigasi_sidebar(self, maximized):
+        if not self._sidebar_buttons:
+            return 160
+
+        lebar_sidebar = 200 if maximized else 165
+        tinggi_btn = 42 if maximized else 36
+        jarak_btn = 14 if maximized else 12
+        font_pt = 11.0 if maximized else 10.0
+        icon_size = 18 if maximized else 16
+
+        pertama = self._sidebar_buttons[0]
+        geo_awal = self._geometry_nav_awal.get(pertama, pertama.geometry())
+        x_sidebar = max(20, geo_awal.x())
+        y_sidebar = geo_awal.y()
+
+        for index, button in enumerate(self._sidebar_buttons):
+            y = y_sidebar + index * (tinggi_btn + jarak_btn)
+            button.setGeometry(x_sidebar, y, lebar_sidebar, tinggi_btn)
+            button.setIconSize(QSize(icon_size, icon_size))
+
+            font = QFont(self._font_nav_awal.get(button, button.font()))
+            font.setPointSizeF(font_pt)
+            button.setFont(font)
+            button.raise_()
+
+        return x_sidebar + lebar_sidebar
+
+    def _rapikan_label_konten(self, maximized, kanan_sidebar):
+        x_konten = kanan_sidebar + 20
+        y_judul_terendah = None
+
+        for lbl in self._label_konten:
+            if lbl in (self._lbl_cari_ruang, self._lbl_gedung):
+                continue
+            geo_awal = self._geometry_label_konten_awal.get(lbl, lbl.geometry())
+            lebar_lbl = max(geo_awal.width(), lbl.sizeHint().width(), 220)
+            tinggi_lbl = max(geo_awal.height(), 20)
+            lbl.setGeometry(x_konten, geo_awal.y(), lebar_lbl, tinggi_lbl)
+            lbl.raise_()
+
+            bawah = geo_awal.y() + tinggi_lbl
+            if y_judul_terendah is None or bawah > y_judul_terendah:
+                y_judul_terendah = bawah
+
+        return (y_judul_terendah + 8) if y_judul_terendah is not None else None
+
+    def _rapikan_baris_filter(self, maximized, kanan_sidebar=None, y_minimum=None):
+        ref_geo = None
+        for w in (
+            self._lbl_cari_ruang,
+            self.inp_cari,
+            self._lbl_gedung,
+            self.cmb_gedung,
+            self._btn_cari,
+        ):
+            if w is not None and w in self._geometry_filter_awal:
+                ref_geo = self._geometry_filter_awal[w]
+                break
+
+        if ref_geo is None:
+            return
+
+        tinggi_kontrol = 36 if maximized else 32
+        y_baris = max(ref_geo.y(), y_minimum) if y_minimum is not None else ref_geo.y()
+        x_cursor = (kanan_sidebar + 20) if kanan_sidebar is not None else max(195, ref_geo.x())
+
+        if self._lbl_cari_ruang is not None:
+            lebar_lbl = 98 if maximized else 90
+            self._lbl_cari_ruang.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            self._lbl_cari_ruang.setGeometry(x_cursor, y_baris, lebar_lbl, tinggi_kontrol)
+            self._lbl_cari_ruang.raise_()
+            x_cursor += lebar_lbl + 10
+
+        if self.inp_cari is not None:
+            lebar_inp = 280 if maximized else 210
+            self.inp_cari.setGeometry(x_cursor, y_baris, lebar_inp, tinggi_kontrol)
+            self.inp_cari.raise_()
+            x_cursor += lebar_inp + 22
+
+        if self._lbl_gedung is not None:
+            lebar_gedung = 66 if maximized else 60
+            self._lbl_gedung.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            self._lbl_gedung.setGeometry(x_cursor, y_baris, lebar_gedung, tinggi_kontrol)
+            self._lbl_gedung.raise_()
+            x_cursor += lebar_gedung + 8
+
+        if self.cmb_gedung is not None:
+            lebar_cmb = 175 if maximized else 145
+            self.cmb_gedung.setGeometry(x_cursor, y_baris, lebar_cmb, tinggi_kontrol)
+            self.cmb_gedung.raise_()
+            x_cursor += lebar_cmb + 14
+
+        if self._btn_cari is not None:
+            lebar_btn = 104 if maximized else 92
+            self._btn_cari.setGeometry(x_cursor, y_baris, lebar_btn, tinggi_kontrol)
+            self._btn_cari.raise_()
+
+    def _setup_table_style(self):
+        if not self.tabel:
+            return
+
+        self.tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7F6;
+                color: #1E293B;
+                border: 2px solid #C8DFDB;
+                border-radius: 8px;
+                gridline-color: #DCE5E3;
+                selection-background-color: #DCEAF5;
+                selection-color: #1E293B;
+                font-size: 10pt;
+            }
+            QTableWidget::item {
+                color: #1E293B;
+                padding: 3px 6px;
+                border-bottom: 1px solid #E5ECEA;
+                border-right: 1px solid #E5ECEA;
+            }
+            QTableWidget::item:alternate {
+                background-color: #F4F7F6;
+                color: #1E293B;
+            }
+            QTableWidget::item:selected {
+                background-color: #DCEAF5;
+                color: #1E293B;
+            }
+            QHeaderView {
+                background-color: #2B9E90;
+            }
+            QHeaderView::section {
+                background-color: #2B9E90;
+                color: #FFFFFF;
+                font-weight: bold;
+                font-size: 10pt;
+                padding: 5px 6px;
+                border: none;
+                border-right: 1px solid #24877B;
+            }
+        """)
+
     def _atur_kolom_normal(self):
         if not self.tabel:
             return
 
-        # Pas untuk lebar tabel mode normal (~790px) agar tidak terpotong
         lebar_normal = [
             42,   # ID
             82,   # Kode Ruang
@@ -992,7 +1201,7 @@ class BmnKelolaRuangController(_BaseClass):
 
     def _sesuaikan_tabel_maximize(self):
         """
-        Mengatur tabel dan tombol saat maximize.
+        Mengatur navigasi, label konten, filter, tabel, dan tombol saat maximize.
         Saat normal (minimize/restore), geometry kembali ke awal dan kolom diatur normal.
         """
 
@@ -1002,12 +1211,18 @@ class BmnKelolaRuangController(_BaseClass):
         if tabel is None or central is None:
             return
 
-        # Window normal: kembalikan geometry awal dan kolom normal.
+        # Window normal: rapikan navigasi, label & filter, kembalikan tabel & tombol aksi ke awal.
         if not self.isMaximized():
+            kanan_nav = self._rapikan_navigasi_sidebar(False)
             self._rapikan_lbl_bmn(False)
+            y_filter = self._rapikan_label_konten(False, kanan_nav)
+            self._rapikan_baris_filter(False, kanan_nav, y_filter)
 
             if self._geometry_tabel_awal is not None:
-                tabel.setGeometry(self._geometry_tabel_awal)
+                geo_tbl = self._geometry_tabel_awal
+                posisi_x_norm = kanan_nav + 20
+                lebar_norm = max(300, central.width() - posisi_x_norm - 20)
+                tabel.setGeometry(posisi_x_norm, geo_tbl.y(), lebar_norm, geo_tbl.height())
 
             for tombol, geometry in self._geometry_tombol_awal.items():
                 tombol.setGeometry(geometry)
@@ -1027,11 +1242,14 @@ class BmnKelolaRuangController(_BaseClass):
             if target_w > central.width() and target_h > central.height():
                 central.resize(target_w, target_h)
 
+        kanan_nav = self._rapikan_navigasi_sidebar(True)
         self._rapikan_lbl_bmn(True)
+        y_filter = self._rapikan_label_konten(True, kanan_nav)
+        self._rapikan_baris_filter(True, kanan_nav, y_filter)
 
-        # Posisi tabel mengikuti layout halaman.
-        posisi_x = 180
-        posisi_y = 190
+        # Posisi tabel mengikuti lebar sidebar navigasi.
+        posisi_x = kanan_nav + 20
+        posisi_y = max(190, (y_filter + 44) if y_filter is not None else 190)
 
         margin_kanan = 20
         margin_bawah = 95

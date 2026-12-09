@@ -14,9 +14,68 @@
    <string>POLINEMA PSDKU KEDIRI - Profil BMN</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QMainWindow { background-color: #121358; }
-QFrame#cardProfil { background-color: #232F72; border: 1px solid #2F578A; border-radius: 10px; }
-QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 1px solid #2F578A; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }</string>
+   <string notr="true">QMainWindow {
+    background-color: #121358;
+}
+QWidget#centralwidget {
+    background-color: #121358;
+}
+QMenuBar {
+    background-color: #121358;
+    color: #FFFFFF;
+    border-bottom: 1px solid #2F578A;
+}
+QMenuBar::item:selected {
+    background-color: #232F72;
+    color: #36ADA3;
+}
+QMenu {
+    background-color: #232F72;
+    color: #FFFFFF;
+    border: 1px solid #2F578A;
+}
+QMenu::item:selected {
+    background-color: #2F578A;
+    color: #FFFFFF;
+}
+QFrame#cardProfil {
+    background-color: #FFFFFF;
+    border: 1px solid #66A3BF;
+    border-radius: 10px;
+}
+QFrame#cardProfil QLabel {
+    color: #1E293B;
+    background-color: transparent;
+}
+QFrame#cardProfil QLabel#lblCardTitle {
+    color: #121358;
+    font-weight: bold;
+    font-size: 13px;
+}
+QFrame#cardProfil QLabel#lblAvatar {
+    background-color: #232F72;
+    color: #FFFFFF;
+    font-size: 26px;
+    font-weight: bold;
+    border-radius: 65px;
+}
+QFrame#cardProfil QLabel#lblBadgeRole {
+    background-color: #36ADA3;
+    color: #FFFFFF;
+    font-weight: bold;
+    font-size: 12px;
+    border-radius: 14px;
+}
+QLineEdit[readOnly="true"],
+QFrame#cardProfil QLineEdit {
+    background-color: #F4F7F6;
+    color: #1E293B;
+    border: 1px solid #66A3BF;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 600;
+}</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QLabel" name="lblHeaderTitle">
@@ -29,7 +88,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
      </rect>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #36ADA3; font-weight: bold; font-size: 14px;</string>
+     <string notr="true">color: #36ADA3; font-weight: bold; font-size: 14px; background-color: transparent;</string>
     </property>
     <property name="text">
      <string>POLINEMA PSDKU KEDIRI – Profil Petugas BMN</string>
@@ -48,7 +107,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
      <set>Qt::AlignRight|Qt::AlignVCenter</set>
     </property>
     <property name="styleSheet">
-     <string notr="true">color: #36ADA3; font-weight: bold; font-size: 13px;</string>
+     <string notr="true">color: #36ADA3; font-weight: bold; font-size: 13px; background-color: transparent;</string>
     </property>
     <property name="text">
      <string>BMN: Staf BMN Kediri</string>
@@ -89,7 +148,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #36ADA3; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #121358; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>INFORMASI AKUN PETUGAS BMN</string>
@@ -108,7 +167,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: #36ADA3; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;</string>
+      <string notr="true">background-color: #232F72; color: #FFFFFF; font-size: 26px; font-weight: bold; border-radius: 65px;</string>
      </property>
      <property name="text">
       <string>BMN</string>
@@ -127,7 +186,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       <set>Qt::AlignCenter</set>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: #2F578A; color: #FFFFFF; font-weight: bold; font-size: 12px; border-radius: 14px;</string>
+      <string notr="true">background-color: #36ADA3; color: #FFFFFF; font-weight: bold; font-size: 12px; border-radius: 14px;</string>
      </property>
      <property name="text">
       <string>Role: BMN</string>
@@ -143,7 +202,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>Nama Lengkap</string>
@@ -157,6 +216,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
@@ -172,7 +234,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>Username</string>
@@ -186,6 +248,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
@@ -201,7 +266,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>NIP / ID Pegawai</string>
@@ -215,6 +280,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
@@ -230,7 +298,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>Email Institusi</string>
@@ -244,6 +312,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
@@ -259,7 +330,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>No. HP / WA</string>
@@ -273,6 +344,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>
@@ -288,7 +362,7 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
       </rect>
      </property>
      <property name="styleSheet">
-      <string notr="true">color: #FFFFFF; font-weight: bold; font-size: 13px;</string>
+      <string notr="true">color: #1E293B; font-weight: bold; font-size: 13px; background-color: transparent;</string>
      </property>
      <property name="text">
       <string>Status Akun</string>
@@ -302,6 +376,9 @@ QLineEdit[readOnly="true"] { background-color: #121358; color: #FFFFFF; border: 
        <width>390</width>
        <height>34</height>
       </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #F4F7F6; color: #1E293B; border: 1px solid #66A3BF; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600;</string>
      </property>
      <property name="readOnly">
       <bool>true</bool>

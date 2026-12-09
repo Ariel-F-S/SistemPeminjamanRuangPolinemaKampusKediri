@@ -9,6 +9,7 @@ from PyQt5.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QAbstractItemView,
+    QAbstractSpinBox,
     QComboBox,
     QSpinBox,
     QPushButton,
@@ -23,6 +24,8 @@ from PyQt5.QtGui import (
     QDesktopServices,
     QFont,
     QColor,
+    QPainter,
+    QPen,
 )
 
 from PyQt5.QtPrintSupport import QPrinter
@@ -33,6 +36,8 @@ from PyQt5.QtCore import (
     QDate,
     QTimer,
     QPoint,
+    QPointF,
+    QSize,
 )
 
 import ui.riwayat_peminjaman_BMN as _ui_form
@@ -55,42 +60,118 @@ _BaseClass = (
 
 
 # STYLE FILTER
-# Warna tetap mengikuti file UI Designer
 _COMBO_STYLE = """
 QComboBox {
-    background-color: #FFFFFF;
-    color: #1E293B;
-    border: 1px solid #66A3BF;
-    border-radius: 4px;
-    padding-left: 5px;
-    padding-right: 20px;
+    background-color: #28466F;
+    color: #FFFFFF;
+    border: 1px solid #5478A4;
+    border-radius: 5px;
+    padding-left: 8px;
+    padding-right: 22px;
+    font-size: 9.5pt;
+    font-weight: 600;
+}
+
+QComboBox:hover {
+    background-color: #305382;
+    border: 1px solid #759CC9;
 }
 
 QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
-    width: 20px;
-    border-left: 1px solid #66A3BF;
+    width: 22px;
+    background-color: #203A5E;
+    border-left: 1px solid #5478A4;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+}
+
+QComboBox::down-arrow {
+    width: 0px;
+    height: 0px;
 }
 
 QComboBox QAbstractItemView {
-    background-color: #FFFFFF;
-    color: #1E293B;
-    selection-background-color: #3368A0;
+    background-color: #28466F;
+    color: #FFFFFF;
+    selection-background-color: #3C669E;
     selection-color: #FFFFFF;
-    border: 1px solid #66A3BF;
+    border: 1px solid #5478A4;
 }
 """
 
 _SPIN_STYLE = """
 QSpinBox {
-    background-color: #FFFFFF;
-    color: #1E293B;
-    border: 1px solid #66A3BF;
-    border-radius: 4px;
-    padding-left: 5px;
+    background-color: #28466F;
+    color: #FFFFFF;
+    border: 1px solid #5478A4;
+    border-radius: 5px;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 9.5pt;
+    font-weight: 600;
+}
+
+QSpinBox:hover {
+    background-color: #305382;
+    border: 1px solid #759CC9;
 }
 """
+
+
+class _ComboPanahOverlay(QWidget):
+    """Menggambar ikon panah (v / ^) kecil yang bersih di sisi kanan QComboBox."""
+
+    def __init__(self, parent_combo, arah="down", warna="#FFFFFF"):
+        super().__init__(parent_combo)
+        self._arah = arah
+        self._warna = QColor(warna)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WA_NoSystemBackground, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+
+        w = self.width()
+        h = self.height()
+        cx = w / 2.0
+        cy = h / 2.0
+
+        pen = QPen(self._warna, 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        painter.setPen(pen)
+
+        if self._arah == "up":
+            painter.drawLine(QPointF(cx - 4.0, cy + 1.8), QPointF(cx, cy - 2.2))
+            painter.drawLine(QPointF(cx, cy - 2.2), QPointF(cx + 4.0, cy + 1.8))
+        else:
+            painter.drawLine(QPointF(cx - 4.0, cy - 1.8), QPointF(cx, cy + 2.2))
+            painter.drawLine(QPointF(cx, cy + 2.2), QPointF(cx + 4.0, cy - 1.8))
+
+        painter.end()
+
+
+def _pasang_panah_combo(combo, arah="down"):
+    if not isinstance(combo, QComboBox):
+        return None
+
+    overlay = getattr(combo, "_panah_overlay", None)
+    if not isinstance(overlay, _ComboPanahOverlay):
+        overlay = _ComboPanahOverlay(combo, arah=arah, warna="#FFFFFF")
+        combo._panah_overlay = overlay
+    else:
+        overlay._arah = arah
+
+    lebar_btn = 22
+    tinggi = max(16, combo.height() - 2)
+    x_pos = max(0, combo.width() - lebar_btn - 1)
+    y_pos = max(1, (combo.height() - tinggi) // 2)
+    overlay.setGeometry(x_pos, y_pos, lebar_btn, tinggi)
+    overlay.raise_()
+    overlay.show()
+    overlay.update()
+    return overlay
 
 
 class BmnRiwayatPeminjamanController(_BaseClass):
@@ -109,8 +190,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self._sedang_mengatur = False
         self._geometry_awal = {}
+        self._font_nav_awal = {}
         self._geometry_lbl_bmn_awal = None
         self._column_width_awal = []
+        self._sidebar_buttons = []
 
         # =================================================
         # WIDGET SESUAI FILE UI DESIGNER
@@ -135,9 +218,19 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self.tabel = self.ui.tableWidget
         self.btn_cetak = self.ui.pushButton_7
 
+        self._sidebar_buttons = [
+            b for b in (
+                self.btn_dashboard,
+                self.btn_kelola_ruang,
+                self.btn_verifikasi,
+                self.btn_riwayat,
+                self.btn_logout,
+            )
+            if isinstance(b, QPushButton)
+        ]
+
         # =================================================
         # LABEL USER BMN
-        # Tidak menambahkan label baru
         # =================================================
         nama_bmn = self.user.get(
             "nama",
@@ -157,10 +250,13 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self._setup_filter_bulan()
 
         # =================================================
-        # FILTER TAHUN
+        # FILTER TAHUN (MODEL KETIK TANPA TOMBOL SPIN)
         # =================================================
         self.spin_tahun.setStyleSheet(
             _SPIN_STYLE
+        )
+        self.spin_tahun.setButtonSymbols(
+            QAbstractSpinBox.NoButtons
         )
 
         self.spin_tahun.setMinimum(2000)
@@ -194,7 +290,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         # =================================================
         # BUTTON
-        # Menggunakan nama widget dari file UI
         # =================================================
         self.btn_dashboard.clicked.connect(
             self.buka_dashboard
@@ -232,6 +327,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         # =================================================
         # LOAD DATA AWAL
         # =================================================
+        self._kembalikan_geometry_awal()
         self.load_data()
 
         QTimer.singleShot(0, self._perbarui_layout_tabel)
@@ -330,10 +426,55 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self.cmb_bulan.blockSignals(False)
 
     # =====================================================
-    # SETUP TABEL
+    # STYLE & SETUP TABEL
     # =====================================================
+    def _setup_table_style(self):
+        if not self.tabel:
+            return
+
+        self.tabel.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F4F7F6;
+                color: #1E293B;
+                border: 2px solid #C8DFDB;
+                border-radius: 8px;
+                gridline-color: #DCE5E3;
+                selection-background-color: #DCEAF5;
+                selection-color: #1E293B;
+                font-size: 10pt;
+            }
+            QTableWidget::item {
+                color: #1E293B;
+                padding: 3px 6px;
+                border-bottom: 1px solid #E5ECEA;
+                border-right: 1px solid #E5ECEA;
+            }
+            QTableWidget::item:alternate {
+                background-color: #F4F7F6;
+                color: #1E293B;
+            }
+            QTableWidget::item:selected {
+                background-color: #DCEAF5;
+                color: #1E293B;
+            }
+            QHeaderView {
+                background-color: #2B9E90;
+            }
+            QHeaderView::section {
+                background-color: #2B9E90;
+                color: #FFFFFF;
+                font-weight: bold;
+                font-size: 10pt;
+                padding: 5px 6px;
+                border: none;
+                border-right: 1px solid #24877B;
+            }
+        """)
+
     def _setup_tabel(self):
 
+        self._setup_table_style()
         self.tabel.setColumnCount(7)
 
         self.tabel.setHorizontalHeaderLabels([
@@ -354,7 +495,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         header.setStretchLastSection(False)
 
-        # Lebar awal mengikuti kebutuhan isi tabel
         lebar_awal = [
             38,
             115,
@@ -399,6 +539,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             True
         )
 
+        self.tabel.setShowGrid(
+            True
+        )
+
         self.tabel.doubleClicked.connect(
             self.buka_detail
         )
@@ -409,6 +553,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
     def _simpan_geometry_awal(self):
 
         self._geometry_awal.clear()
+        self._font_nav_awal.clear()
 
         for widget in self.central.findChildren(
             QWidget
@@ -417,6 +562,9 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self._geometry_awal[widget] = (
                 widget.geometry()
             )
+
+        for btn_nav in self._sidebar_buttons:
+            self._font_nav_awal[btn_nav] = QFont(btn_nav.font())
 
         if isinstance(self._lbl_bmn, QLabel):
             self._geometry_lbl_bmn_awal = self._lbl_bmn.geometry()
@@ -429,8 +577,111 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         ]
 
     # =====================================================
+    # NAVIGASI SIDEBAR & BARIS FILTER
+    # =====================================================
+    def _rapikan_navigasi_sidebar(self, maximized):
+        if not self._sidebar_buttons:
+            return 160
+
+        lebar_sidebar = 200 if maximized else 165
+        tinggi_btn = 42 if maximized else 36
+        jarak_btn = 14 if maximized else 12
+        font_pt = 11.0 if maximized else 10.0
+        icon_size = 18 if maximized else 16
+
+        pertama = self._sidebar_buttons[0]
+        geo_awal = self._geometry_awal.get(pertama, pertama.geometry())
+        x_sidebar = max(20, geo_awal.x())
+        y_sidebar = geo_awal.y()
+
+        for index, button in enumerate(self._sidebar_buttons):
+            y = y_sidebar + index * (tinggi_btn + jarak_btn)
+            button.setGeometry(x_sidebar, y, lebar_sidebar, tinggi_btn)
+            button.setIconSize(QSize(icon_size, icon_size))
+
+            font = QFont(self._font_nav_awal.get(button, button.font()))
+            font.setPointSizeF(font_pt)
+            button.setFont(font)
+            button.raise_()
+
+        return x_sidebar + lebar_sidebar
+
+    def _rapikan_label_dan_filter(self, maximized, kanan_sidebar, lebar_area):
+        x_konten = kanan_sidebar + 20
+        margin_kanan = 25
+
+        for nama_lbl in ("label_2", "label_6", "label_7"):
+            lbl_judul = getattr(self.ui, nama_lbl, None)
+            if isinstance(lbl_judul, QLabel) and lbl_judul in self._geometry_awal:
+                geo = self._geometry_awal[lbl_judul]
+                if geo.x() < x_konten:
+                    lbl_judul.setGeometry(
+                        x_konten,
+                        geo.y(),
+                        max(geo.width(), 220),
+                        geo.height(),
+                    )
+                    lbl_judul.raise_()
+
+        tinggi_filter = 32 if maximized else 30
+        posisi_y_filter = 116
+        x_cursor = x_konten
+
+        lbl_bulan = getattr(self.ui, "label_3", None)
+        if isinstance(lbl_bulan, QLabel):
+            lbl_bulan.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            lbl_bulan.setGeometry(x_cursor, posisi_y_filter, 52, tinggi_filter)
+            lbl_bulan.raise_()
+            x_cursor += 56
+
+        lebar_bulan = 176 if maximized else 152
+        self.cmb_bulan.setGeometry(x_cursor, posisi_y_filter, lebar_bulan, tinggi_filter)
+        self.cmb_bulan.raise_()
+        _pasang_panah_combo(self.cmb_bulan, arah="down")
+        x_cursor += lebar_bulan + 16
+
+        lbl_tahun = getattr(self.ui, "label_4", None)
+        if isinstance(lbl_tahun, QLabel):
+            lbl_tahun.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            lbl_tahun.setGeometry(x_cursor, posisi_y_filter, 54, tinggi_filter)
+            lbl_tahun.raise_()
+            x_cursor += 58
+
+        lebar_tahun = 76 if maximized else 68
+        self.spin_tahun.setGeometry(x_cursor, posisi_y_filter, lebar_tahun, tinggi_filter)
+        self.spin_tahun.raise_()
+        x_cursor += lebar_tahun + 16
+
+        lbl_ruang = getattr(self.ui, "label_5", None)
+        if isinstance(lbl_ruang, QLabel):
+            lbl_ruang.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            lbl_ruang.setGeometry(x_cursor, posisi_y_filter, 54, tinggi_filter)
+            lbl_ruang.raise_()
+            x_cursor += 58
+
+        lebar_tombol_filter = 104 if maximized else 92
+        x_tombol_filter = max(
+            x_cursor + 130,
+            lebar_area - lebar_tombol_filter - margin_kanan,
+        )
+
+        lebar_combo_ruang = max(130, x_tombol_filter - x_cursor - 14)
+        self.cmb_ruang.setGeometry(x_cursor, posisi_y_filter, lebar_combo_ruang, tinggi_filter)
+        self.cmb_ruang.raise_()
+        _pasang_panah_combo(self.cmb_ruang, arah="down")
+
+        self.btn_tampilkan.setGeometry(
+            x_tombol_filter,
+            posisi_y_filter,
+            lebar_tombol_filter,
+            tinggi_filter,
+        )
+        self.btn_tampilkan.raise_()
+
+        return x_konten, max(350, lebar_area - x_konten - margin_kanan)
+
+    # =====================================================
     # RESPONSIVE MAXIMIZED
-    # Hanya aktif saat window maximize
     # =====================================================
     def _atur_responsif_max(self):
 
@@ -438,6 +689,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             return
 
         if not self.isMaximized():
+            self._kembalikan_geometry_awal()
             return
 
         if not self.tabel:
@@ -462,92 +714,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         self._sedang_mengatur = True
 
         try:
+            kanan_nav = self._rapikan_navigasi_sidebar(True)
             self._rapikan_lbl_bmn(True)
+            x_konten, table_width = self._rapikan_label_dan_filter(True, kanan_nav, width)
 
-            # =================================================
-            # FILTER
-            # =================================================
-            tinggi_filter = 30
-            posisi_y_filter = 116
-
-            # Label bulan
-            self.ui.label_3.setGeometry(
-                170,
-                posisi_y_filter,
-                45,
-                tinggi_filter
-            )
-
-            # Combo bulan
-            self.cmb_bulan.setGeometry(
-                215,
-                posisi_y_filter,
-                130,
-                tinggi_filter
-            )
-
-            # Label tahun
-            self.ui.label_4.setGeometry(
-                355,
-                posisi_y_filter,
-                45,
-                tinggi_filter
-            )
-
-            # Spin tahun
-            self.spin_tahun.setGeometry(
-                400,
-                posisi_y_filter,
-                85,
-                tinggi_filter
-            )
-
-            # Label ruang
-            self.ui.label_5.setGeometry(
-                500,
-                posisi_y_filter,
-                45,
-                tinggi_filter
-            )
-
-            # Tombol tampilkan
-            lebar_tombol_filter = 95
-
-            x_tombol_filter = (
-                width
-                - lebar_tombol_filter
-                - 25
-            )
-
-            self.btn_tampilkan.setGeometry(
-                x_tombol_filter,
-                posisi_y_filter,
-                lebar_tombol_filter,
-                tinggi_filter
-            )
-
-            # Combo ruang mengambil sisa area
-            x_combo_ruang = 550
-
-            lebar_combo_ruang = (
-                x_tombol_filter
-                - x_combo_ruang
-                - 15
-            )
-
-            self.cmb_ruang.setGeometry(
-                x_combo_ruang,
-                posisi_y_filter,
-                max(
-                    100,
-                    lebar_combo_ruang
-                ),
-                tinggi_filter
-            )
-
-            # =================================================
-            # TABEL
-            # =================================================
             geometry_awal = (
                 self._geometry_awal.get(
                     self.tabel
@@ -557,34 +727,20 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             if geometry_awal is None:
                 return
 
-            table_x = geometry_awal.x()
-            table_y = geometry_awal.y()
+            table_x = x_konten
+            table_y = max(160, geometry_awal.y())
 
-            margin_kanan = 25
             margin_bawah = 25
+            tinggi_tombol_cetak = 34
+            jarak_tabel_cetak = 18
 
-            # Sisakan area untuk tombol cetak
-            tinggi_tombol_cetak = 30
-            jarak_tabel_cetak = 20
-
-            table_width = max(
-                350,
-                width
-                - table_x
-                - margin_kanan
-            )
-
-            table_height = (
+            table_height = max(
+                180,
                 height
                 - table_y
                 - margin_bawah
                 - tinggi_tombol_cetak
-                - jarak_tabel_cetak
-            )
-
-            table_height = max(
-                180,
-                table_height
+                - jarak_tabel_cetak,
             )
 
             self.tabel.setGeometry(
@@ -594,9 +750,6 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 table_height
             )
 
-            # =================================================
-            # LEBAR KOLOM RESPONSIVE
-            # =================================================
             if self._column_width_awal:
 
                 total_awal = sum(
@@ -636,11 +789,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                 QHeaderView.Interactive
             )
 
-            # =================================================
-            # TOMBOL CETAK
-            # =================================================
             cetak_width = 291
-            cetak_height = 30
+            cetak_height = tinggi_tombol_cetak
 
             cetak_x = (
                 table_x
@@ -672,7 +822,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self._kembalikan_geometry_awal()
 
     # =====================================================
-    # KEMBALIKAN GEOMETRY ASLI
+    # KEMBALIKAN GEOMETRY ASLI & RAPIKAN NAVIGASI NORMAL
     # =====================================================
     def _kembalikan_geometry_awal(self):
 
@@ -692,9 +842,35 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                         geometry
                     )
 
+            kanan_nav = self._rapikan_navigasi_sidebar(False)
             self._rapikan_lbl_bmn(False)
+            lebar_area = self.central.width() if self.central else self.width()
+            x_konten, table_width = self._rapikan_label_dan_filter(
+                False,
+                kanan_nav,
+                max(lebar_area, kanan_nav + 840),
+            )
 
-            # Kembalikan lebar kolom asli
+            geo_tbl = self._geometry_awal.get(self.tabel)
+            if geo_tbl is not None:
+                self.tabel.setGeometry(
+                    x_konten,
+                    geo_tbl.y(),
+                    table_width,
+                    geo_tbl.height(),
+                )
+
+            geo_cetak = self._geometry_awal.get(self.btn_cetak)
+            if geo_cetak is not None and geo_tbl is not None:
+                cetak_w = max(geo_cetak.width(), 220)
+                cetak_x = x_konten + max(0, (table_width - cetak_w) // 2)
+                self.btn_cetak.setGeometry(
+                    cetak_x,
+                    geo_cetak.y(),
+                    cetak_w,
+                    geo_cetak.height(),
+                )
+
             for index, lebar in enumerate(
                 self._column_width_awal
             ):
@@ -1004,6 +1180,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self.data_terakhir = rows
 
+        self.tabel.setUpdatesEnabled(False)
+
         self.tabel.setRowCount(
             len(rows)
         )
@@ -1071,6 +1249,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
                     row_index,
                     48
                 )
+
+        self.tabel.setUpdatesEnabled(True)
 
     # =====================================================
     # DETAIL PENGAJUAN

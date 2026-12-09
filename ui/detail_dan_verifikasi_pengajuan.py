@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'detail_dan_verifikasi_pengajuan.ui'
+# Form implementation generated from reading ui file 'ui\detail_dan_verifikasi_pengajuan.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -11,16 +11,15 @@
 from PyQt5 import QtCore, QtGui, QtWidgets
 import resources_rc
 
-
 class Ui_Dialog(object):
     def setupUi(self, Dialog):
         Dialog.setObjectName("Dialog")
-        Dialog.resize(650, 550)
+        Dialog.resize(660, 560)
         Dialog.setStyleSheet("QDialog#Dialog {\n"
 "    background-color: #121358;\n"
 "}")
         self.label = QtWidgets.QLabel(Dialog)
-        self.label.setGeometry(QtCore.QRect(20, 20, 381, 16))
+        self.label.setGeometry(QtCore.QRect(20, 18, 620, 24))
         font = QtGui.QFont()
         font.setPointSize(10)
         font.setBold(True)
@@ -29,9 +28,9 @@ class Ui_Dialog(object):
         self.label.setStyleSheet("color: #36ADA3;")
         self.label.setObjectName("label")
         self.groupBox = QtWidgets.QGroupBox(Dialog)
-        self.groupBox.setGeometry(QtCore.QRect(20, 50, 611, 131))
+        self.groupBox.setGeometry(QtCore.QRect(20, 50, 620, 145))
         font = QtGui.QFont()
-        font.setPointSize(8)
+        font.setPointSize(9)
         font.setBold(True)
         font.setWeight(75)
         self.groupBox.setFont(font)
@@ -44,71 +43,70 @@ class Ui_Dialog(object):
 "}\n"
 "QGroupBox::title {\n"
 "    subcontrol-origin: margin;\n"
-"    left: 10px;\n"
-"    padding: 0 4px;\n"
+"    left: 12px;\n"
+"    padding: 0 5px;\n"
 "}\n"
 "QLabel {\n"
 "    color: #FFFFFF;\n"
+"    font-size: 9pt;\n"
+"    font-weight: normal;\n"
 "}")
         self.groupBox.setObjectName("groupBox")
         self.label_2 = QtWidgets.QLabel(self.groupBox)
-        self.label_2.setGeometry(QtCore.QRect(10, 20, 81, 16))
+        self.label_2.setGeometry(QtCore.QRect(16, 28, 95, 20))
+        self.label_2.setStyleSheet("color: #CBD5E1;")
         self.label_2.setObjectName("label_2")
         self.label_3 = QtWidgets.QLabel(self.groupBox)
-        self.label_3.setGeometry(QtCore.QRect(10, 40, 91, 16))
+        self.label_3.setGeometry(QtCore.QRect(16, 54, 100, 20))
+        self.label_3.setStyleSheet("color: #CBD5E1;")
         self.label_3.setObjectName("label_3")
         self.label_4 = QtWidgets.QLabel(self.groupBox)
-        self.label_4.setGeometry(QtCore.QRect(10, 60, 91, 16))
+        self.label_4.setGeometry(QtCore.QRect(16, 80, 100, 20))
+        self.label_4.setStyleSheet("color: #CBD5E1;")
         self.label_4.setObjectName("label_4")
         self.label_5 = QtWidgets.QLabel(self.groupBox)
-        self.label_5.setGeometry(QtCore.QRect(10, 80, 91, 16))
+        self.label_5.setGeometry(QtCore.QRect(16, 106, 95, 20))
+        self.label_5.setStyleSheet("color: #CBD5E1;")
         self.label_5.setObjectName("label_5")
         self.label_6 = QtWidgets.QLabel(self.groupBox)
-        self.label_6.setGeometry(QtCore.QRect(100, 20, 161, 16))
-        font = QtGui.QFont()
-        font.setPointSize(6)
-        self.label_6.setFont(font)
+        self.label_6.setGeometry(QtCore.QRect(120, 28, 205, 20))
         self.label_6.setObjectName("label_6")
         self.label_7 = QtWidgets.QLabel(self.groupBox)
-        self.label_7.setGeometry(QtCore.QRect(100, 40, 161, 16))
-        font = QtGui.QFont()
-        font.setPointSize(6)
-        self.label_7.setFont(font)
+        self.label_7.setGeometry(QtCore.QRect(120, 54, 205, 20))
         self.label_7.setObjectName("label_7")
         self.label_8 = QtWidgets.QLabel(self.groupBox)
-        self.label_8.setGeometry(QtCore.QRect(100, 60, 161, 16))
-        font = QtGui.QFont()
-        font.setPointSize(6)
-        self.label_8.setFont(font)
+        self.label_8.setGeometry(QtCore.QRect(120, 80, 205, 20))
         self.label_8.setObjectName("label_8")
         self.label_9 = QtWidgets.QLabel(self.groupBox)
-        self.label_9.setGeometry(QtCore.QRect(100, 80, 161, 16))
-        font = QtGui.QFont()
-        font.setPointSize(6)
-        self.label_9.setFont(font)
+        self.label_9.setGeometry(QtCore.QRect(120, 106, 205, 20))
         self.label_9.setObjectName("label_9")
         self.label_10 = QtWidgets.QLabel(self.groupBox)
-        self.label_10.setGeometry(QtCore.QRect(340, 20, 71, 16))
+        self.label_10.setGeometry(QtCore.QRect(340, 28, 75, 20))
+        self.label_10.setStyleSheet("color: #CBD5E1;")
         self.label_10.setObjectName("label_10")
         self.label_11 = QtWidgets.QLabel(self.groupBox)
-        self.label_11.setGeometry(QtCore.QRect(340, 40, 51, 16))
+        self.label_11.setGeometry(QtCore.QRect(340, 54, 75, 20))
+        self.label_11.setStyleSheet("color: #CBD5E1;")
         self.label_11.setObjectName("label_11")
         self.label_12 = QtWidgets.QLabel(self.groupBox)
-        self.label_12.setGeometry(QtCore.QRect(340, 60, 51, 16))
+        self.label_12.setGeometry(QtCore.QRect(340, 80, 75, 20))
+        self.label_12.setStyleSheet("color: #CBD5E1;")
         self.label_12.setObjectName("label_12")
         self.label_13 = QtWidgets.QLabel(self.groupBox)
-        self.label_13.setGeometry(QtCore.QRect(410, 20, 191, 16))
+        self.label_13.setGeometry(QtCore.QRect(420, 28, 185, 20))
         self.label_13.setObjectName("label_13")
         self.label_14 = QtWidgets.QLabel(self.groupBox)
-        self.label_14.setGeometry(QtCore.QRect(410, 40, 181, 21))
+        self.label_14.setGeometry(QtCore.QRect(420, 54, 185, 20))
         self.label_14.setObjectName("label_14")
         self.label_15 = QtWidgets.QLabel(self.groupBox)
-        self.label_15.setGeometry(QtCore.QRect(410, 60, 181, 41))
+        self.label_15.setGeometry(QtCore.QRect(420, 80, 185, 46))
+        self.label_15.setWordWrap(True)
         self.label_15.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignTop)
         self.label_15.setObjectName("label_15")
         self.groupBox_2 = QtWidgets.QGroupBox(Dialog)
-        self.groupBox_2.setGeometry(QtCore.QRect(20, 190, 611, 91))
+        self.groupBox_2.setGeometry(QtCore.QRect(20, 205, 620, 106))
         font = QtGui.QFont()
+        font.setPointSize(9)
         font.setBold(True)
         font.setWeight(75)
         self.groupBox_2.setFont(font)
@@ -121,33 +119,38 @@ class Ui_Dialog(object):
 "}\n"
 "QGroupBox::title {\n"
 "    subcontrol-origin: margin;\n"
-"    left: 10px;\n"
-"    padding: 0 4px;\n"
+"    left: 12px;\n"
+"    padding: 0 5px;\n"
 "}")
         self.groupBox_2.setObjectName("groupBox_2")
         self.lineEdit = QtWidgets.QLineEdit(self.groupBox_2)
-        self.lineEdit.setGeometry(QtCore.QRect(10, 20, 331, 22))
-        self.lineEdit.setStyleSheet("background-color: #232F72;\n"
+        self.lineEdit.setGeometry(QtCore.QRect(16, 28, 588, 26))
+        self.lineEdit.setStyleSheet("background-color: #1A245B;\n"
 "color: #FFFFFF;\n"
 "border: 1px solid #2F578A;\n"
 "border-radius: 4px;\n"
-"padding-left: 5px;")
+"padding-left: 8px;\n"
+"padding-right: 8px;\n"
+"font-size: 9pt;")
         self.lineEdit.setObjectName("lineEdit")
         self.pushButton = QtWidgets.QPushButton(self.groupBox_2)
-        self.pushButton.setGeometry(QtCore.QRect(10, 50, 241, 25))
+        self.pushButton.setGeometry(QtCore.QRect(16, 62, 240, 30))
         self.pushButton.setStyleSheet("QPushButton {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    font-size: 8.5pt;\n"
 "    font-weight: bold;\n"
+"    padding: 0 10px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #36ADA3;\n"
 "}")
         self.pushButton.setObjectName("pushButton")
         self.groupBox_3 = QtWidgets.QGroupBox(Dialog)
-        self.groupBox_3.setGeometry(QtCore.QRect(20, 300, 611, 121))
+        self.groupBox_3.setGeometry(QtCore.QRect(20, 321, 620, 165))
         font = QtGui.QFont()
+        font.setPointSize(9)
         font.setBold(True)
         font.setWeight(75)
         self.groupBox_3.setFont(font)
@@ -160,68 +163,82 @@ class Ui_Dialog(object):
 "}\n"
 "QGroupBox::title {\n"
 "    subcontrol-origin: margin;\n"
-"    left: 10px;\n"
-"    padding: 0 4px;\n"
+"    left: 12px;\n"
+"    padding: 0 5px;\n"
 "}\n"
 "QLabel {\n"
 "    color: #FFFFFF;\n"
 "}")
         self.groupBox_3.setObjectName("groupBox_3")
+        self.label_16 = QtWidgets.QLabel(self.groupBox_3)
+        self.label_16.setGeometry(QtCore.QRect(16, 26, 588, 20))
+        self.label_16.setStyleSheet("color: #E2E8F0;\n"
+"font-size: 9pt;\n"
+"font-weight: normal;")
+        self.label_16.setObjectName("label_16")
         self.textEdit = QtWidgets.QTextEdit(self.groupBox_3)
-        self.textEdit.setGeometry(QtCore.QRect(10, 40, 591, 61))
-        self.textEdit.setStyleSheet("background-color: #232F72;\n"
+        self.textEdit.setGeometry(QtCore.QRect(16, 52, 588, 98))
+        self.textEdit.setStyleSheet("background-color: #1A245B;\n"
 "color: #FFFFFF;\n"
 "border: 1px solid #2F578A;\n"
 "border-radius: 4px;\n"
-"padding: 4px;")
+"padding: 6px 8px;\n"
+"font-size: 9pt;")
         self.textEdit.setObjectName("textEdit")
-        self.label_16 = QtWidgets.QLabel(self.groupBox_3)
-        self.label_16.setGeometry(QtCore.QRect(10, 20, 391, 16))
-        self.label_16.setObjectName("label_16")
         self.pushButton_2 = QtWidgets.QPushButton(Dialog)
-        self.pushButton_2.setGeometry(QtCore.QRect(180, 480, 75, 28))
+        self.pushButton_2.setGeometry(QtCore.QRect(160, 504, 110, 34))
+        self.pushButton_2.setIconSize(QtCore.QSize(16, 16))
         self.pushButton_2.setStyleSheet("QPushButton {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
+"    border: 1px solid #2F578A;\n"
 "    border-radius: 5px;\n"
+"    font-size: 8.5pt;\n"
 "    font-weight: bold;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "}")
         icon = QtGui.QIcon()
-        icon.addPixmap(QtGui.QPixmap(":/icon/back-button.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon.addPixmap(QtGui.QPixmap("ui\\../icon/back-button.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_2.setIcon(icon)
         self.pushButton_2.setObjectName("pushButton_2")
         self.pushButton_3 = QtWidgets.QPushButton(Dialog)
-        self.pushButton_3.setGeometry(QtCore.QRect(270, 480, 161, 28))
+        self.pushButton_3.setGeometry(QtCore.QRect(280, 504, 172, 34))
+        self.pushButton_3.setIconSize(QtCore.QSize(16, 16))
         self.pushButton_3.setStyleSheet("QPushButton {\n"
 "    background-color: #2F578A;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    font-size: 8.5pt;\n"
 "    font-weight: bold;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #36ADA3;\n"
 "}")
         icon1 = QtGui.QIcon()
-        icon1.addPixmap(QtGui.QPixmap(":/icon/close.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon1.addPixmap(QtGui.QPixmap("ui\\../icon/close.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_3.setIcon(icon1)
         self.pushButton_3.setObjectName("pushButton_3")
         self.pushButton_4 = QtWidgets.QPushButton(Dialog)
-        self.pushButton_4.setGeometry(QtCore.QRect(450, 480, 161, 28))
+        self.pushButton_4.setGeometry(QtCore.QRect(462, 504, 178, 34))
+        self.pushButton_4.setIconSize(QtCore.QSize(16, 16))
         self.pushButton_4.setStyleSheet("QPushButton {\n"
 "    background-color: #36ADA3;\n"
 "    color: #FFFFFF;\n"
 "    border-radius: 5px;\n"
+"    font-size: 8.5pt;\n"
 "    font-weight: bold;\n"
+"    padding: 0 8px;\n"
 "}\n"
 "QPushButton:hover {\n"
 "    background-color: #2F578A;\n"
 "}")
         icon2 = QtGui.QIcon()
-        icon2.addPixmap(QtGui.QPixmap(":/icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon2.addPixmap(QtGui.QPixmap("ui\\../icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_4.setIcon(icon2)
         self.pushButton_4.setObjectName("pushButton_4")
 
@@ -250,7 +267,7 @@ class Ui_Dialog(object):
         self.groupBox_2.setTitle(_translate("Dialog", "Berkas Surat Pengajuan"))
         self.pushButton.setText(_translate("Dialog", "BUKA dan LIHAT SURAT MASUK"))
         self.groupBox_3.setTitle(_translate("Dialog", "Keputusan Verifikasi BMN"))
-        self.label_16.setText(_translate("Dialog", "Keterangan/ Alasan Penolakan (wajib diisi jika ditolak):"))
+        self.label_16.setText(_translate("Dialog", "Keterangan / Alasan Penolakan (wajib diisi jika ditolak):"))
         self.pushButton_2.setText(_translate("Dialog", "TUTUP"))
         self.pushButton_3.setText(_translate("Dialog", "TOLAK PENGAJUAN"))
         self.pushButton_4.setText(_translate("Dialog", "SETUJUI PENGAJUAN"))
