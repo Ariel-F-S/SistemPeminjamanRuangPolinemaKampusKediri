@@ -32,10 +32,7 @@ class DashboardBMNController(QMainWindow):
             "Dashboard BMN - POLINEMA PSDKU KEDIRI"
         )
 
-        # Simpan geometry asli dari Qt Designer.
         self.geometry_awal = {}
-
-        # Simpan lebar kolom asli dari UI.
         self.lebar_kolom_awal = []
 
         self._simpan_geometry_awal()
@@ -111,7 +108,6 @@ class DashboardBMNController(QMainWindow):
         )
         lbl.raise_()
 
-    # SIMPAN GEOMETRY ASLI UI
     def _simpan_geometry_awal(self):
         widget_names = [
             "label",
@@ -153,7 +149,6 @@ class DashboardBMNController(QMainWindow):
         else:
             self._kembalikan_geometry_awal()
 
-    # SETUP TABEL
     def setup_table(self):
         tabel = self.ui.tableWidget
 
@@ -170,9 +165,6 @@ class DashboardBMNController(QMainWindow):
 
         header = tabel.horizontalHeader()
 
-        # Semua kolom menggunakan Fixed.
-        # Lebar akan dihitung manual agar tidak
-        # tertimpa oleh mode Stretch.
         for kolom in range(6):
             header.setSectionResizeMode(
                 kolom,
@@ -202,19 +194,19 @@ class DashboardBMNController(QMainWindow):
         )
 
         tabel.setWordWrap(True)
-        tabel.setAlternatingRowColors(True)
+        
+        # Ganti true menjadi false
+        tabel.setAlternatingRowColors(False) 
+        
         tabel.setSortingEnabled(False)
 
-        # Lebar awal untuk mode normal.
         self._atur_kolom_normal()
 
-        # Simpan lebar kolom setelah setup.
         self.lebar_kolom_awal = [
             tabel.columnWidth(i)
             for i in range(6)
         ]
 
-    # KOLOM MODE NORMAL
     def _atur_kolom_normal(self):
         tabel = self.ui.tableWidget
 
@@ -235,15 +227,12 @@ class DashboardBMNController(QMainWindow):
                 lebar
             )
 
-    # KOLOM RESPONSIVE MODE MAXIMIZE
     def _atur_kolom_maximize(self):
         tabel = self.ui.tableWidget
 
         if not self.isMaximized():
             return
 
-        # Gunakan lebar viewport aktual.
-        # Ini lebih akurat daripada lebar window.
         lebar_area = tabel.viewport().width()
         if lebar_area <= 0:
             lebar_area = max(0, tabel.width() - 2)
@@ -251,13 +240,6 @@ class DashboardBMNController(QMainWindow):
         if lebar_area <= 0:
             return
 
-        # Proporsi pembagian kolom:
-        # ID             7%
-        # Organisasi    18%
-        # Kegiatan      24%
-        # Ruang         17%
-        # Waktu Pinjam  23%
-        # Status        11%
         proporsi = [
             0.07,
             0.18,
@@ -267,7 +249,6 @@ class DashboardBMNController(QMainWindow):
             0.11,
         ]
 
-        # Lebar minimum tiap kolom.
         minimum = [
             60,   # ID
             150,  # Organisasi
@@ -282,15 +263,12 @@ class DashboardBMNController(QMainWindow):
             for p in proporsi
         ]
 
-        # Pastikan setiap kolom memenuhi lebar minimum.
         for i in range(len(lebar_kolom)):
             lebar_kolom[i] = max(
                 lebar_kolom[i],
                 minimum[i]
             )
 
-        # Jika total lebih besar dari area,
-        # kurangi kolom fleksibel secara proporsional.
         total = sum(lebar_kolom)
 
         if total > lebar_area:
@@ -315,7 +293,6 @@ class DashboardBMNController(QMainWindow):
                         lebar_kolom[i] - pengurangan
                     )
 
-        # Terapkan ukuran kolom.
         for kolom, lebar in enumerate(
             lebar_kolom
         ):
@@ -324,7 +301,6 @@ class DashboardBMNController(QMainWindow):
                 max(1, lebar)
             )
 
-    # RESPONSIVE GEOMETRY MAXIMIZE
     def _atur_responsif_max(self):
         if not self.isMaximized():
             return
@@ -343,7 +319,6 @@ class DashboardBMNController(QMainWindow):
 
         tabel = self.ui.tableWidget
 
-        # Posisi area konten.
         margin_kiri = 170
         margin_kanan = 25
         margin_bawah = 30
@@ -367,13 +342,11 @@ class DashboardBMNController(QMainWindow):
             tinggi_tabel
         )
 
-        # Tunggu geometry tabel selesai diperbarui.
         QTimer.singleShot(
             0,
             self._atur_kolom_maximize
         )
 
-    # KEMBALIKAN GEOMETRY NORMAL
     def _kembalikan_geometry_awal(self):
         if self.isMaximized():
             return
@@ -397,10 +370,8 @@ class DashboardBMNController(QMainWindow):
 
         self._rapikan_lbl_bmn(False)
 
-        # Kembalikan ukuran kolom mode normal.
         self._atur_kolom_normal()
 
-    # EVENT RESIZE
     def resizeEvent(self, event):
         super().resizeEvent(event)
 
@@ -425,7 +396,6 @@ class DashboardBMNController(QMainWindow):
             else:
                 self._kembalikan_geometry_awal()
 
-    # SIGNAL BUTTON DAN MENU
     def connect_signals(self):
         self.ui.pushButton.clicked.connect(
             self.load_data
@@ -503,7 +473,6 @@ class DashboardBMNController(QMainWindow):
                     self.menu_logout
                 )
 
-    # FORMAT TANGGAL
     def format_tanggal(
         self,
         tanggal,
@@ -522,7 +491,6 @@ class DashboardBMNController(QMainWindow):
 
         return str(tanggal)
 
-    # LOAD DATA
     def load_data(self):
         tabel = self.ui.tableWidget
 
@@ -616,8 +584,6 @@ class DashboardBMNController(QMainWindow):
             tabel.setUpdatesEnabled(True)
             tabel.viewport().update()
 
-            # Terapkan kembali lebar kolom
-            # setelah data selesai dimuat.
             if self.isMaximized():
                 QTimer.singleShot(
                     0,
@@ -636,7 +602,6 @@ class DashboardBMNController(QMainWindow):
 
             traceback.print_exc()
 
-    # PINDAH HALAMAN (PERTAHANKAN MAXIMIZED)
     def _pindah_halaman(self, controller_baru):
         sedang_max = self.isMaximized()
         geometri_normal = self.normalGeometry()
@@ -659,7 +624,6 @@ class DashboardBMNController(QMainWindow):
         self.win.activateWindow()
         self.close()
 
-    # NAVIGASI
     def menu_kelola_ruang(self):
         from controller.bmn_kelola_ruang import (
             BmnKelolaRuangController
@@ -704,7 +668,6 @@ class DashboardBMNController(QMainWindow):
             )
         )
 
-    # LOGOUT
     def menu_logout(self):
         reply = QMessageBox.question(
             self,
