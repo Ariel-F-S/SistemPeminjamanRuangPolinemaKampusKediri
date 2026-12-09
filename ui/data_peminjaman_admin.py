@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Form implementation generated from reading ui file 'data_peminjaman_admin.ui'
+# Form implementation generated from reading ui file 'ui\data_peminjaman_admin.ui'
 #
 # Created by: PyQt5 UI code generator 5.15.11
 #
@@ -10,7 +10,6 @@
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 import resources_rc
-
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -22,7 +21,7 @@ class Ui_MainWindow(object):
 "}")
         self.centralwidget.setObjectName("centralwidget")
         self.label_3 = QtWidgets.QLabel(self.centralwidget)
-        self.label_3.setGeometry(QtCore.QRect(20, 10, 621, 20))
+        self.label_3.setGeometry(QtCore.QRect(20, 10, 751, 22))
         font = QtGui.QFont()
         font.setPointSize(10)
         font.setBold(True)
@@ -43,7 +42,7 @@ class Ui_MainWindow(object):
 "    color: #FFFFFF;\n"
 "}")
         icon = QtGui.QIcon()
-        icon.addPixmap(QtGui.QPixmap(":/icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon.addPixmap(QtGui.QPixmap("ui\\../icon/dashboard.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton.setIcon(icon)
         self.pushButton.setObjectName("pushButton")
         self.pushButton_2 = QtWidgets.QPushButton(self.centralwidget)
@@ -58,7 +57,7 @@ class Ui_MainWindow(object):
 "    color: #FFFFFF;\n"
 "}")
         icon1 = QtGui.QIcon()
-        icon1.addPixmap(QtGui.QPixmap(":/icon/user.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon1.addPixmap(QtGui.QPixmap("ui\\../icon/user.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_2.setIcon(icon1)
         self.pushButton_2.setObjectName("pushButton_2")
         self.pushButton_3 = QtWidgets.QPushButton(self.centralwidget)
@@ -73,7 +72,7 @@ class Ui_MainWindow(object):
 "    color: #FFFFFF;\n"
 "}")
         icon2 = QtGui.QIcon()
-        icon2.addPixmap(QtGui.QPixmap(":/icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon2.addPixmap(QtGui.QPixmap("ui\\../icon/meeting-room.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_3.setIcon(icon2)
         self.pushButton_3.setObjectName("pushButton_3")
         self.pushButton_4 = QtWidgets.QPushButton(self.centralwidget)
@@ -88,13 +87,13 @@ class Ui_MainWindow(object):
 "    color: #FFFFFF;\n"
 "}")
         icon3 = QtGui.QIcon()
-        icon3.addPixmap(QtGui.QPixmap(":/icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon3.addPixmap(QtGui.QPixmap("ui\\../icon/resume.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_4.setIcon(icon3)
         self.pushButton_4.setObjectName("pushButton_4")
         self.pushButton_5 = QtWidgets.QPushButton(self.centralwidget)
         self.pushButton_5.setGeometry(QtCore.QRect(20, 210, 131, 28))
         font = QtGui.QFont()
-        font.setPointSize(6)
+        font.setPointSize(8)
         font.setBold(True)
         font.setWeight(75)
         self.pushButton_5.setFont(font)
@@ -105,7 +104,7 @@ class Ui_MainWindow(object):
 "    font-weight: bold;\n"
 "}")
         icon4 = QtGui.QIcon()
-        icon4.addPixmap(QtGui.QPixmap(":/icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon4.addPixmap(QtGui.QPixmap("ui\\../icon/contract.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_5.setIcon(icon4)
         self.pushButton_5.setObjectName("pushButton_5")
         self.pushButton_6 = QtWidgets.QPushButton(self.centralwidget)
@@ -120,11 +119,11 @@ class Ui_MainWindow(object):
 "    color: #FFFFFF;\n"
 "}")
         icon5 = QtGui.QIcon()
-        icon5.addPixmap(QtGui.QPixmap(":/icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        icon5.addPixmap(QtGui.QPixmap("ui\\../icon/exit.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         self.pushButton_6.setIcon(icon5)
         self.pushButton_6.setObjectName("pushButton_6")
         self.label = QtWidgets.QLabel(self.centralwidget)
-        self.label.setGeometry(QtCore.QRect(170, 50, 161, 16))
+        self.label.setGeometry(QtCore.QRect(170, 50, 200, 18))
         font = QtGui.QFont()
         font.setBold(True)
         font.setWeight(75)
@@ -132,7 +131,7 @@ class Ui_MainWindow(object):
         self.label.setStyleSheet("color: #36ADA3;")
         self.label.setObjectName("label")
         self.frame = QtWidgets.QFrame(self.centralwidget)
-        self.frame.setGeometry(QtCore.QRect(170, 70, 171, 41))
+        self.frame.setGeometry(QtCore.QRect(170, 74, 193, 41))
         self.frame.setStyleSheet("QFrame#frame {\n"
 "    background-color: #2F578A;\n"
 "    border-radius: 6px;\n"
@@ -144,15 +143,15 @@ class Ui_MainWindow(object):
         self.frame.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.frame.setObjectName("frame")
         self.label_2 = QtWidgets.QLabel(self.frame)
-        self.label_2.setGeometry(QtCore.QRect(10, 0, 71, 41))
-        self.label_2.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_2.setGeometry(QtCore.QRect(10, 0, 95, 41))
+        self.label_2.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
         self.label_2.setObjectName("label_2")
         self.label_4 = QtWidgets.QLabel(self.frame)
-        self.label_4.setGeometry(QtCore.QRect(90, 0, 71, 41))
-        self.label_4.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_4.setGeometry(QtCore.QRect(108, 0, 75, 41))
+        self.label_4.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter)
         self.label_4.setObjectName("label_4")
         self.frame_2 = QtWidgets.QFrame(self.centralwidget)
-        self.frame_2.setGeometry(QtCore.QRect(380, 70, 171, 41))
+        self.frame_2.setGeometry(QtCore.QRect(374, 74, 193, 41))
         self.frame_2.setStyleSheet("QFrame#frame_2 {\n"
 "    background-color: #2F578A;\n"
 "    border-radius: 6px;\n"
@@ -164,15 +163,15 @@ class Ui_MainWindow(object):
         self.frame_2.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.frame_2.setObjectName("frame_2")
         self.label_5 = QtWidgets.QLabel(self.frame_2)
-        self.label_5.setGeometry(QtCore.QRect(10, 0, 71, 41))
-        self.label_5.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_5.setGeometry(QtCore.QRect(10, 0, 95, 41))
+        self.label_5.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
         self.label_5.setObjectName("label_5")
         self.label_6 = QtWidgets.QLabel(self.frame_2)
-        self.label_6.setGeometry(QtCore.QRect(90, 0, 71, 41))
-        self.label_6.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_6.setGeometry(QtCore.QRect(108, 0, 75, 41))
+        self.label_6.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter)
         self.label_6.setObjectName("label_6")
         self.frame_3 = QtWidgets.QFrame(self.centralwidget)
-        self.frame_3.setGeometry(QtCore.QRect(580, 70, 171, 41))
+        self.frame_3.setGeometry(QtCore.QRect(578, 74, 193, 41))
         self.frame_3.setStyleSheet("QFrame#frame_3 {\n"
 "    background-color: #2F578A;\n"
 "    border-radius: 6px;\n"
@@ -184,15 +183,15 @@ class Ui_MainWindow(object):
         self.frame_3.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.frame_3.setObjectName("frame_3")
         self.label_7 = QtWidgets.QLabel(self.frame_3)
-        self.label_7.setGeometry(QtCore.QRect(10, 0, 71, 41))
-        self.label_7.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_7.setGeometry(QtCore.QRect(10, 0, 95, 41))
+        self.label_7.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
         self.label_7.setObjectName("label_7")
         self.label_8 = QtWidgets.QLabel(self.frame_3)
-        self.label_8.setGeometry(QtCore.QRect(90, 0, 71, 41))
-        self.label_8.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_8.setGeometry(QtCore.QRect(108, 0, 75, 41))
+        self.label_8.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter)
         self.label_8.setObjectName("label_8")
         self.frame_4 = QtWidgets.QFrame(self.centralwidget)
-        self.frame_4.setGeometry(QtCore.QRect(170, 120, 291, 41))
+        self.frame_4.setGeometry(QtCore.QRect(170, 125, 296, 41))
         self.frame_4.setStyleSheet("QFrame#frame_4 {\n"
 "    background-color: #2F578A;\n"
 "    border-radius: 6px;\n"
@@ -204,15 +203,15 @@ class Ui_MainWindow(object):
         self.frame_4.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.frame_4.setObjectName("frame_4")
         self.label_9 = QtWidgets.QLabel(self.frame_4)
-        self.label_9.setGeometry(QtCore.QRect(10, 0, 181, 41))
-        self.label_9.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_9.setGeometry(QtCore.QRect(12, 0, 196, 41))
+        self.label_9.setAlignment(QtCore.Qt.AlignLeading|QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter)
         self.label_9.setObjectName("label_9")
         self.label_10 = QtWidgets.QLabel(self.frame_4)
-        self.label_10.setGeometry(QtCore.QRect(190, 0, 81, 41))
-        self.label_10.setAlignment(QtCore.Qt.AlignCenter)
+        self.label_10.setGeometry(QtCore.QRect(212, 0, 72, 41))
+        self.label_10.setAlignment(QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter)
         self.label_10.setObjectName("label_10")
         self.label_11 = QtWidgets.QLabel(self.centralwidget)
-        self.label_11.setGeometry(QtCore.QRect(170, 180, 221, 16))
+        self.label_11.setGeometry(QtCore.QRect(170, 182, 240, 18))
         font = QtGui.QFont()
         font.setBold(True)
         font.setWeight(75)
@@ -220,7 +219,7 @@ class Ui_MainWindow(object):
         self.label_11.setStyleSheet("color: #36ADA3;")
         self.label_11.setObjectName("label_11")
         self.tableWidget = QtWidgets.QTableWidget(self.centralwidget)
-        self.tableWidget.setGeometry(QtCore.QRect(170, 210, 601, 311))
+        self.tableWidget.setGeometry(QtCore.QRect(170, 208, 601, 322))
         self.tableWidget.setStyleSheet("QTableWidget {\n"
 "    background-color: #232F72;\n"
 "    color: #FFFFFF;\n"
@@ -276,13 +275,3 @@ class Ui_MainWindow(object):
         self.label_11.setText(_translate("MainWindow", "Data Peminjaman Ruang"))
         self.menuAdmin.setTitle(_translate("MainWindow", "Admin"))
         self.actionLihat_Profil.setText(_translate("MainWindow", "Lihat Profil"))
-
-
-if __name__ == "__main__":
-    import sys
-    app = QtWidgets.QApplication(sys.argv)
-    MainWindow = QtWidgets.QMainWindow()
-    ui = Ui_MainWindow()
-    ui.setupUi(MainWindow)
-    MainWindow.show()
-    sys.exit(app.exec_())

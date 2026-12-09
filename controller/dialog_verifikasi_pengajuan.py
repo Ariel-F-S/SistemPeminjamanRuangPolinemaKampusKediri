@@ -1,14 +1,24 @@
 import os
 import tempfile
+
 from PyQt5.QtWidgets import (
-    QDialog, QMessageBox, QLabel, QLineEdit, QTextEdit, QPlainTextEdit, QPushButton
+    QDialog,
+    QMessageBox,
+    QLabel,
+    QLineEdit,
+    QTextEdit,
+    QPlainTextEdit,
+    QPushButton,
 )
 from PyQt5.QtGui import QDesktopServices
 from PyQt5.QtCore import QUrl
+
 import ui.detail_dan_verifikasi_pengajuan as _ui_form
 from model.connectiondb import get_db_connection
 
-_ui_name = [n for n in dir(_ui_form) if n.startswith("Ui_")][0]
+
+_ui_names = [n for n in dir(_ui_form) if n.startswith("Ui_")]
+_ui_name = _ui_names[0] if _ui_names else "Ui_Dialog"
 _UiClass = getattr(_ui_form, _ui_name)
 
 
@@ -18,12 +28,11 @@ class DialogVerifikasiPengajuanController(QDialog):
         self.ui = _UiClass()
         self.ui.setupUi(self)
         self.id_pengajuan = id_pengajuan
-        self.user = user_data
+        self.user = user_data or {}
         self.file_surat_path = None
         self.surat_blob = None
         self.nama_file_surat = None
 
-        
         texts = self.findChildren(QTextEdit)
         plains = self.findChildren(QPlainTextEdit)
         line_edits = sorted(self.findChildren(QLineEdit), key=lambda w: w.y())
@@ -33,20 +42,22 @@ class DialogVerifikasiPengajuanController(QDialog):
             self.txt_nama_surat.setReadOnly(True)
 
         self.inp_catatan = (
-            texts[0] if texts
-            else plains[0] if plains
-            else line_edits[-1] if len(line_edits) > 1
+            texts[0]
+            if texts
+            else plains[0]
+            if plains
+            else line_edits[-1]
+            if len(line_edits) > 1
             else None
         )
 
-        
         for btn in self.findChildren(QPushButton):
             teks = btn.text().lower()
             obj = btn.objectName().lower()
             if any(k in teks or k in obj for k in ("setuju", "terima", "approve")):
-                btn.clicked.connect(lambda: self.simpan_verifikasi("Disetujui"))
+                btn.clicked.connect(lambda checked=False: self.simpan_verifikasi("Disetujui"))
             elif any(k in teks or k in obj for k in ("tolak", "reject")):
-                btn.clicked.connect(lambda: self.simpan_verifikasi("Ditolak"))
+                btn.clicked.connect(lambda checked=False: self.simpan_verifikasi("Ditolak"))
             elif any(k in teks or k in obj for k in ("surat", "pdf", "berkas", "lampiran", "lihat")):
                 btn.clicked.connect(self.buka_surat)
             elif any(k in teks or k in obj for k in ("tutup", "batal", "close", "kembali")):
@@ -58,6 +69,7 @@ class DialogVerifikasiPengajuanController(QDialog):
         for nama in kandidat_nama:
             widget = getattr(self.ui, nama, None)
             if isinstance(widget, QLabel):
+                widget.setWordWrap(True)
                 widget.setText(str(nilai))
                 return True
             if isinstance(widget, QLineEdit):
@@ -67,36 +79,32 @@ class DialogVerifikasiPengajuanController(QDialog):
         return False
 
     def _isi_textlabel_berdasarkan_posisi(self, mapping_judul_nilai):
-        """
-        Mencocokkan QLabel judul (misal 'ID Pengajuan:', 'Organisasi:') dengan QLabel
-        bernilai 'TextLabel' yang berada di sebelah kanannya pada baris (Y) yang sama.
-        """
         semua_label = self.findChildren(QLabel)
-        label_nilai = [
-            lbl for lbl in semua_label
-            if lbl.text().strip().lower() == "textlabel"
-        ]
+        sudah_diisi = set()
 
-        for lbl_judul in semua_label:
-            teks_judul = lbl_judul.text().lower().strip()
-            for kunci, nilai in mapping_judul_nilai:
-                if kunci in teks_judul and lbl_judul not in label_nilai:
-                    
-                    if "textlabel" in teks_judul:
-                        prefix = lbl_judul.text().split(":")[0]
-                        lbl_judul.setText(f"{prefix}: {nilai}")
-                        break
-
-                    
+        for kunci, nilai in mapping_judul_nilai:
+            kunci_low = kunci.lower().strip()
+            for lbl_judul in semua_label:
+                if lbl_judul in sudah_diisi:
+                    continue
+                teks_judul = lbl_judul.text().lower().strip()
+                if teks_judul == "textlabel":
+                    continue
+                if kunci_low in teks_judul:
                     kandidat = [
-                        v for v in label_nilai
-                        if abs(v.y() - lbl_judul.y()) <= 15 and v.x() >= lbl_judul.x()
+                        v
+                        for v in semua_label
+                        if v is not lbl_judul
+                        and v not in sudah_diisi
+                        and v.text().strip().lower() == "textlabel"
+                        and abs(v.y() - lbl_judul.y()) <= 10
+                        and v.x() > lbl_judul.x()
                     ]
                     if kandidat:
                         target = min(kandidat, key=lambda v: v.x())
+                        target.setWordWrap(True)
                         target.setText(str(nilai))
-                        target.adjustSize()
-                        label_nilai.remove(target)
+                        sudah_diisi.add(target)
                     break
 
     def load_detail(self):
@@ -136,7 +144,6 @@ class DialogVerifikasiPengajuanController(QDialog):
             else f"Surat_Pengajuan_{row[0]}.pdf"
         )
 
-       
         if isinstance(self.txt_nama_surat, QLineEdit):
             if self.file_surat_path or self.surat_blob:
                 self.txt_nama_surat.setText(self.nama_file_surat)
@@ -144,34 +151,36 @@ class DialogVerifikasiPengajuanController(QDialog):
                 self.txt_nama_surat.setText("Tidak ada berkas terlampir")
 
         id_str = f"PGJ-{int(row[0]):04d}" if str(row[0]).isdigit() else str(row[0])
-        oki_str = row[1]
-        kegiatan_str = row[2]
+        oki_str = str(row[1] or "-")
+        kegiatan_str = str(row[2] or "-")
         ruang_str = f"{row[3]} - {row[4]} ({row[5]})"
-        tanggal_str = row[6].strftime("%d-%m-%Y")
-        waktu_str = f"{row[6].strftime('%H:%M')} - {row[7].strftime('%H:%M')} WIB"
-        status_str = row[8]
-        catatan_str = row[9]
+        tanggal_str = row[6].strftime("%d-%m-%Y") if row[6] else "-"
+        waktu_str = (
+            f"{row[6].strftime('%H:%M')} - {row[7].strftime('%H:%M')} WIB"
+            if row[6] and row[7]
+            else "-"
+        )
+        status_str = str(row[8] or "-")
+        catatan_str = str(row[9] or "")
 
-        
         terisi = [
-            self._isi_field(["lblId", "lblIdPengajuan", "txtId"], id_str),
-            self._isi_field(["lblOki", "lblOrganisasi", "txtOki", "txtOrganisasi"], oki_str),
-            self._isi_field(["lblKegiatan", "lblNamaKegiatan", "txtKegiatan", "txtNamaKegiatan"], kegiatan_str),
-            self._isi_field(["lblRuang", "txtRuang"], ruang_str),
-            self._isi_field(["lblTanggal", "txtTanggal"], tanggal_str),
-            self._isi_field(["lblWaktu", "lblJam", "txtWaktu"], waktu_str),
-            self._isi_field(["lblStatus", "txtStatus"], status_str),
+            self._isi_field(["lblId", "lblIdPengajuan", "txtId", "label_6"], id_str),
+            self._isi_field(["lblOki", "lblOrganisasi", "txtOki", "txtOrganisasi", "label_13"], oki_str),
+            self._isi_field(["lblKegiatan", "lblNamaKegiatan", "txtKegiatan", "txtNamaKegiatan", "label_7"], kegiatan_str),
+            self._isi_field(["lblRuang", "txtRuang", "label_8"], ruang_str),
+            self._isi_field(["lblTanggal", "txtTanggal", "label_14"], tanggal_str),
+            self._isi_field(["lblWaktu", "lblJam", "txtWaktu", "label_9"], waktu_str),
+            self._isi_field(["lblStatus", "txtStatus", "label_15"], status_str),
         ]
 
-       
         if not all(terisi):
             self._isi_textlabel_berdasarkan_posisi([
                 ("id pengajuan", id_str),
-                ("organisasi", oki_str),
                 ("nama kegiatan", kegiatan_str),
-                ("ruang", ruang_str),
+                ("ruang dipinjam", ruang_str),
+                ("waktu pinjam", waktu_str),
+                ("organisasi", oki_str),
                 ("tanggal", tanggal_str),
-                ("waktu", waktu_str),
                 ("status", status_str),
             ])
 
@@ -186,12 +195,10 @@ class DialogVerifikasiPengajuanController(QDialog):
             QMessageBox.information(self, "Lampiran Kosong", "Pengajuan ini tidak memiliki lampiran surat.")
             return
 
-        
         if isinstance(self.file_surat_path, str) and os.path.exists(self.file_surat_path):
             QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(self.file_surat_path)))
             return
 
-        
         if isinstance(self.surat_blob, (bytes, bytearray, memoryview)):
             data_bytes = bytes(self.surat_blob)
             nama_bersih = os.path.basename(self.nama_file_surat or f"Surat_PGJ_{self.id_pengajuan}.pdf")
@@ -238,7 +245,7 @@ class DialogVerifikasiPengajuanController(QDialog):
 
             if "id_bmn" in kolom_db:
                 set_parts.append("id_bmn = %s")
-                params.append(self.user["id_pengguna"])
+                params.append(self.user.get("id_pengguna"))
             if "tanggal_verifikasi" in kolom_db:
                 set_parts.append("tanggal_verifikasi = NOW()")
 
@@ -250,7 +257,8 @@ class DialogVerifikasiPengajuanController(QDialog):
             conn.close()
 
             QMessageBox.information(
-                self, "Verifikasi Berhasil",
+                self,
+                "Verifikasi Berhasil",
                 f"Pengajuan berhasil diperbarui menjadi '{status_baru}'."
             )
             self.accept()

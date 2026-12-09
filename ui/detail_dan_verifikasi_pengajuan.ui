@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>660</width>
+    <width>720</width>
     <height>560</height>
    </rect>
   </property>
@@ -23,7 +23,7 @@
     <rect>
      <x>20</x>
      <y>18</y>
-     <width>620</width>
+     <width>680</width>
      <height>24</height>
     </rect>
    </property>
@@ -46,8 +46,8 @@
     <rect>
      <x>20</x>
      <y>50</y>
-     <width>620</width>
-     <height>145</height>
+     <width>680</width>
+     <height>154</height>
     </rect>
    </property>
    <property name="font">
@@ -84,7 +84,7 @@ QLabel {
      <rect>
       <x>16</x>
       <y>28</y>
-      <width>95</width>
+      <width>100</width>
       <height>20</height>
      </rect>
     </property>
@@ -100,7 +100,7 @@ QLabel {
      <rect>
       <x>16</x>
       <y>54</y>
-      <width>100</width>
+      <width>102</width>
       <height>20</height>
      </rect>
     </property>
@@ -116,7 +116,7 @@ QLabel {
      <rect>
       <x>16</x>
       <y>80</y>
-      <width>100</width>
+      <width>102</width>
       <height>20</height>
      </rect>
     </property>
@@ -131,8 +131,8 @@ QLabel {
     <property name="geometry">
      <rect>
       <x>16</x>
-      <y>106</y>
-      <width>95</width>
+      <y>118</y>
+      <width>100</width>
       <height>20</height>
      </rect>
     </property>
@@ -146,61 +146,76 @@ QLabel {
    <widget class="QLabel" name="label_6">
     <property name="geometry">
      <rect>
-      <x>120</x>
+      <x>122</x>
       <y>28</y>
-      <width>205</width>
+      <width>216</width>
       <height>20</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
     </property>
    </widget>
    <widget class="QLabel" name="label_7">
     <property name="geometry">
      <rect>
-      <x>120</x>
+      <x>122</x>
       <y>54</y>
-      <width>205</width>
+      <width>216</width>
       <height>20</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
     </property>
    </widget>
    <widget class="QLabel" name="label_8">
     <property name="geometry">
      <rect>
-      <x>120</x>
+      <x>122</x>
       <y>80</y>
-      <width>205</width>
-      <height>20</height>
+      <width>216</width>
+      <height>34</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
     </property>
    </widget>
    <widget class="QLabel" name="label_9">
     <property name="geometry">
      <rect>
-      <x>120</x>
-      <y>106</y>
-      <width>205</width>
+      <x>122</x>
+      <y>118</y>
+      <width>216</width>
       <height>20</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
     </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
    </widget>
    <widget class="QLabel" name="label_10">
     <property name="geometry">
      <rect>
-      <x>340</x>
+      <x>352</x>
       <y>28</y>
-      <width>75</width>
+      <width>76</width>
       <height>20</height>
      </rect>
     </property>
@@ -214,9 +229,9 @@ QLabel {
    <widget class="QLabel" name="label_11">
     <property name="geometry">
      <rect>
-      <x>340</x>
+      <x>352</x>
       <y>54</y>
-      <width>75</width>
+      <width>76</width>
       <height>20</height>
      </rect>
     </property>
@@ -230,9 +245,9 @@ QLabel {
    <widget class="QLabel" name="label_12">
     <property name="geometry">
      <rect>
-      <x>340</x>
+      <x>352</x>
       <y>80</y>
-      <width>75</width>
+      <width>76</width>
       <height>20</height>
      </rect>
     </property>
@@ -246,36 +261,42 @@ QLabel {
    <widget class="QLabel" name="label_13">
     <property name="geometry">
      <rect>
-      <x>420</x>
+      <x>432</x>
       <y>28</y>
-      <width>185</width>
+      <width>232</width>
       <height>20</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
     </property>
    </widget>
    <widget class="QLabel" name="label_14">
     <property name="geometry">
      <rect>
-      <x>420</x>
+      <x>432</x>
       <y>54</y>
-      <width>185</width>
+      <width>232</width>
       <height>20</height>
      </rect>
     </property>
     <property name="text">
      <string>TextLabel</string>
     </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
    </widget>
    <widget class="QLabel" name="label_15">
     <property name="geometry">
      <rect>
-      <x>420</x>
+      <x>432</x>
       <y>80</y>
-      <width>185</width>
-      <height>46</height>
+      <width>232</width>
+      <height>58</height>
      </rect>
     </property>
     <property name="text">
@@ -293,8 +314,8 @@ QLabel {
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>205</y>
-     <width>620</width>
+     <y>212</y>
+     <width>680</width>
      <height>106</height>
     </rect>
    </property>
@@ -327,7 +348,7 @@ QGroupBox::title {
      <rect>
       <x>16</x>
       <y>28</y>
-      <width>588</width>
+      <width>648</width>
       <height>26</height>
      </rect>
     </property>
@@ -346,7 +367,7 @@ font-size: 9pt;</string>
      <rect>
       <x>16</x>
       <y>62</y>
-      <width>240</width>
+      <width>255</width>
       <height>30</height>
      </rect>
     </property>
@@ -372,8 +393,8 @@ QPushButton:hover {
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>321</y>
-     <width>620</width>
+     <y>326</y>
+     <width>680</width>
      <height>165</height>
     </rect>
    </property>
@@ -409,7 +430,7 @@ QLabel {
      <rect>
       <x>16</x>
       <y>26</y>
-      <width>588</width>
+      <width>648</width>
       <height>20</height>
      </rect>
     </property>
@@ -427,7 +448,7 @@ font-weight: normal;</string>
      <rect>
       <x>16</x>
       <y>52</y>
-      <width>588</width>
+      <width>648</width>
       <height>98</height>
      </rect>
     </property>
@@ -444,9 +465,9 @@ font-size: 9pt;</string>
   <widget class="QPushButton" name="pushButton_2">
    <property name="geometry">
     <rect>
-     <x>160</x>
+     <x>210</x>
      <y>504</y>
-     <width>110</width>
+     <width>115</width>
      <height>34</height>
     </rect>
    </property>
@@ -482,9 +503,9 @@ QPushButton:hover {
   <widget class="QPushButton" name="pushButton_3">
    <property name="geometry">
     <rect>
-     <x>280</x>
+     <x>335</x>
      <y>504</y>
-     <width>172</width>
+     <width>177</width>
      <height>34</height>
     </rect>
    </property>
@@ -518,7 +539,7 @@ QPushButton:hover {
   <widget class="QPushButton" name="pushButton_4">
    <property name="geometry">
     <rect>
-     <x>462</x>
+     <x>522</x>
      <y>504</y>
      <width>178</width>
      <height>34</height>

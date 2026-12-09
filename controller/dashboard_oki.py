@@ -49,6 +49,7 @@ class DashboardOKIController(_BaseClass):
         self.setWindowTitle(
             "Dashboard OKI - POLINEMA PSDKU KEDIRI"
         )
+        self.setMinimumSize(640, 420)
 
         nama_oki = (
             self.user.get("nama_organisasi")
@@ -79,16 +80,7 @@ class DashboardOKIController(_BaseClass):
             else None
         )
 
-        self._margin_kanan_awal = (
-            parent_tabel.width()
-            - self._geometry_tabel_awal.right()
-        )
-
-        self._margin_bawah_awal = (
-            parent_tabel.height()
-            - self._geometry_tabel_awal.bottom()
-        )
-
+        self._widget_awal = self._rekam_widget_awal()
         self._geometry_garis_awal = self._temukan_garis_horizontal()
 
         self.setup_table()
@@ -96,9 +88,83 @@ class DashboardOKIController(_BaseClass):
         self._setup_menubar()
         self.load_data()
 
-        QTimer.singleShot(0, self._inisialisasi_layout)
-        QTimer.singleShot(80, self._inisialisasi_layout)
-        QTimer.singleShot(180, self._inisialisasi_layout)
+        QTimer.singleShot(0, self._terapkan_layout_konsisten)
+        QTimer.singleShot(80, self._terapkan_layout_konsisten)
+        QTimer.singleShot(180, self._terapkan_layout_konsisten)
+
+    def _sembunyikan_nomor_baris(self):
+        tabel = getattr(self.ui, "tableWidget", None)
+        if tabel is None:
+            return
+        vh = tabel.verticalHeader()
+        vh.setVisible(False)
+        vh.hide()
+        vh.setFixedWidth(0)
+        vh.setMaximumWidth(0)
+
+    def _rekam_widget_awal(self):
+        acuan = self.centralWidget() if isinstance(self, QMainWindow) else self
+        data_widget = []
+        if acuan is None:
+            return data_widget
+
+        for child in acuan.findChildren(QWidget):
+            data_widget.append((
+                child,
+                child.parentWidget(),
+                child.geometry(),
+                not child.isHidden()
+            ))
+        return data_widget
+
+    def _pulihkan_widget_normal(self):
+        for child, parent_asli, geo_asli, terlihat_awal in self._widget_awal:
+            if child is None:
+                continue
+            if child is self.ui.tableWidget:
+                continue
+            if parent_asli is not None and child.parentWidget() is not parent_asli:
+                child.setParent(parent_asli)
+            child.setGeometry(geo_asli)
+            if terlihat_awal:
+                child.show()
+
+        self._sembunyikan_garis_sidebar()
+
+        for child, _, _, terlihat_awal in self._widget_awal:
+            if child is None or child is self.ui.tableWidget:
+                continue
+            if child in self._geometry_garis_awal:
+                continue
+            if terlihat_awal and not child.isHidden():
+                child.raise_()
+
+    def _sembunyikan_garis_sidebar(self):
+        central = self.centralWidget() if isinstance(self, QMainWindow) else self
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        lebar_central = central.width() if central is not None else self.width()
+
+        containers = []
+        for c in (parent_tabel, central):
+            if c is not None and c not in containers:
+                containers.append(c)
+
+        for nama in ("garisSidebar", "garis_sidebar", "lineSidebar", "frameSidebar", "garisNav"):
+            obj = getattr(self.ui, nama, None)
+            if isinstance(obj, QFrame) and obj is not self.ui.tableWidget:
+                obj.hide()
+
+        for container in containers:
+            for child in container.findChildren(QFrame):
+                if child is self.ui.tableWidget:
+                    continue
+                geo = child.geometry()
+                is_vline = (
+                    child.frameShape() == QFrame.VLine
+                    or (0 < geo.width() <= 6 and geo.height() >= 120)
+                )
+                if is_vline and 140 <= geo.x() <= 280 and geo.x() < (lebar_central - 100):
+                    child.hide()
 
     def _temukan_garis_horizontal(self):
         hasil = {}
@@ -135,6 +201,7 @@ class DashboardOKIController(_BaseClass):
             for garis, geo_awal in self._geometry_garis_awal.items():
                 if garis is not None:
                     garis.setGeometry(geo_awal)
+                    garis.show()
                     garis.raise_()
             return
 
@@ -163,6 +230,7 @@ class DashboardOKIController(_BaseClass):
                 max(200, lebar_target),
                 max(2, geo_awal.height())
             )
+            garis.show()
             garis.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
@@ -172,32 +240,38 @@ class DashboardOKIController(_BaseClass):
 
         if not maximized:
             lbl.setGeometry(self._geometry_lbl_oki_awal)
+            lbl.show()
             lbl.raise_()
             return
 
         parent_lbl = lbl.parentWidget()
-        central = self.centralWidget() if isinstance(self, QMainWindow) else self
-        if parent_lbl is None or central is None:
+        acuan = self.centralWidget() if isinstance(self, QMainWindow) else self
+        if parent_lbl is None or acuan is None:
             return
 
         lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
         tinggi_lbl = max(self._geometry_lbl_oki_awal.height(), lbl.height(), 24)
 
-        top_right_in_central = QPoint(
-            max(16, central.width() - lebar_lbl - 24),
+        top_right_in_acuan = QPoint(
+            max(16, acuan.width() - lebar_lbl - 24),
             max(8, self._geometry_lbl_oki_awal.y())
         )
-        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+        pos_in_parent = acuan.mapTo(parent_lbl, top_right_in_acuan)
 
         lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.show()
         lbl.raise_()
 
-    def _inisialisasi_layout(self):
+    def _terapkan_layout_konsisten(self):
+        self._sembunyikan_nomor_baris()
         if self.isMaximized():
             self._atur_responsif_max()
         else:
             self._kembalikan_geometry_normal()
+
+    def _inisialisasi_layout(self):
+        self._terapkan_layout_konsisten()
 
     def setup_table(self):
         tabel = self.ui.tableWidget
@@ -249,9 +323,7 @@ class DashboardOKIController(_BaseClass):
             Qt.AlignCenter
         )
 
-        tabel.verticalHeader().setVisible(
-            False
-        )
+        self._sembunyikan_nomor_baris()
 
         tabel.verticalHeader().setSectionResizeMode(
             QHeaderView.ResizeToContents
@@ -273,6 +345,12 @@ class DashboardOKIController(_BaseClass):
 
         tabel.setAlternatingRowColors(False)
         tabel.setSortingEnabled(False)
+        tabel.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarAsNeeded
+        )
+        tabel.setVerticalScrollBarPolicy(
+            Qt.ScrollBarAsNeeded
+        )
 
         tabel.doubleClicked.connect(
             self.buka_detail_pengajuan
@@ -329,27 +407,21 @@ class DashboardOKIController(_BaseClass):
         ]
 
         lebar_kolom = [
-            int(lebar_area * p)
-            for p in proporsi
+            max(minimum[i], int(lebar_area * proporsi[i]))
+            for i in range(5)
         ]
 
-        for i in range(len(lebar_kolom)):
-            lebar_kolom[i] = max(
-                lebar_kolom[i],
-                minimum[i]
-            )
+        selisih = lebar_area - sum(lebar_kolom)
 
-        total = sum(lebar_kolom)
+        if selisih < 0:
+            kelebihan = abs(selisih)
 
-        if total > lebar_area:
-            kelebihan = total - lebar_area
-
-            kolom_fleksibel = [1]
+            kolom_fleksibel = [1, 2, 3, 4, 0]
 
             for kolom in kolom_fleksibel:
-                bisa_dikurangi = (
-                    lebar_kolom[kolom]
-                    - minimum[kolom]
+                bisa_dikurangi = max(
+                    0,
+                    lebar_kolom[kolom] - minimum[kolom]
                 )
 
                 pengurangan = min(
@@ -366,12 +438,25 @@ class DashboardOKIController(_BaseClass):
                 if kelebihan <= 0:
                     break
 
+            while kelebihan > 0:
+                col_terlebar = max(range(5), key=lambda c: lebar_kolom[c])
+                if lebar_kolom[col_terlebar] <= 60:
+                    break
+                potong = min(kelebihan, lebar_kolom[col_terlebar] - 60)
+                if potong <= 0:
+                    break
+                lebar_kolom[col_terlebar] -= potong
+                kelebihan -= potong
+
+        elif selisih > 0:
+            lebar_kolom[1] += selisih
+
         for kolom, lebar in enumerate(
             lebar_kolom
         ):
             tabel.setColumnWidth(
                 kolom,
-                lebar
+                max(1, lebar)
             )
 
     def _atur_responsif_max(self):
@@ -390,15 +475,9 @@ class DashboardOKIController(_BaseClass):
             if parent_tabel is None:
                 return
 
-            if central is not None and central.layout() is None:
-                avail = self.screen().availableGeometry() if self.screen() else None
-                target_w = max(self.width(), avail.width() if avail else 0)
-                target_h = max(self.height(), avail.height() if avail else 0)
-                if target_w > central.width() and target_h > central.height():
-                    central.resize(target_w, target_h)
-
             if (
-                parent_tabel is not central
+                central is not None
+                and parent_tabel is not central
                 and self._geometry_parent_tabel_awal is not None
             ):
                 cw = central.width()
@@ -413,6 +492,7 @@ class DashboardOKIController(_BaseClass):
                         max(300, ch - py)
                     )
 
+            self._sembunyikan_garis_sidebar()
             self._rapikan_lbl_oki(True)
 
             parent_width = parent_tabel.width()
@@ -421,23 +501,16 @@ class DashboardOKIController(_BaseClass):
             x = self._geometry_tabel_awal.x()
             y = self._geometry_tabel_awal.y()
 
-            margin_kanan = max(
-                24,
-                self._margin_kanan_awal
-            )
-
-            margin_bawah = max(
-                28,
-                self._margin_bawah_awal
-            )
+            margin_kanan = 16
+            margin_bawah = 16
 
             lebar_tabel = max(
-                400,
+                320,
                 parent_width - x - margin_kanan
             )
 
             tinggi_tabel = max(
-                180,
+                140,
                 parent_height - y - margin_bawah
             )
 
@@ -447,12 +520,17 @@ class DashboardOKIController(_BaseClass):
                 lebar_tabel,
                 tinggi_tabel
             )
+            tabel.show()
+            tabel.raise_()
+            self._sembunyikan_nomor_baris()
 
             self._rapikan_garis_horizontal(
                 True,
                 x_target=x,
                 lebar_target=lebar_tabel
             )
+
+            self._atur_kolom_maximize()
 
             QTimer.singleShot(
                 0,
@@ -468,29 +546,22 @@ class DashboardOKIController(_BaseClass):
         self._sedang_mengatur = True
 
         try:
-            parent_tabel = self.ui.tableWidget.parentWidget()
-            central = self.centralWidget() if isinstance(self, QMainWindow) else self
-
-            if (
-                parent_tabel is not None
-                and parent_tabel is not central
-                and self._geometry_parent_tabel_awal is not None
-            ):
-                parent_tabel.setGeometry(
-                    self._geometry_parent_tabel_awal
-                )
-
-            self._rapikan_lbl_oki(False)
-
+            self._pulihkan_widget_normal()
             self.ui.tableWidget.setGeometry(
                 self._geometry_tabel_awal
             )
-
-            self._rapikan_garis_horizontal(False)
-
+            self.ui.tableWidget.show()
+            self.ui.tableWidget.raise_()
+            self._sembunyikan_nomor_baris()
             self._atur_kolom_normal()
         finally:
             self._sedang_mengatur = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._sedang_mengatur:
+            return
+        QTimer.singleShot(0, self._terapkan_layout_konsisten)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -498,20 +569,14 @@ class DashboardOKIController(_BaseClass):
         if self._sedang_mengatur:
             return
 
-        if self.isMaximized():
-            self._atur_responsif_max()
-        else:
-            self._kembalikan_geometry_normal()
+        self._terapkan_layout_konsisten()
 
     def changeEvent(self, event):
         super().changeEvent(event)
 
         if event.type() == QEvent.WindowStateChange:
-            if self.isMaximized():
-                QTimer.singleShot(0, self._atur_responsif_max)
-                QTimer.singleShot(80, self._atur_responsif_max)
-            else:
-                self._kembalikan_geometry_normal()
+            QTimer.singleShot(0, self._terapkan_layout_konsisten)
+            QTimer.singleShot(80, self._terapkan_layout_konsisten)
 
     def connect_signals(self):
         self.ui.btnDashboard.clicked.connect(
@@ -741,18 +806,17 @@ class DashboardOKIController(_BaseClass):
                         item
                     )
 
+            self._sembunyikan_nomor_baris()
             tabel.resizeRowsToContents()
+            self._sembunyikan_nomor_baris()
 
             tabel.setUpdatesEnabled(True)
             tabel.viewport().update()
 
-            if self.isMaximized():
-                QTimer.singleShot(
-                    0,
-                    self._atur_kolom_maximize
-                )
-            else:
-                self._atur_kolom_normal()
+            QTimer.singleShot(
+                0,
+                self._terapkan_layout_konsisten
+            )
 
         except Exception:
             self.ui.tableWidget.setUpdatesEnabled(
@@ -836,6 +900,12 @@ class DashboardOKIController(_BaseClass):
             if geometri_normal.isValid() and not geometri_normal.isEmpty():
                 self.win.setGeometry(geometri_normal)
             self.win.show()
+            if hasattr(self.win, "_terapkan_layout_konsisten"):
+                QTimer.singleShot(0, self.win._terapkan_layout_konsisten)
+            elif hasattr(self.win, "_kembalikan_geometry_normal"):
+                QTimer.singleShot(0, self.win._kembalikan_geometry_normal)
+            elif hasattr(self.win, "_perbarui_layout_tabel"):
+                QTimer.singleShot(0, self.win._perbarui_layout_tabel)
 
         self.win.raise_()
         self.win.activateWindow()

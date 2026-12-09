@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QMessageBox, QTableWidget,
+    QMainWindow, QWidget, QFrame, QMessageBox, QTableWidget,
     QTableWidgetItem, QHeaderView, QAbstractItemView,
     QComboBox, QDateEdit, QPushButton, QLabel, QAction,
     QApplication
@@ -33,6 +33,7 @@ class OKIJadwalDisetujuiController(_BaseClass):
         self.ui.setupUi(self)
         self.user = user_data or {}
         self.win = None
+        self._sedang_mengatur = False
 
         self.pakai_filter_tanggal = False
 
@@ -190,26 +191,16 @@ class OKIJadwalDisetujuiController(_BaseClass):
             )
 
             if parent_widget:
-                margin_kanan_awal = (
-                    parent_widget.width()
-                    - self.tabel.x()
-                    - self.tabel.width()
-                )
-
-                margin_bawah_awal = (
-                    parent_widget.height()
-                    - self.tabel.y()
-                    - self.tabel.height()
-                )
-
                 self._margin_tabel = (
                     self.tabel.x(),
                     self.tabel.y(),
-                    max(24, margin_kanan_awal),
-                    max(20, margin_bawah_awal)
+                    16,
+                    16
                 )
 
             self._atur_lebar_kolom_normal()
+
+        self._sembunyikan_garis_sidebar()
 
         for nama, fungsi in [
             ("btnDashboard", self.buka_dashboard),
@@ -231,6 +222,43 @@ class OKIJadwalDisetujuiController(_BaseClass):
         QTimer.singleShot(0, self._perbarui_layout_tabel)
         QTimer.singleShot(80, self._perbarui_layout_tabel)
         QTimer.singleShot(180, self._perbarui_layout_tabel)
+
+    def _sembunyikan_garis_sidebar(self):
+        batas_x = (
+            self._geometry_tabel_normal.x()
+            if self._geometry_tabel_normal is not None
+            else 500
+        )
+
+        for nama in (
+            "garisSidebar",
+            "garis_sidebar",
+            "lineSidebar",
+            "line_sidebar",
+            "frameSidebar",
+            "garisNav",
+            "line",
+            "line_2",
+            "line_3",
+        ):
+            obj = getattr(self.ui, nama, None)
+            if isinstance(obj, QWidget) and obj is not self.tabel:
+                geo = obj.geometry()
+                if 0 < geo.width() <= 16 and geo.height() >= 30 and geo.x() < batas_x:
+                    obj.hide()
+
+        for child in self.findChildren(QWidget):
+            if child is self.tabel:
+                continue
+            if not isinstance(child, QFrame) and "line" not in child.objectName().lower():
+                continue
+            geo = child.geometry()
+            is_vline = (
+                (isinstance(child, QFrame) and child.frameShape() == QFrame.VLine)
+                or (0 < geo.width() <= 16 and geo.height() >= 30 and geo.height() > geo.width() * 3)
+            )
+            if is_vline and geo.x() < batas_x:
+                child.hide()
 
     def _rapikan_garis(self, maximized):
         kanan_tabel = (
@@ -398,120 +426,130 @@ class OKIJadwalDisetujuiController(_BaseClass):
             )
 
     def _perbarui_layout_tabel(self):
-        if not self.tabel:
+        if not self.tabel or self._sedang_mengatur:
             return
 
-        parent_widget = self.tabel.parentWidget()
-        central = self.centralWidget() if isinstance(self, QMainWindow) else None
+        self._sedang_mengatur = True
 
-        if self.isMaximized():
-            QApplication.processEvents()
+        try:
+            parent_widget = self.tabel.parentWidget()
+            central = self.centralWidget() if isinstance(self, QMainWindow) else None
 
-            if (
-                central is not None
-                and central.layout() is None
-            ):
-                avail = self.screen().availableGeometry() if self.screen() else None
-                target_w = max(self.width(), avail.width() if avail else 0)
-                target_h = max(self.height(), avail.height() if avail else 0)
-                if target_w > central.width() and target_h > central.height():
-                    central.resize(target_w, target_h)
+            if self.isMaximized():
+                QApplication.processEvents()
 
-            if (
-                parent_widget
-                and parent_widget.layout() is None
-                and central is not None
-                and parent_widget is not central
-                and self._geometry_parent_tabel_awal
-            ):
-                cw = central.width()
-                ch = central.height()
-                px = self._geometry_parent_tabel_awal.x()
-                py = self._geometry_parent_tabel_awal.y()
-                if cw > px and ch > py:
-                    parent_widget.setGeometry(
-                        px,
-                        py,
-                        max(450, cw - px),
-                        max(300, ch - py)
+                if (
+                    central is not None
+                    and central.layout() is None
+                ):
+                    avail = self.screen().availableGeometry() if self.screen() else None
+                    target_w = max(self.width(), avail.width() if avail else 0)
+                    target_h = max(self.height(), avail.height() if avail else 0)
+                    if target_w > central.width() and target_h > central.height():
+                        central.resize(target_w, target_h)
+
+                if (
+                    parent_widget
+                    and parent_widget.layout() is None
+                    and central is not None
+                    and parent_widget is not central
+                    and self._geometry_parent_tabel_awal
+                ):
+                    cw = central.width()
+                    ch = central.height()
+                    px = self._geometry_parent_tabel_awal.x()
+                    py = self._geometry_parent_tabel_awal.y()
+                    if cw > px and ch > py:
+                        parent_widget.setGeometry(
+                            px,
+                            py,
+                            max(450, cw - px),
+                            max(300, ch - py)
+                        )
+
+                self._rapikan_lbl_oki(True)
+
+                if (
+                    parent_widget
+                    and parent_widget.layout() is None
+                    and self._margin_tabel
+                ):
+                    kiri, atas, kanan, bawah = (
+                        self._margin_tabel
                     )
 
-            self._rapikan_lbl_oki(True)
+                    area = parent_widget.contentsRect()
 
-            if (
-                parent_widget
-                and parent_widget.layout() is None
-                and self._margin_tabel
-            ):
-                kiri, atas, kanan, bawah = (
-                    self._margin_tabel
+                    lebar = max(
+                        300,
+                        area.width() - kiri - kanan
+                    )
+
+                    tinggi = max(
+                        200,
+                        area.height() - atas - bawah
+                    )
+
+                    self.tabel.setGeometry(
+                        kiri,
+                        atas,
+                        lebar,
+                        tinggi
+                    )
+
+                self._rapikan_garis(True)
+                self._sembunyikan_garis_sidebar()
+
+                self.tabel.setHorizontalScrollBarPolicy(
+                    Qt.ScrollBarAlwaysOff
                 )
 
-                area = parent_widget.contentsRect()
+                self._atur_lebar_kolom_maximize()
 
-                lebar = max(
-                    300,
-                    area.width() - kiri - kanan
+                QTimer.singleShot(
+                    0,
+                    self._atur_lebar_kolom_maximize
                 )
 
-                tinggi = max(
-                    200,
-                    area.height() - atas - bawah
+            else:
+                if (
+                    parent_widget
+                    and parent_widget.layout() is None
+                    and central is not None
+                    and parent_widget is not central
+                    and self._geometry_parent_tabel_awal
+                ):
+                    parent_widget.setGeometry(
+                        self._geometry_parent_tabel_awal
+                    )
+
+                self._rapikan_lbl_oki(False)
+
+                if (
+                    parent_widget
+                    and parent_widget.layout() is None
+                    and self._geometry_tabel_normal
+                ):
+                    self.tabel.setGeometry(
+                        self._geometry_tabel_normal
+                    )
+
+                self._rapikan_garis(False)
+                self._sembunyikan_garis_sidebar()
+
+                self.tabel.setHorizontalScrollBarPolicy(
+                    Qt.ScrollBarAsNeeded
                 )
 
-                self.tabel.setGeometry(
-                    kiri,
-                    atas,
-                    lebar,
-                    tinggi
-                )
-
-            self._rapikan_garis(True)
-
-            self.tabel.setHorizontalScrollBarPolicy(
-                Qt.ScrollBarAlwaysOff
-            )
-
-            self._atur_lebar_kolom_maximize()
-
-            QTimer.singleShot(
-                0,
-                self._atur_lebar_kolom_maximize
-            )
-
-        else:
-            if (
-                parent_widget
-                and parent_widget.layout() is None
-                and central is not None
-                and parent_widget is not central
-                and self._geometry_parent_tabel_awal
-            ):
-                parent_widget.setGeometry(
-                    self._geometry_parent_tabel_awal
-                )
-
-            self._rapikan_lbl_oki(False)
-
-            if (
-                parent_widget
-                and parent_widget.layout() is None
-                and self._geometry_tabel_normal
-            ):
-                self.tabel.setGeometry(
-                    self._geometry_tabel_normal
-                )
-
-            self._rapikan_garis(False)
-
-            self.tabel.setHorizontalScrollBarPolicy(
-                Qt.ScrollBarAsNeeded
-            )
-
-            self._atur_lebar_kolom_normal()
+                self._atur_lebar_kolom_normal()
+        finally:
+            self._sedang_mengatur = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+
+        if self._sedang_mengatur:
+            return
 
         QTimer.singleShot(
             0,

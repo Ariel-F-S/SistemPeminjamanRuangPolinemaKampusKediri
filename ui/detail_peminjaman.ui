@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>400</width>
-    <height>437</height>
+    <height>412</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -23,8 +23,8 @@
     <rect>
      <x>20</x>
      <y>10</y>
-     <width>361</width>
-     <height>31</height>
+     <width>360</width>
+     <height>30</height>
     </rect>
    </property>
    <property name="font">
@@ -50,8 +50,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>50</y>
-     <width>161</width>
+     <y>48</y>
+     <width>180</width>
      <height>16</height>
     </rect>
    </property>
@@ -71,9 +71,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_3">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>70</y>
-     <width>71</width>
+     <x>28</x>
+     <y>68</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -87,9 +87,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_4">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>90</y>
-     <width>91</width>
+     <x>28</x>
+     <y>88</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -103,9 +103,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_5">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>110</y>
-     <width>121</width>
+     <x>28</x>
+     <y>108</y>
+     <width>120</width>
      <height>16</height>
     </rect>
    </property>
@@ -119,9 +119,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_6">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>130</y>
-     <width>91</width>
+     <x>28</x>
+     <y>128</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -136,8 +136,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>110</y>
-     <width>16</width>
+     <y>108</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -152,8 +152,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>130</y>
-     <width>16</width>
+     <y>128</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -168,8 +168,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>90</y>
-     <width>16</width>
+     <y>88</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -184,8 +184,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>70</y>
-     <width>16</width>
+     <y>68</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -199,9 +199,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_11">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>70</y>
-     <width>55</width>
+     <x>164</x>
+     <y>68</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -215,9 +215,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_12">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>90</y>
-     <width>55</width>
+     <x>164</x>
+     <y>88</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -231,9 +231,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_13">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>110</y>
-     <width>55</width>
+     <x>164</x>
+     <y>108</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -247,9 +247,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_14">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>130</y>
-     <width>55</width>
+     <x>164</x>
+     <y>128</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -264,8 +264,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>150</y>
-     <width>161</width>
+     <y>152</y>
+     <width>180</width>
      <height>16</height>
     </rect>
    </property>
@@ -285,9 +285,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_16">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>190</y>
-     <width>91</width>
+     <x>28</x>
+     <y>192</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -301,9 +301,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_17">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>210</y>
-     <width>55</width>
+     <x>164</x>
+     <y>212</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -317,9 +317,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_18">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>170</y>
-     <width>71</width>
+     <x>28</x>
+     <y>172</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -334,8 +334,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>210</y>
-     <width>16</width>
+     <y>212</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -350,8 +350,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>170</y>
-     <width>16</width>
+     <y>172</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -365,9 +365,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_21">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>210</y>
-     <width>121</width>
+     <x>28</x>
+     <y>212</y>
+     <width>110</width>
      <height>16</height>
     </rect>
    </property>
@@ -382,8 +382,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>150</x>
-     <y>190</y>
-     <width>16</width>
+     <y>192</y>
+     <width>10</width>
      <height>16</height>
     </rect>
    </property>
@@ -397,9 +397,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_23">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>170</y>
-     <width>55</width>
+     <x>164</x>
+     <y>172</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -413,9 +413,9 @@ border-radius: 6px;</string>
   <widget class="QLabel" name="label_24">
    <property name="geometry">
     <rect>
-     <x>160</x>
-     <y>190</y>
-     <width>55</width>
+     <x>164</x>
+     <y>192</y>
+     <width>216</width>
      <height>16</height>
     </rect>
    </property>
@@ -430,8 +430,8 @@ border-radius: 6px;</string>
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>230</y>
-     <width>161</width>
+     <y>236</y>
+     <width>180</width>
      <height>16</height>
     </rect>
    </property>
@@ -451,10 +451,10 @@ border-radius: 6px;</string>
   <widget class="QScrollArea" name="scrollArea">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>250</y>
-     <width>341</width>
-     <height>101</height>
+     <x>24</x>
+     <y>256</y>
+     <width>352</width>
+     <height>72</height>
     </rect>
    </property>
    <property name="styleSheet">
@@ -472,8 +472,8 @@ border-radius: 6px;</string>
      <rect>
       <x>0</x>
       <y>0</y>
-      <width>339</width>
-      <height>99</height>
+      <width>350</width>
+      <height>70</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -482,15 +482,15 @@ border-radius: 6px;</string>
     <widget class="QLabel" name="label_26">
      <property name="geometry">
       <rect>
-       <x>0</x>
-       <y>0</y>
-       <width>341</width>
-       <height>101</height>
+       <x>4</x>
+       <y>2</y>
+       <width>342</width>
+       <height>66</height>
       </rect>
      </property>
      <property name="styleSheet">
       <string notr="true">color: #FFFFFF;
-padding: 5px;</string>
+padding: 4px;</string>
      </property>
      <property name="text">
       <string>TextLabel</string>
@@ -498,16 +498,19 @@ padding: 5px;</string>
      <property name="alignment">
       <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
      </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
     </widget>
    </widget>
   </widget>
   <widget class="QLabel" name="label_27">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>370</y>
-     <width>161</width>
-     <height>16</height>
+     <x>24</x>
+     <y>342</y>
+     <width>150</width>
+     <height>18</height>
     </rect>
    </property>
    <property name="font">
@@ -526,10 +529,10 @@ padding: 5px;</string>
   <widget class="QLabel" name="label_28">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>410</y>
-     <width>55</width>
-     <height>16</height>
+     <x>24</x>
+     <y>364</y>
+     <width>220</width>
+     <height>34</height>
     </rect>
    </property>
    <property name="styleSheet">
@@ -538,12 +541,18 @@ padding: 5px;</string>
    <property name="text">
     <string>TextLabel</string>
    </property>
+   <property name="alignment">
+    <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+   </property>
+   <property name="wordWrap">
+    <bool>true</bool>
+   </property>
   </widget>
   <widget class="QPushButton" name="pushButton">
    <property name="geometry">
     <rect>
-     <x>250</x>
-     <y>360</y>
+     <x>255</x>
+     <y>340</y>
      <width>121</width>
      <height>28</height>
     </rect>

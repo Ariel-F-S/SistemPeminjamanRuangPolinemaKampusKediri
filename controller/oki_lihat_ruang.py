@@ -3,6 +3,7 @@ import traceback
 
 from PyQt5.QtWidgets import (
     QMainWindow,
+    QWidget,
     QFrame,
     QMessageBox,
     QTableWidgetItem,
@@ -35,6 +36,8 @@ class OkiLihatRuangController(QMainWindow):
         self.data_ruang = []
         self.win = None
         self._sedang_mengatur = False
+
+        self.setMinimumSize(640, 420)
 
         self._geometry_tabel_awal = (
             self.ui.tableWidget.geometry()
@@ -88,7 +91,9 @@ class OkiLihatRuangController(QMainWindow):
             parent_tabel.height() - bawah_kontrol
         ) if parent_tabel is not None else 24
 
+        self._widget_awal = self._rekam_widget_awal()
         self._geometry_garis_awal = self._temukan_garis_horizontal()
+        self._sembunyikan_garis_sidebar()
 
         nama_oki = (
             self.user.get("nama_organisasi")
@@ -110,9 +115,71 @@ class OkiLihatRuangController(QMainWindow):
         self.connect_signals()
         self.load_data_ruang()
 
-        QTimer.singleShot(0, self._inisialisasi_layout)
-        QTimer.singleShot(80, self._inisialisasi_layout)
-        QTimer.singleShot(180, self._inisialisasi_layout)
+        QTimer.singleShot(0, self._terapkan_layout_konsisten)
+        QTimer.singleShot(80, self._terapkan_layout_konsisten)
+        QTimer.singleShot(180, self._terapkan_layout_konsisten)
+
+    def _rekam_widget_awal(self):
+        acuan = self.centralWidget()
+        data_widget = []
+        if acuan is None:
+            return data_widget
+
+        for child in acuan.findChildren(QWidget):
+            data_widget.append((
+                child,
+                child.parentWidget(),
+                child.geometry(),
+                not child.isHidden()
+            ))
+        return data_widget
+
+    def _pulihkan_widget_normal(self):
+        for child, parent_asli, geo_asli, terlihat_awal in self._widget_awal:
+            if child is None or child is self.ui.tableWidget:
+                continue
+            if parent_asli is not None and child.parentWidget() is not parent_asli:
+                child.setParent(parent_asli)
+            child.setGeometry(geo_asli)
+            if terlihat_awal:
+                child.show()
+
+        self._sembunyikan_garis_sidebar()
+
+        for child, _, _, terlihat_awal in self._widget_awal:
+            if child is None or child is self.ui.tableWidget:
+                continue
+            if child in self._geometry_garis_awal:
+                continue
+            if terlihat_awal and not child.isHidden():
+                child.raise_()
+
+    def _sembunyikan_garis_sidebar(self):
+        central = self.centralWidget()
+        parent_tabel = self.ui.tableWidget.parentWidget()
+        lebar_central = central.width() if central is not None else self.width()
+
+        containers = []
+        for c in (parent_tabel, central):
+            if c is not None and c not in containers:
+                containers.append(c)
+
+        for nama in ("garisSidebar", "garis_sidebar", "lineSidebar", "frameSidebar", "garisNav"):
+            obj = getattr(self.ui, nama, None)
+            if isinstance(obj, QFrame) and obj is not self.ui.tableWidget:
+                obj.hide()
+
+        for container in containers:
+            for child in container.findChildren(QFrame):
+                if child is self.ui.tableWidget:
+                    continue
+                geo = child.geometry()
+                is_vline = (
+                    child.frameShape() == QFrame.VLine
+                    or (0 < geo.width() <= 6 and geo.height() >= 120)
+                )
+                if is_vline and 140 <= geo.x() <= 280 and geo.x() < (lebar_central - 100):
+                    child.hide()
 
     def _temukan_garis_horizontal(self):
         hasil = {}
@@ -149,6 +216,7 @@ class OkiLihatRuangController(QMainWindow):
             for garis, geo_awal in self._geometry_garis_awal.items():
                 if garis is not None:
                     garis.setGeometry(geo_awal)
+                    garis.show()
                     garis.raise_()
             return
 
@@ -177,6 +245,7 @@ class OkiLihatRuangController(QMainWindow):
                 max(200, lebar_target),
                 max(2, geo_awal.height())
             )
+            garis.show()
             garis.raise_()
 
     def _rapikan_lbl_oki(self, maximized):
@@ -186,25 +255,27 @@ class OkiLihatRuangController(QMainWindow):
 
         if not maximized:
             lbl.setGeometry(self._geometry_lbl_oki_awal)
+            lbl.show()
             lbl.raise_()
             return
 
         parent_lbl = lbl.parentWidget()
-        central = self.centralWidget() or self
-        if parent_lbl is None or central is None:
+        acuan = self.centralWidget() or self
+        if parent_lbl is None or acuan is None:
             return
 
         lebar_lbl = max(lbl.width(), lbl.sizeHint().width(), 150)
         tinggi_lbl = max(self._geometry_lbl_oki_awal.height(), lbl.height(), 24)
 
-        top_right_in_central = QPoint(
-            max(16, central.width() - lebar_lbl - 24),
+        top_right_in_acuan = QPoint(
+            max(16, acuan.width() - lebar_lbl - 24),
             max(8, self._geometry_lbl_oki_awal.y())
         )
-        pos_in_parent = central.mapTo(parent_lbl, top_right_in_central)
+        pos_in_parent = acuan.mapTo(parent_lbl, top_right_in_acuan)
 
         lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         lbl.setGeometry(pos_in_parent.x(), pos_in_parent.y(), lebar_lbl, tinggi_lbl)
+        lbl.show()
         lbl.raise_()
 
     def _rapikan_kontrol_bawah(self, maximized, x_tabel, lebar_tabel, bawah_tabel):
@@ -278,11 +349,14 @@ class OkiLihatRuangController(QMainWindow):
             btn_ajukan.setEnabled(True)
             btn_ajukan.raise_()
 
-    def _inisialisasi_layout(self):
+    def _terapkan_layout_konsisten(self):
         if self.isMaximized():
             self._atur_responsif_max()
         else:
             self._kembalikan_geometry_normal()
+
+    def _inisialisasi_layout(self):
+        self._terapkan_layout_konsisten()
 
     def setup_table(self):
         tabel = self.ui.tableWidget
@@ -355,6 +429,12 @@ class OkiLihatRuangController(QMainWindow):
         tabel.setWordWrap(True)
         tabel.setAlternatingRowColors(False)
         tabel.setSortingEnabled(False)
+        tabel.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarAsNeeded
+        )
+        tabel.setVerticalScrollBarPolicy(
+            Qt.ScrollBarAsNeeded
+        )
 
         tabel.setSizePolicy(
             QSizePolicy.Expanding,
@@ -481,20 +561,14 @@ class OkiLihatRuangController(QMainWindow):
 
             tabel = self.ui.tableWidget
             parent_tabel = tabel.parentWidget()
-            central = self.centralWidget() or self
+            central = self.centralWidget()
 
             if parent_tabel is None:
                 return
 
-            if central is not None and central.layout() is None:
-                avail = self.screen().availableGeometry() if self.screen() else None
-                target_w = max(self.width(), avail.width() if avail else 0)
-                target_h = max(self.height(), avail.height() if avail else 0)
-                if target_w > central.width() and target_h > central.height():
-                    central.resize(target_w, target_h)
-
             if (
-                parent_tabel is not central
+                central is not None
+                and parent_tabel is not central
                 and self._geometry_parent_tabel_awal is not None
             ):
                 cw = central.width()
@@ -510,6 +584,7 @@ class OkiLihatRuangController(QMainWindow):
                     )
 
             self._rapikan_lbl_oki(True)
+            self._sembunyikan_garis_sidebar()
 
             parent_width = parent_tabel.width()
             parent_height = parent_tabel.height()
@@ -555,6 +630,8 @@ class OkiLihatRuangController(QMainWindow):
                 lebar_tabel,
                 tinggi_tabel
             )
+            tabel.show()
+            tabel.raise_()
 
             self._rapikan_kontrol_bawah(
                 True,
@@ -585,36 +662,21 @@ class OkiLihatRuangController(QMainWindow):
         self._sedang_mengatur = True
 
         try:
-            parent_tabel = self.ui.tableWidget.parentWidget()
-            central = self.centralWidget() or self
-
-            if (
-                parent_tabel is not None
-                and parent_tabel is not central
-                and self._geometry_parent_tabel_awal is not None
-            ):
-                parent_tabel.setGeometry(
-                    self._geometry_parent_tabel_awal
-                )
-
-            self._rapikan_lbl_oki(False)
-
+            self._pulihkan_widget_normal()
             self.ui.tableWidget.setGeometry(
                 self._geometry_tabel_awal
             )
-
-            self._rapikan_kontrol_bawah(
-                False,
-                x_tabel=self._geometry_tabel_awal.x(),
-                lebar_tabel=self._geometry_tabel_awal.width(),
-                bawah_tabel=self._geometry_tabel_awal.bottom()
-            )
-
-            self._rapikan_garis_horizontal(False)
-
+            self.ui.tableWidget.show()
+            self.ui.tableWidget.raise_()
             self._atur_kolom_normal()
         finally:
             self._sedang_mengatur = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._sedang_mengatur:
+            return
+        QTimer.singleShot(0, self._terapkan_layout_konsisten)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -622,20 +684,14 @@ class OkiLihatRuangController(QMainWindow):
         if self._sedang_mengatur:
             return
 
-        if self.isMaximized():
-            self._atur_responsif_max()
-        else:
-            self._kembalikan_geometry_normal()
+        self._terapkan_layout_konsisten()
 
     def changeEvent(self, event):
         super().changeEvent(event)
 
         if event.type() == QEvent.WindowStateChange:
-            if self.isMaximized():
-                QTimer.singleShot(0, self._atur_responsif_max)
-                QTimer.singleShot(80, self._atur_responsif_max)
-            else:
-                self._kembalikan_geometry_normal()
+            QTimer.singleShot(0, self._terapkan_layout_konsisten)
+            QTimer.singleShot(80, self._terapkan_layout_konsisten)
 
     def load_dropdown_gedung(self):
         pilihan_sebelumnya = (
@@ -961,13 +1017,10 @@ class OkiLihatRuangController(QMainWindow):
         tabel.setUpdatesEnabled(True)
         tabel.viewport().update()
 
-        if self.isMaximized():
-            QTimer.singleShot(
-                0,
-                self._atur_kolom_maximize
-            )
-        else:
-            self._atur_kolom_normal()
+        QTimer.singleShot(
+            0,
+            self._terapkan_layout_konsisten
+        )
 
     def tampilkan_fasilitas(self):
         row = self.ui.tableWidget.currentRow()
@@ -1010,6 +1063,12 @@ class OkiLihatRuangController(QMainWindow):
             if geometri_normal.isValid() and not geometri_normal.isEmpty():
                 self.win.setGeometry(geometri_normal)
             self.win.show()
+            if hasattr(self.win, "_terapkan_layout_konsisten"):
+                QTimer.singleShot(0, self.win._terapkan_layout_konsisten)
+            elif hasattr(self.win, "_kembalikan_geometry_normal"):
+                QTimer.singleShot(0, self.win._kembalikan_geometry_normal)
+            elif hasattr(self.win, "_perbarui_layout_tabel"):
+                QTimer.singleShot(0, self.win._perbarui_layout_tabel)
 
         self.win.raise_()
         self.win.activateWindow()
