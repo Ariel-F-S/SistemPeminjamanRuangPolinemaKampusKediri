@@ -60,152 +60,6 @@ def _ambil_daftar_gedung():
             conn.close()
 
 
-class _BaseDialogRuangBMN(QDialog):
-    def __init__(self, ui_module, parent=None):
-        super().__init__(parent)
-        ui_cls = getattr(ui_module, next(n for n in dir(ui_module) if n.startswith("Ui_")))
-        self.ui = ui_cls()
-        self.ui.setupUi(self)
-
-        self.inputs = self.findChildren(QLineEdit)
-        self.spins = self.findChildren(QSpinBox)
-        self.texts = self.findChildren(QTextEdit)
-        self.cmb_gedung = getattr(self.ui, "comboBox", None)
-        self.cmb_status = getattr(self.ui, "comboBox_2", None)
-
-        if isinstance(self.cmb_gedung, QComboBox):
-            self.cmb_gedung.clear()
-            try:
-                gedung_db = _ambil_daftar_gedung()
-                self.cmb_gedung.addItems(gedung_db or ["-- Data Gedung Kosong --"])
-            except Exception as e:
-                QMessageBox.warning(self, "Error Database", f"Gagal memuat data lokasi_gedung:\n{e}")
-
-        if isinstance(self.cmb_status, QComboBox):
-            self.cmb_status.clear()
-            self.cmb_status.addItems(["Tersedia", "Perbaikan", "Tidak Tersedia"])
-
-        for btn in self.findChildren(QPushButton):
-            teks = btn.text().lower()
-            if any(k in teks for k in ("simpan", "tambah", "ubah", "update", "save", "ok")):
-                btn.clicked.connect(self.simpan)
-            elif any(k in teks for k in ("batal", "tutup", "cancel")):
-                btn.clicked.connect(self.reject)
-
-    def _ambil_form_data(self):
-        kode = self.inputs[0].text().strip() if len(self.inputs) > 0 else ""
-        nama = self.inputs[1].text().strip() if len(self.inputs) > 1 else ""
-        gedung = (
-            self.cmb_gedung.currentText().strip() if isinstance(self.cmb_gedung, QComboBox)
-            else (self.inputs[2].text().strip() if len(self.inputs) > 2 else "")
-        )
-        kapasitas = (
-            self.spins[0].value() if self.spins
-            else (int(self.inputs[2].text().strip() or 30) if len(self.inputs) > 2 and self.inputs[2].text().strip().isdigit() else 30)
-        )
-        fasilitas = (
-            self.texts[0].toPlainText().strip() if self.texts
-            else (self.inputs[-1].text().strip() if len(self.inputs) > 2 else "-")
-        )
-        status = self.cmb_status.currentText() if isinstance(self.cmb_status, QComboBox) else "Tersedia"
-
-        if not kode or not nama or not gedung or gedung == "-- Data Gedung Kosong --":
-            QMessageBox.warning(self, "Validasi", "Kode ruang, nama ruang, dan lokasi gedung wajib diisi!")
-            return None
-        return kode, nama, gedung, kapasitas, fasilitas or "-", status
-
-
-class _DialogTambahRuangBMN(_BaseDialogRuangBMN):
-    def __init__(self, parent=None):
-        super().__init__(_ui_tambah_ruang, parent)
-
-    def simpan(self):
-        data = self._ambil_form_data()
-        if not data:
-            return
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute(
-                "INSERT INTO ruang (kode_ruang, nama_ruang, lokasi_gedung, kapasitas, fasilitas, status_ruang) "
-                "VALUES (%s, %s, %s, %s, %s, %s)", data
-            )
-            conn.commit()
-            conn.close()
-            QMessageBox.information(self, "Berhasil", "Data ruang baru berhasil ditambahkan.")
-            self.accept()
-        except Exception as e:
-            QMessageBox.critical(self, "Error Database", f"Gagal menambah ruang:\n{e}")
-
-
-class _DialogUbahRuangBMN(_BaseDialogRuangBMN):
-    def __init__(self, id_ruang, parent=None):
-        self.id_ruang = id_ruang
-        super().__init__(_ui_ubah_ruang, parent)
-        self._load_detail()
-
-    def _load_detail(self):
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT kode_ruang, nama_ruang, lokasi_gedung, kapasitas, fasilitas, status_ruang "
-            "FROM ruang WHERE id_ruang = %s", (self.id_ruang,)
-        )
-        row = cursor.fetchone()
-        conn.close()
-        if not row:
-            return
-
-        if len(self.inputs) > 0:
-            self.inputs[0].setText(row[0] or "")
-        if len(self.inputs) > 1:
-            self.inputs[1].setText(row[1] or "")
-
-        if isinstance(self.cmb_gedung, QComboBox):
-            idx = self.cmb_gedung.findText(row[2] or "")
-            if idx >= 0:
-                self.cmb_gedung.setCurrentIndex(idx)
-            elif row[2]:
-                self.cmb_gedung.addItem(row[2])
-                self.cmb_gedung.setCurrentText(row[2])
-        elif len(self.inputs) > 2:
-            self.inputs[2].setText(row[2] or "")
-
-        if self.spins:
-            self.spins[0].setValue(int(row[3] or 30))
-        elif len(self.inputs) > 2:
-            self.inputs[2].setText(str(row[3] or 30))
-
-        if self.texts:
-            self.texts[0].setPlainText(row[4] or "")
-        elif len(self.inputs) > 3:
-            self.inputs[3].setText(row[4] or "")
-
-        if isinstance(self.cmb_status, QComboBox):
-            idx_s = self.cmb_status.findText(row[5] or "Tersedia")
-            if idx_s >= 0:
-                self.cmb_status.setCurrentIndex(idx_s)
-
-    def simpan(self):
-        data = self._ambil_form_data()
-        if not data:
-            return
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute(
-                "UPDATE ruang SET kode_ruang=%s, nama_ruang=%s, lokasi_gedung=%s, "
-                "kapasitas=%s, fasilitas=%s, status_ruang=%s WHERE id_ruang=%s",
-                (*data, self.id_ruang)
-            )
-            conn.commit()
-            conn.close()
-            QMessageBox.information(self, "Berhasil", "Data ruang berhasil diperbarui.")
-            self.accept()
-        except Exception as e:
-            QMessageBox.critical(self, "Error Database", f"Gagal mengubah data ruang:\n{e}")
-
-
 class BmnKelolaRuangController(_BaseClass):
     def __init__(self, user_data):
         super().__init__()
@@ -344,6 +198,137 @@ class BmnKelolaRuangController(_BaseClass):
 
         for delay in (0, 80, 180):
             QTimer.singleShot(delay, self._sesuaikan_tabel_maximize)
+
+    def _buka_form_ruang(self, id_ruang=None):
+        ui_module = _ui_ubah_ruang if id_ruang is not None else _ui_tambah_ruang
+        dialog = QDialog(self)
+        ui_cls = getattr(ui_module, next(n for n in dir(ui_module) if n.startswith("Ui_")))
+        ui_dlg = ui_cls()
+        ui_dlg.setupUi(dialog)
+
+        inputs = dialog.findChildren(QLineEdit)
+        spins = dialog.findChildren(QSpinBox)
+        texts = dialog.findChildren(QTextEdit)
+        cmb_gedung = getattr(ui_dlg, "comboBox", None)
+        cmb_status = getattr(ui_dlg, "comboBox_2", None)
+
+        if isinstance(cmb_gedung, QComboBox):
+            cmb_gedung.clear()
+            try:
+                gedung_db = _ambil_daftar_gedung()
+                cmb_gedung.addItems(gedung_db or ["-- Data Gedung Kosong --"])
+            except Exception as e:
+                QMessageBox.warning(dialog, "Error Database", f"Gagal memuat data lokasi_gedung:\n{e}")
+
+        if isinstance(cmb_status, QComboBox):
+            cmb_status.clear()
+            cmb_status.addItems(["Tersedia", "Perbaikan", "Tidak Tersedia"])
+
+        # Jika mode Ubah, isi form dengan data lama
+        if id_ruang is not None:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT kode_ruang, nama_ruang, lokasi_gedung, kapasitas, fasilitas, status_ruang "
+                "FROM ruang WHERE id_ruang = %s", (id_ruang,)
+            )
+            row = cursor.fetchone()
+            conn.close()
+            if row:
+                if len(inputs) > 0:
+                    inputs[0].setText(row[0] or "")
+                if len(inputs) > 1:
+                    inputs[1].setText(row[1] or "")
+                if isinstance(cmb_gedung, QComboBox):
+                    idx = cmb_gedung.findText(row[2] or "")
+                    if idx >= 0:
+                        cmb_gedung.setCurrentIndex(idx)
+                    elif row[2]:
+                        cmb_gedung.addItem(row[2])
+                        cmb_gedung.setCurrentText(row[2])
+                elif len(inputs) > 2:
+                    inputs[2].setText(row[2] or "")
+
+                if spins:
+                    spins[0].setValue(int(row[3] or 30))
+                elif len(inputs) > 2:
+                    inputs[2].setText(str(row[3] or 30))
+
+                if texts:
+                    texts[0].setPlainText(row[4] or "")
+                elif len(inputs) > 3:
+                    inputs[3].setText(row[4] or "")
+
+                if isinstance(cmb_status, QComboBox):
+                    idx_s = cmb_status.findText(row[5] or "Tersedia")
+                    if idx_s >= 0:
+                        cmb_status.setCurrentIndex(idx_s)
+
+        def proses_simpan():
+            kode = inputs[0].text().strip() if len(inputs) > 0 else ""
+            nama = inputs[1].text().strip() if len(inputs) > 1 else ""
+            gedung = (
+                cmb_gedung.currentText().strip() if isinstance(cmb_gedung, QComboBox)
+                else (inputs[2].text().strip() if len(inputs) > 2 else "")
+            )
+            kapasitas = (
+                spins[0].value() if spins
+                else (int(inputs[2].text().strip() or 30) if len(inputs) > 2 and inputs[2].text().strip().isdigit() else 30)
+            )
+            fasilitas = (
+                texts[0].toPlainText().strip() if texts
+                else (inputs[-1].text().strip() if len(inputs) > 2 else "-")
+            )
+            status = cmb_status.currentText() if isinstance(cmb_status, QComboBox) else "Tersedia"
+
+            if not kode or not nama or not gedung or gedung == "-- Data Gedung Kosong --":
+                return QMessageBox.warning(dialog, "Validasi", "Kode ruang, nama ruang, dan lokasi gedung wajib diisi!")
+
+            data = (kode, nama, gedung, kapasitas, fasilitas or "-", status)
+            try:
+                conn = get_db_connection()
+                cursor = conn.cursor()
+                if id_ruang is None:
+                    cursor.execute(
+                        "INSERT INTO ruang (kode_ruang, nama_ruang, lokasi_gedung, kapasitas, fasilitas, status_ruang) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)", data
+                    )
+                    pesan = "Data ruang baru berhasil ditambahkan."
+                else:
+                    cursor.execute(
+                        "UPDATE ruang SET kode_ruang=%s, nama_ruang=%s, lokasi_gedung=%s, "
+                        "kapasitas=%s, fasilitas=%s, status_ruang=%s WHERE id_ruang=%s",
+                        (*data, id_ruang)
+                    )
+                    pesan = "Data ruang berhasil diperbarui."
+                conn.commit()
+                conn.close()
+                QMessageBox.information(dialog, "Berhasil", pesan)
+                dialog.accept()
+            except Exception as e:
+                QMessageBox.critical(dialog, "Error Database", f"Gagal menyimpan data ruang:\n{e}")
+
+        for btn in dialog.findChildren(QPushButton):
+            teks = btn.text().lower()
+            if any(k in teks for k in ("simpan", "tambah", "ubah", "update", "save", "ok")):
+                btn.clicked.connect(proses_simpan)
+            elif any(k in teks for k in ("batal", "tutup", "cancel")):
+                btn.clicked.connect(dialog.reject)
+
+        return dialog.exec_() == QDialog.Accepted
+
+    def tambah_ruang(self):
+        if self._buka_form_ruang():
+            self._load_filter_gedung()
+            self.load_data()
+
+    def ubah_ruang(self):
+        if not self.tabel or self.tabel.currentRow() < 0:
+            return QMessageBox.warning(self, "Pilih Ruang", "Pilih baris ruang yang ingin diubah terlebih dahulu!")
+        id_ruang = self.tabel.item(self.tabel.currentRow(), 0).data(Qt.UserRole)
+        if self._buka_form_ruang(id_ruang):
+            self._load_filter_gedung()
+            self.load_data()
 
     def _set_pos(self, widget, x, y, w, h, align=None):
         if widget is not None:
@@ -514,19 +499,6 @@ class BmnKelolaRuangController(_BaseClass):
             QTimer.singleShot(0, self._atur_kolom_maximize)
         else:
             self._atur_kolom_normal()
-
-    def tambah_ruang(self):
-        if _DialogTambahRuangBMN(parent=self).exec_() == QDialog.Accepted:
-            self._load_filter_gedung()
-            self.load_data()
-
-    def ubah_ruang(self):
-        if not self.tabel or self.tabel.currentRow() < 0:
-            return QMessageBox.warning(self, "Pilih Ruang", "Pilih baris ruang yang ingin diubah terlebih dahulu!")
-        id_ruang = self.tabel.item(self.tabel.currentRow(), 0).data(Qt.UserRole)
-        if _DialogUbahRuangBMN(id_ruang, parent=self).exec_() == QDialog.Accepted:
-            self._load_filter_gedung()
-            self.load_data()
 
     def hapus_ruang(self):
         if not self.tabel or self.tabel.currentRow() < 0:
