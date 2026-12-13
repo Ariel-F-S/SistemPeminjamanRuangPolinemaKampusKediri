@@ -5,7 +5,7 @@ from datetime import datetime
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QMessageBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QComboBox, QSpinBox, QPushButton,
-    QLabel, QFileDialog, QAction, QApplication
+    QLabel, QFileDialog, QAction, QApplication, QHBoxLayout, QSizePolicy
 )
 from PyQt5.QtGui import QTextDocument, QDesktopServices, QPainter, QFont
 from PyQt5.QtPrintSupport import QPrinter
@@ -50,14 +50,24 @@ TABLE_STYLE = """
 COMBO_STYLE = """
     QComboBox {
         color: #FFFFFF;
-        padding-left: 8px;
-        padding-right: 22px;
+        background-color: #263B78;
+        border: 1px solid #4964A8;
+        border-radius: 4px;
+        min-height: 27px;
+        padding: 2px 24px 2px 8px;
+    }
+    QComboBox::drop-down {
+        subcontrol-origin: padding;
+        subcontrol-position: top right;
+        width: 22px;
+        border-left: 1px solid #4964A8;
     }
     QComboBox QAbstractItemView {
         background-color: #1B2A59;
         color: #FFFFFF;
         selection-background-color: #2B9E90;
         selection-color: #FFFFFF;
+        outline: 0;
     }
 """
 
@@ -76,11 +86,23 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self.setWindowTitle("Riwayat Peminjaman - BMN")
 
-        self.tabel = next(iter(self.findChildren(QTableWidget)), None)
-        combos = sorted(self.findChildren(QComboBox), key=lambda w: w.x())
-        self.cmb_bulan = combos[0] if len(combos) >= 1 else None
-        self.cmb_ruang = combos[-1] if len(combos) >= 2 else None
-        self.spin_tahun = next(iter(self.findChildren(QSpinBox)), None)
+        self.tabel = getattr(self.ui, "tableWidget", None)
+        if not isinstance(self.tabel, QTableWidget):
+            self.tabel = next(iter(self.findChildren(QTableWidget)), None)
+
+        # UI yang dikirim memakai comboBox (Bulan), comboBox_2 (Ruang),
+        # dan spinBox (Tahun). Gunakan nama ini secara langsung.
+        self.cmb_bulan = getattr(self.ui, "comboBox", None)
+        self.cmb_ruang = getattr(self.ui, "comboBox_2", None)
+        self.spin_tahun = getattr(self.ui, "spinBox", None)
+
+        if not isinstance(self.cmb_bulan, QComboBox):
+            self.cmb_bulan = next(iter(self.findChildren(QComboBox)), None)
+        if not isinstance(self.cmb_ruang, QComboBox):
+            combos = self.findChildren(QComboBox)
+            self.cmb_ruang = combos[1] if len(combos) > 1 else None
+        if not isinstance(self.spin_tahun, QSpinBox):
+            self.spin_tahun = next(iter(self.findChildren(QSpinBox)), None)
 
         self._sidebar_buttons = sorted(
             [
@@ -97,16 +119,81 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             (getattr(self.ui, n) for n in ("lblBmn", "lblBMN", "lblUser", "lblNamaUser", "lblRole")
              if isinstance(getattr(self.ui, n, None), QLabel)), None
         )
-        self.btn_tampilkan = next(
-            (b for b in self.findChildren(QPushButton) if "tampil" in b.text().lower()), None
-        )
-        self.btn_cetak = next(
-            (b for b in self.findChildren(QPushButton) if "cetak" in b.text().lower()), None
-        )
+        self.btn_tampilkan = getattr(self.ui, "pushButton_6", None)
+        if not isinstance(self.btn_tampilkan, QPushButton):
+            self.btn_tampilkan = next(
+                (b for b in self.findChildren(QPushButton) if "tampil" in b.text().lower()), None
+            )
+        self.btn_cetak = getattr(self.ui, "pushButton_7", None)
+        if not isinstance(self.btn_cetak, QPushButton):
+            self.btn_cetak = next(
+                (b for b in self.findChildren(QPushButton) if "cetak" in b.text().lower()), None
+            )
 
         self._geo_tbl_awal = self.tabel.geometry() if self.tabel else None
         self._geo_cetak_awal = self.btn_cetak.geometry() if self.btn_cetak else None
         self._geo_tampil_awal = self.btn_tampilkan.geometry() if self.btn_tampilkan else None
+
+        # Label filter dikenali dari teks, bukan urutan widget.
+        self._filter_labels = {}
+        for key, object_name in (("bulan", "label_3"), ("tahun", "label_4"), ("ruang", "label_5")):
+            lbl = getattr(self.ui, object_name, None)
+            if isinstance(lbl, QLabel):
+                self._filter_labels[key] = lbl
+        for lbl in self.findChildren(QLabel):
+            teks = lbl.text().strip().lower().replace(":", "")
+            if teks in ("bulan", "tahun", "ruang") and teks not in self._filter_labels:
+                self._filter_labels[teks] = lbl
+        self._geo_filter_labels = {
+            key: lbl.geometry() for key, lbl in self._filter_labels.items()
+        }
+
+        # Ambil kontrol berdasarkan objectName persis dari file Qt Designer.
+        # Fallback teks tetap disediakan agar kompatibel jika nama UI berubah.
+        central = self.centralWidget() or self
+        self._filter_container = QWidget(central)
+        self._filter_container.setObjectName("filterRiwayatContainer")
+        self._filter_container.setStyleSheet("background: transparent; border: none;")
+        self._filter_layout = QHBoxLayout(self._filter_container)
+        self._filter_layout.setContentsMargins(0, 0, 0, 0)
+        self._filter_layout.setSpacing(10)
+
+        # Susunan dibuat dengan layout, bukan menggeser setiap widget memakai
+        # koordinat manual. Ini mencegah label dan input saling menimpa.
+        urutan_filter = (
+            (self._filter_labels.get("bulan"), self.cmb_bulan, 48, 135),
+            (self._filter_labels.get("tahun"), self.spin_tahun, 48, 90),
+            (self._filter_labels.get("ruang"), self.cmb_ruang, 48, None),
+        )
+        for label_filter, kontrol, lebar_label, lebar_kontrol in urutan_filter:
+            if label_filter is not None and kontrol is not None:
+                label_filter.setParent(self._filter_container)
+                label_filter.setMinimumWidth(lebar_label)
+                label_filter.setMaximumWidth(lebar_label)
+                label_filter.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                kontrol.setParent(self._filter_container)
+                kontrol.setMinimumHeight(30)
+                kontrol.setSizePolicy(
+                    QSizePolicy.Expanding if lebar_kontrol is None else QSizePolicy.Fixed,
+                    QSizePolicy.Fixed
+                )
+                if lebar_kontrol is not None:
+                    kontrol.setFixedWidth(lebar_kontrol)
+                self._filter_layout.addWidget(label_filter)
+                self._filter_layout.addWidget(kontrol, 1 if lebar_kontrol is None else 0)
+
+        if self.btn_tampilkan is not None:
+            self.btn_tampilkan.setParent(self._filter_container)
+            self.btn_tampilkan.setMinimumSize(100, 30)
+            self.btn_tampilkan.setMaximumHeight(30)
+            self._filter_layout.addSpacing(4)
+            self._filter_layout.addWidget(self.btn_tampilkan)
+
+        self._filter_container.setMinimumHeight(34)
+        self._filter_container.show()
+        self._geo_bulan_awal = self.cmb_bulan.geometry() if self.cmb_bulan else None
+        self._geo_tahun_awal = self.spin_tahun.geometry() if self.spin_tahun else None
+        self._geo_ruang_awal = self.cmb_ruang.geometry() if self.cmb_ruang else None
 
         # Rekam seluruh widget di area konten (di atas tabel & di kanan sidebar)
         x_batas_konten = (self._geo_tbl_awal.x() - 15) if self._geo_tbl_awal else 180
@@ -137,6 +224,9 @@ class BmnRiwayatPeminjamanController(_BaseClass):
         for cmb in (self.cmb_bulan, self.cmb_ruang):
             if cmb:
                 cmb.setStyleSheet((cmb.styleSheet() or "") + "\n" + COMBO_STYLE)
+                cmb.setEnabled(True)
+                cmb.setFocusPolicy(Qt.StrongFocus)
+                cmb.setAttribute(Qt.WA_TransparentForMouseEvents, False)
 
         self._setup_filters()
         self.setup_table()
@@ -156,6 +246,8 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self.cmb_bulan.blockSignals(False)
 
         if self.spin_tahun:
+            self.spin_tahun.setEnabled(True)
+            self.spin_tahun.setVisible(True)
             self.spin_tahun.blockSignals(True)
             self.spin_tahun.setRange(2020, 2100)
             self.spin_tahun.setValue(datetime.now().year)
@@ -283,28 +375,80 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             btn.raise_()
         return 20 + w_side
 
+    def _posisikan_widget(self, widget, central, x, y, width, height):
+        """Posisikan widget dengan konversi koordinat yang benar antar-parent."""
+        if widget is None:
+            return
+
+        parent = widget.parentWidget()
+        titik_global = central.mapToGlobal(QPoint(int(x), int(y)))
+
+        if parent is not None:
+            titik_parent = parent.mapFromGlobal(titik_global)
+            widget.setGeometry(
+                titik_parent.x(), titik_parent.y(),
+                max(1, int(width)), max(1, int(height))
+            )
+        else:
+            widget.setGeometry(
+                int(x), int(y), max(1, int(width)), max(1, int(height))
+            )
+
+    def _geometri_di_central(self, widget, central):
+        if widget is None:
+            return None
+        parent = widget.parentWidget()
+        if parent is not None and parent is not central:
+            pos = parent.mapTo(central, widget.pos())
+            return (pos.x(), pos.y(), widget.width(), widget.height())
+        g = widget.geometry()
+        return (g.x(), g.y(), g.width(), g.height())
+
     def _rapikan_header_dan_filter(self, x_konten, kanan_konten):
+        central = self.centralWidget() or self
         x_tbl_awal = self._geo_tbl_awal.x() if self._geo_tbl_awal else 200
         dx = x_konten - x_tbl_awal
 
-        # 1. Geser seluruh judul bagian & filter sesuai pergeseran tepi kiri konten
+        # Geser judul/keterangan lain mengikuti lebar sidebar.
         for w, geo_awal in self._header_konten_widgets:
-            w_baru = max(geo_awal.width(), w.sizeHint().width() + 6) if isinstance(w, QLabel) else geo_awal.width()
-            w.setGeometry(geo_awal.x() + dx, geo_awal.y(), w_baru, geo_awal.height())
+            if w is self.btn_tampilkan or w is self._filter_container:
+                continue
+            lebar = (
+                max(geo_awal.width(), w.sizeHint().width() + 6)
+                if isinstance(w, QLabel) else geo_awal.width()
+            )
+            self._posisikan_widget(
+                w, central, geo_awal.x() + dx, geo_awal.y(),
+                lebar, geo_awal.height()
+            )
             w.raise_()
 
-        # 2. Posisikan tombol Tampilkan di ujung kanan konten & perlebar combo Ruang hingga sebelum tombol Tampilkan
-        if self.btn_tampilkan and self._geo_tampil_awal:
-            w_tmp = self._geo_tampil_awal.width()
-            x_tmp = kanan_konten - w_tmp
-            self.btn_tampilkan.setGeometry(x_tmp, self._geo_tampil_awal.y(), w_tmp, self._geo_tampil_awal.height())
-            self.btn_tampilkan.raise_()
+        # Seluruh filter berada dalam satu QHBoxLayout sehingga jarak,
+        # tinggi, dan urutannya konsisten pada ukuran normal maupun maximize.
+        y_tabel = self._geo_tbl_awal.y() if self._geo_tbl_awal else 170
+        y_filter = max(112, y_tabel - 44)
+        tinggi_filter = 36
+        lebar_area = max(400, kanan_konten - x_konten - 16)
+        self._filter_container.setGeometry(
+            int(x_konten + 8), int(y_filter), int(lebar_area), tinggi_filter
+        )
+        self._filter_container.show()
+        self._filter_container.raise_()
 
-            if self.cmb_ruang:
-                x_rng = self.cmb_ruang.x()
-                w_rng = max(180, x_tmp - x_rng - 14)
-                self.cmb_ruang.setGeometry(x_rng, self.cmb_ruang.y(), w_rng, self.cmb_ruang.height())
-                self.cmb_ruang.raise_()
+        for kontrol in (self.cmb_bulan, self.cmb_ruang, self.spin_tahun):
+            if kontrol is not None:
+                kontrol.setEnabled(True)
+                kontrol.setAttribute(Qt.WA_TransparentForMouseEvents, False)
+                kontrol.show()
+
+        # Pastikan dropdown Bulan dan Ruang berada di lapisan paling atas
+        # setelah container filter diposisikan.
+        for cmb in (self.cmb_bulan, self.cmb_ruang):
+            if cmb is not None:
+                cmb.raise_()
+        if self.btn_tampilkan is not None:
+            self.btn_tampilkan.setEnabled(True)
+            self.btn_tampilkan.show()
 
     def _terapkan_layout_konsisten(self):
         if not self.tabel or self._sedang_mengatur:
