@@ -486,20 +486,12 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.load_jadwal_terpakai()
 
     def _pindah_halaman(self, controller_cls):
-        sedang_max = self.isMaximized()
-        geo_norm = self.normalGeometry()
-        self.win = controller_cls(self.user)
-
-        if sedang_max:
-            self.win.showMaximized()
-        else:
-            if geo_norm.isValid() and not geo_norm.isEmpty():
-                self.win.setGeometry(geo_norm)
-            self.win.show()
-
-        self.win.raise_()
-        self.win.activateWindow()
-        self.close()
+                is_max = self.isMaximized()
+                self.win = controller_cls(self.user)
+                self.win.show()
+                if is_max:
+                    self.win.showMaximized()
+                self.close()
 
     def buka_dashboard(self):
         from controller.dashboard_oki import DashboardOKIController
