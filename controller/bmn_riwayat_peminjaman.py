@@ -47,6 +47,20 @@ TABLE_STYLE = """
     }
 """
 
+COMBO_STYLE = """
+    QComboBox {
+        color: #FFFFFF;
+        padding-left: 8px;
+        padding-right: 22px;
+    }
+    QComboBox QAbstractItemView {
+        background-color: #1B2A59;
+        color: #FFFFFF;
+        selection-background-color: #2B9E90;
+        selection-color: #FFFFFF;
+    }
+"""
+
 
 class BmnRiwayatPeminjamanController(_BaseClass):
     def __init__(self, user=None):
@@ -92,8 +106,23 @@ class BmnRiwayatPeminjamanController(_BaseClass):
 
         self._geo_tbl_awal = self.tabel.geometry() if self.tabel else None
         self._geo_cetak_awal = self.btn_cetak.geometry() if self.btn_cetak else None
-        self._geo_ruang_awal = self.cmb_ruang.geometry() if self.cmb_ruang else None
         self._geo_tampil_awal = self.btn_tampilkan.geometry() if self.btn_tampilkan else None
+
+        # Rekam seluruh widget di area konten (di atas tabel & di kanan sidebar)
+        x_batas_konten = (self._geo_tbl_awal.x() - 15) if self._geo_tbl_awal else 180
+        y_batas_tbl = self._geo_tbl_awal.y() if self._geo_tbl_awal else 135
+        central = self.centralWidget() or self
+        self._header_konten_widgets = []
+        for w in central.findChildren(QWidget):
+            if w is self.tabel or w is self.btn_tampilkan or w is self._lbl_bmn:
+                continue
+            if w in self._sidebar_buttons:
+                continue
+            if w.parentWidget() is not central:
+                continue
+            geo = w.geometry()
+            if geo.x() >= x_batas_konten and 45 <= geo.y() < y_batas_tbl and geo.height() <= 45:
+                self._header_konten_widgets.append((w, geo))
 
         self.font_awal = {b.objectName(): QFont(b.font()) for b in self._sidebar_buttons}
         self.icon_awal = {b.objectName(): b.iconSize() for b in self._sidebar_buttons}
@@ -104,6 +133,10 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             self._geo_lbl_bmn_awal = self._lbl_bmn.geometry()
         else:
             self._geo_lbl_bmn_awal = None
+
+        for cmb in (self.cmb_bulan, self.cmb_ruang):
+            if cmb:
+                cmb.setStyleSheet((cmb.styleSheet() or "") + "\n" + COMBO_STYLE)
 
         self._setup_filters()
         self.setup_table()
@@ -250,6 +283,29 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             btn.raise_()
         return 20 + w_side
 
+    def _rapikan_header_dan_filter(self, x_konten, kanan_konten):
+        x_tbl_awal = self._geo_tbl_awal.x() if self._geo_tbl_awal else 200
+        dx = x_konten - x_tbl_awal
+
+        # 1. Geser seluruh judul bagian & filter sesuai pergeseran tepi kiri konten
+        for w, geo_awal in self._header_konten_widgets:
+            w_baru = max(geo_awal.width(), w.sizeHint().width() + 6) if isinstance(w, QLabel) else geo_awal.width()
+            w.setGeometry(geo_awal.x() + dx, geo_awal.y(), w_baru, geo_awal.height())
+            w.raise_()
+
+        # 2. Posisikan tombol Tampilkan di ujung kanan konten & perlebar combo Ruang hingga sebelum tombol Tampilkan
+        if self.btn_tampilkan and self._geo_tampil_awal:
+            w_tmp = self._geo_tampil_awal.width()
+            x_tmp = kanan_konten - w_tmp
+            self.btn_tampilkan.setGeometry(x_tmp, self._geo_tampil_awal.y(), w_tmp, self._geo_tampil_awal.height())
+            self.btn_tampilkan.raise_()
+
+            if self.cmb_ruang:
+                x_rng = self.cmb_ruang.x()
+                w_rng = max(180, x_tmp - x_rng - 14)
+                self.cmb_ruang.setGeometry(x_rng, self.cmb_ruang.y(), w_rng, self.cmb_ruang.height())
+                self.cmb_ruang.raise_()
+
     def _terapkan_layout_konsisten(self):
         if not self.tabel or self._sedang_mengatur:
             return
@@ -269,13 +325,7 @@ class BmnRiwayatPeminjamanController(_BaseClass):
             w_konten = max(450, cw - x_konten - 24)
             kanan_konten = x_konten + w_konten
 
-            if self.btn_tampilkan and self._geo_tampil_awal:
-                w_tmp = self._geo_tampil_awal.width()
-                x_tmp = kanan_konten - w_tmp
-                self.btn_tampilkan.setGeometry(x_tmp, self._geo_tampil_awal.y(), w_tmp, self._geo_tampil_awal.height())
-                if self.cmb_ruang and self._geo_ruang_awal:
-                    w_rng = max(180, x_tmp - self._geo_ruang_awal.x() - 12)
-                    self.cmb_ruang.setGeometry(self._geo_ruang_awal.x(), self._geo_ruang_awal.y(), w_rng, self._geo_ruang_awal.height())
+            self._rapikan_header_dan_filter(x_konten, kanan_konten)
 
             y_tbl = self._geo_tbl_awal.y() if self._geo_tbl_awal else 130
             h_cetak = (self._geo_cetak_awal.height() + 24) if self._geo_cetak_awal else 56
