@@ -3,7 +3,7 @@ import traceback
 from datetime import datetime
 
 from PyQt5.QtWidgets import (
-    QMainWindow, QMessageBox, QFileDialog, QTableWidgetItem,
+    QMainWindow, QFrame, QMessageBox, QFileDialog, QTableWidgetItem,
     QAction, QHeaderView, QAbstractItemView, QApplication
 )
 from PyQt5.QtCore import Qt, QDate, QTime, QEvent, QTimer
@@ -55,11 +55,19 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self._geo_awal = {
             w: w.geometry() for w in (
                 self.ui.tableWidget, self.ui.lblOki, self.ui.garisHeader,
-                self.ui.garisTengah, self.ui.lblCatatan, self.ui.lblStatusHasil
+                self.ui.lblCatatan, self.ui.lblStatusHasil, self.ui.btnCekKetersediaan
             )
         }
 
-        # Pastikan lblStatusHasil cukup lebar hingga garisTengah & mendukung wordWrap
+        # Sembunyikan garis vertikal samping sidebar & garis vertikal dekat tabel (garisHeader tetap dibiarkan)
+        self._sembunyikan_garis_vertikal()
+
+        # Pastikan tombol cek ketersediaan cukup lebar agar teks tidak terpotong
+        g_cek = self._geo_awal[self.ui.btnCekKetersediaan]
+        w_cek = max(g_cek.width(), self.ui.btnCekKetersediaan.sizeHint().width() + 16)
+        self.ui.btnCekKetersediaan.setGeometry(g_cek.x(), g_cek.y(), w_cek, g_cek.height())
+
+        # Pastikan lblStatusHasil cukup lebar & mendukung wordWrap
         self.ui.lblStatusHasil.setWordWrap(True)
         self.ui.lblStatusHasil.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self._rapikan_label_status()
@@ -73,9 +81,33 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
         QTimer.singleShot(0, self._terapkan_layout_konsisten)
 
+    def _sembunyikan_garis_vertikal(self):
+        # 1. Garis vertikal di dekat tabel (garisTengah)
+        if hasattr(self.ui, "garisTengah") and self.ui.garisTengah is not None:
+            self.ui.garisTengah.hide()
+
+        # 2. Garis vertikal di samping navigasi sidebar (baik bernama garisSidebar atau QFrame.VLine)
+        for nama in ("garisSidebar", "garis_sidebar", "lineSidebar", "line"):
+            obj = getattr(self.ui, nama, None)
+            if isinstance(obj, QFrame) and obj is not self.ui.garisHeader:
+                obj.hide()
+
+        central = self.centralWidget()
+        if central is not None:
+            for frame in central.findChildren(QFrame):
+                if frame is self.ui.garisHeader or frame is self.ui.tableWidget:
+                    continue
+                geo = frame.geometry()
+                is_vline = (
+                    frame.frameShape() == QFrame.VLine
+                    or (0 < geo.width() <= 6 and geo.height() >= 100)
+                )
+                if is_vline:
+                    frame.hide()
+
     def _rapikan_label_status(self):
         g_status = self._geo_awal[self.ui.lblStatusHasil]
-        batas_kanan = self.ui.garisTengah.x() - 10
+        batas_kanan = self.ui.tableWidget.x() - 16
         lebar_aman = max(g_status.width(), batas_kanan - g_status.x())
         tinggi_aman = max(g_status.height(), 32)
         y_aman = g_status.y() - max(0, (tinggi_aman - g_status.height()) // 2)
@@ -147,11 +179,16 @@ class OkiAjukanPeminjamanController(QMainWindow):
             central = self.centralWidget()
             tabel = self.ui.tableWidget
 
+            self._sembunyikan_garis_vertikal()
+
             if not self.isMaximized():
                 if central:
                     central.resize(1000, 620)
                 for w, geo in self._geo_awal.items():
                     w.setGeometry(geo)
+                g_cek = self._geo_awal[self.ui.btnCekKetersediaan]
+                w_cek = max(g_cek.width(), self.ui.btnCekKetersediaan.sizeHint().width() + 16)
+                self.ui.btnCekKetersediaan.setGeometry(g_cek.x(), g_cek.y(), w_cek, g_cek.height())
                 self._rapikan_label_status()
                 return self._atur_kolom_normal()
 
@@ -165,16 +202,14 @@ class OkiAjukanPeminjamanController(QMainWindow):
 
                 g_hdr = self._geo_awal[self.ui.garisHeader]
                 self.ui.garisHeader.setGeometry(g_hdr.x(), g_hdr.y(), max(765, cw - g_hdr.x() - 20), g_hdr.height())
+                self.ui.garisHeader.show()
 
-                g_tbl, g_cat, g_tgh = self._geo_awal[tabel], self._geo_awal[self.ui.lblCatatan], self._geo_awal[self.ui.garisTengah]
+                g_tbl, g_cat = self._geo_awal[tabel], self._geo_awal[self.ui.lblCatatan]
                 w_tbl = max(351, cw - g_tbl.x() - 20)
                 h_tbl = max(200, ch - g_tbl.y() - g_cat.height() - 30)
 
                 tabel.setGeometry(g_tbl.x(), g_tbl.y(), w_tbl, h_tbl)
                 self.ui.lblCatatan.setGeometry(g_tbl.x() + 10, g_tbl.y() + h_tbl + 8, max(330, w_tbl - 20), g_cat.height())
-
-                bawah_tgh = max(g_tgh.y() + g_tgh.height(), self.ui.lblCatatan.y() + g_cat.height())
-                self.ui.garisTengah.setGeometry(g_tgh.x(), g_tgh.y(), g_tgh.width(), max(520, bawah_tgh - g_tgh.y()))
 
                 self._rapikan_label_status()
                 self._atur_kolom_maximize()
