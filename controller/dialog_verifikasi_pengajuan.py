@@ -175,8 +175,21 @@ class DialogVerifikasiPengajuanController(QDialog):
         catatan = ""
         if self.inp_catatan:
             catatan = (self.inp_catatan.toPlainText() if hasattr(self.inp_catatan, "toPlainText") else self.inp_catatan.text()).strip()
-        if not catatan:
-            catatan = "Disetujui oleh pihak BMN." if status_baru == "Disetujui" else "Pengajuan ditolak oleh pihak BMN."
+
+        # Wajib isi alasan jika pengajuan ditolak
+        if status_baru == "Ditolak" and not catatan:
+            QMessageBox.warning(
+                self,
+                "Alasan Penolakan Wajib Diisi",
+                "Harap isi keterangan / alasan penolakan terlebih dahulu sebelum menolak pengajuan!"
+            )
+            if self.inp_catatan:
+                self.inp_catatan.setFocus()
+            return
+
+        # Jika disetujui dan catatan kosong, beri keterangan default
+        if status_baru == "Disetujui" and not catatan:
+            catatan = "Disetujui oleh pihak BMN."
 
         try:
             conn = get_db_connection()
