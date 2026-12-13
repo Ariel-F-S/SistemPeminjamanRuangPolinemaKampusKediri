@@ -1,6 +1,6 @@
-
 import os
 import html
+import tempfile
 import traceback
 from datetime import datetime
 
@@ -9,9 +9,12 @@ from PyQt5.QtWidgets import (
     QHeaderView, QAbstractItemView, QComboBox, QSpinBox,
     QPushButton, QLabel, QFileDialog, QAction, QMenu
 )
-from PyQt5.QtGui import QTextDocument, QDesktopServices
+from PyQt5.QtGui import (
+    QTextDocument, QDesktopServices, QPixmap, QPainter,
+    QPolygon, QColor
+)
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt, QUrl, QTimer, QSize, QSizeF
+from PyQt5.QtCore import Qt, QUrl, QTimer, QSize, QSizeF, QPoint
 
 import ui.riwayat_peminjaman_BMN as _ui_form
 from model.connectiondb import get_db_connection
@@ -60,35 +63,6 @@ QHeaderView::section {
 }
 """
 
-COMBO_STYLE = """
-QComboBox {
-    color: #FFFFFF;
-    background-color: #263B78;
-    border: 1px solid #4964A8;
-    border-radius: 4px;
-    min-height: 26px;
-    padding: 2px 6px;
-}
-QComboBox::drop-down {
-    subcontrol-origin: padding;
-    subcontrol-position: top right;
-    width: 22px;
-    border-left: 1px solid #4964A8;
-}
-QComboBox::down-arrow {
-    width: 10px;
-    height: 10px;
-}
-QComboBox QAbstractItemView {
-    background-color: #1B2A59;
-    color: #FFFFFF;
-    selection-background-color: #36ADA3;
-    selection-color: #FFFFFF;
-    border: 1px solid #4964A8;
-    outline: none;
-}
-"""
-
 SPIN_STYLE = """
 QSpinBox {
     color: #FFFFFF;
@@ -102,6 +76,82 @@ QSpinBox::up-button, QSpinBox::down-button {
     width: 18px;
 }
 """
+
+
+def _buat_ikon_panah():
+    temp_dir = tempfile.gettempdir()
+    path_down = os.path.join(temp_dir, "bmn_arrow_down.png")
+    path_up = os.path.join(temp_dir, "bmn_arrow_up.png")
+
+    # Gambar segitiga panah ke bawah (v)
+    pix_down = QPixmap(12, 12)
+    pix_down.fill(Qt.transparent)
+    p = QPainter(pix_down)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setBrush(QColor("#FFFFFF"))
+    p.setPen(Qt.NoPen)
+    p.drawPolygon(QPolygon([
+        QPoint(2, 4),
+        QPoint(10, 4),
+        QPoint(6, 9)
+    ]))
+    p.end()
+    pix_down.save(path_down, "PNG")
+
+    # Gambar segitiga panah ke atas (^)
+    pix_up = QPixmap(12, 12)
+    pix_up.fill(Qt.transparent)
+    p = QPainter(pix_up)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setBrush(QColor("#FFFFFF"))
+    p.setPen(Qt.NoPen)
+    p.drawPolygon(QPolygon([
+        QPoint(6, 3),
+        QPoint(10, 8),
+        QPoint(2, 8)
+    ]))
+    p.end()
+    pix_up.save(path_up, "PNG")
+
+    return path_down.replace("\\", "/"), path_up.replace("\\", "/")
+
+
+def _get_combo_style():
+    arrow_down, arrow_up = _buat_ikon_panah()
+    return f"""
+    QComboBox {{
+        color: #FFFFFF;
+        background-color: #263B78;
+        border: 1px solid #4964A8;
+        border-radius: 4px;
+        min-height: 26px;
+        padding: 2px 24px 2px 8px;
+    }}
+    QComboBox::drop-down {{
+        subcontrol-origin: padding;
+        subcontrol-position: top right;
+        width: 22px;
+        border-left: 1px solid #4964A8;
+        border-top-right-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }}
+    QComboBox::down-arrow {{
+        image: url("{arrow_down}");
+        width: 10px;
+        height: 10px;
+    }}
+    QComboBox::down-arrow:on {{
+        image: url("{arrow_up}");
+    }}
+    QComboBox QAbstractItemView {{
+        background-color: #1B2A59;
+        color: #FFFFFF;
+        selection-background-color: #36ADA3;
+        selection-color: #FFFFFF;
+        border: 1px solid #4964A8;
+        outline: none;
+    }}
+    """
 
 
 class BmnRiwayatPeminjamanController(QMainWindow):
@@ -148,6 +198,8 @@ class BmnRiwayatPeminjamanController(QMainWindow):
 
     def setup_filters(self):
 
+        combo_style = _get_combo_style()
+
         self.cmb_bulan.blockSignals(True)
         self.cmb_bulan.clear()
 
@@ -159,7 +211,7 @@ class BmnRiwayatPeminjamanController(QMainWindow):
 
         self.cmb_bulan.setCurrentIndex(0)
         self.cmb_bulan.setMaxVisibleItems(12)
-        self.cmb_bulan.setStyleSheet(COMBO_STYLE)
+        self.cmb_bulan.setStyleSheet(combo_style)
         self.cmb_bulan.setEnabled(True)
         self.cmb_bulan.setFocusPolicy(Qt.StrongFocus)
         self.cmb_bulan.blockSignals(False)
@@ -175,7 +227,7 @@ class BmnRiwayatPeminjamanController(QMainWindow):
         self.cmb_ruang.clear()
         self.cmb_ruang.addItem("Semua Ruang", None)
         self.cmb_ruang.setMaxVisibleItems(15)
-        self.cmb_ruang.setStyleSheet(COMBO_STYLE)
+        self.cmb_ruang.setStyleSheet(combo_style)
         self.cmb_ruang.setEnabled(True)
         self.cmb_ruang.setFocusPolicy(Qt.StrongFocus)
 
@@ -322,26 +374,26 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             tinggi_filter = 30
 
             self.lbl_bulan.setGeometry(
-                x_konten, y_filter, 50, tinggi_filter
+                x_konten, y_filter, 48, tinggi_filter
             )
 
             self.cmb_bulan.setGeometry(
-                x_konten + 50, y_filter, 115, tinggi_filter
+                x_konten + 48, y_filter, 138, tinggi_filter
             )
 
             self.lbl_tahun.setGeometry(
-                x_konten + 175, y_filter, 50, tinggi_filter
+                x_konten + 196, y_filter, 48, tinggi_filter
             )
 
             self.spin_tahun.setGeometry(
-                x_konten + 225, y_filter, 80, tinggi_filter
+                x_konten + 244, y_filter, 80, tinggi_filter
             )
 
             self.lbl_ruang.setGeometry(
-                x_konten + 315, y_filter, 50, tinggi_filter
+                x_konten + 334, y_filter, 48, tinggi_filter
             )
 
-            x_ruang = x_konten + 365
+            x_ruang = x_konten + 382
             lebar_tombol = 95
             lebar_ruang = max(
                 130,
