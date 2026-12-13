@@ -574,30 +574,13 @@ class OkiLihatRuangController(QMainWindow):
         if isinstance(data, dict):
             self.ui.editFasilitas.setText(data.get("fasilitas", "-"))
 
-    def _pindah_halaman(self, controller_baru):
-        sedang_max = self.isMaximized()
-        geo_norm = self.normalGeometry()
-        self.win = controller_baru
-
-        if sedang_max:
-            self.win.showMaximized()
-            for delay in (0, 80, 180):
-                for m in ("_atur_responsif_max", "_perbarui_layout_tabel"):
-                    if hasattr(self.win, m):
-                        QTimer.singleShot(delay, getattr(self.win, m))
-                        break
-        else:
-            if geo_norm.isValid() and not geo_norm.isEmpty():
-                self.win.setGeometry(geo_norm)
-            self.win.show()
-            for m in ("_terapkan_layout_konsisten", "_kembalikan_geometry_normal", "_perbarui_layout_tabel"):
-                if hasattr(self.win, m):
-                    QTimer.singleShot(0, getattr(self.win, m))
-                    break
-
-        self.win.raise_()
-        self.win.activateWindow()
-        self.close()
+    def _pindah_halaman(self, controller_cls):
+                is_max = self.isMaximized()
+                self.win = controller_cls(self.user)
+                self.win.show()
+                if is_max:
+                    self.win.showMaximized()
+                self.close()
 
     def _buat_controller_ajukan(self, info=None):
         from controller.oki_ajukan_peminjaman import OkiAjukanPeminjamanController
