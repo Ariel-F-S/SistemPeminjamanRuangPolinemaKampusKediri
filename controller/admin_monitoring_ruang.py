@@ -414,34 +414,13 @@ class AdminMonitoringRuangController(QMainWindow):
         except Exception as e:
             QMessageBox.warning(self, "Gagal Memuat Data", f"Data ruang gagal dimuat:\n{e}")
 
-    def _buka_halaman(self, controller_class):
-        try:
-            sedang_max = self.isMaximized()
-            geometri_normal = self.normalGeometry()
-
-            window_baru = controller_class(self.user)
-            self.halaman = window_baru
-
-            app = QApplication.instance()
-            if app:
-                setattr(app, "_aktif_window", window_baru)
-
-            if sedang_max:
-                window_baru.showMaximized()
-                for method in ("_atur_responsif_max", "_atur_area_tabel", "_sesuaikan_tabel_maximize"):
-                    if hasattr(window_baru, method):
-                        getattr(window_baru, method)()
-                        break
-            else:
-                if geometri_normal.isValid() and not geometri_normal.isEmpty():
-                    window_baru.setGeometry(geometri_normal)
-                window_baru.show()
-
-            window_baru.raise_()
-            window_baru.activateWindow()
+    def _buka_halaman(self, controller_cls):
+            is_max = self.isMaximized()
+            self.win = controller_cls(self.user)
+            self.win.show()
+            if is_max:
+                self.win.showMaximized()
             self.close()
-        except Exception as e:
-            QMessageBox.warning(self, "Gagal Membuka Halaman", str(e))
 
     def buka_dashboard(self):
         from controller.dashboard_admin import DashboardAdminController
