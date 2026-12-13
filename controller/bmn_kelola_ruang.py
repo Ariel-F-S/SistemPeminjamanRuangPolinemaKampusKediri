@@ -540,28 +540,12 @@ class BmnKelolaRuangController(_BaseClass):
                 QMessageBox.warning(self, "Gagal Hapus", f"Gagal menghapus ruangan:\n{e}")
 
     def _pindah_halaman(self, controller_cls):
-        try:
-            sedang_max = self.isMaximized()
-            geo_norm = self.normalGeometry()
-            self.win = controller_cls(self.user)
-
-            if sedang_max:
-                self.win.showMaximized()
-                for delay in (0, 80, 180):
-                    for m in ("_atur_responsif_max", "_sesuaikan_tabel_maximize", "_perbarui_layout_tabel"):
-                        if hasattr(self.win, m):
-                            QTimer.singleShot(delay, getattr(self.win, m))
-                            break
-            else:
-                if geo_norm.isValid() and not geo_norm.isEmpty():
-                    self.win.setGeometry(geo_norm)
+                is_max = self.isMaximized()
+                self.win = controller_cls(self.user)
                 self.win.show()
-
-            self.win.raise_()
-            self.win.activateWindow()
-            self.close()
-        except Exception as e:
-            QMessageBox.warning(self, "Gagal Membuka Halaman", str(e))
+                if is_max:
+                    self.win.showMaximized()
+                self.close()
 
     def buka_dashboard(self):
         from controller.dashboard_bmn import DashboardBMNController
