@@ -59,6 +59,11 @@ class OkiAjukanPeminjamanController(QMainWindow):
             )
         }
 
+        # Pastikan lblStatusHasil cukup lebar hingga garisTengah & mendukung wordWrap
+        self.ui.lblStatusHasil.setWordWrap(True)
+        self.ui.lblStatusHasil.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self._rapikan_label_status()
+
         if "&&" in (self.ui.lblRuangTgl.text() or ""):
             self.ui.lblRuangTgl.setText(self.ui.lblRuangTgl.text().replace("&&", "&"))
 
@@ -67,6 +72,14 @@ class OkiAjukanPeminjamanController(QMainWindow):
         self.load_daftar_ruang()
 
         QTimer.singleShot(0, self._terapkan_layout_konsisten)
+
+    def _rapikan_label_status(self):
+        g_status = self._geo_awal[self.ui.lblStatusHasil]
+        batas_kanan = self.ui.garisTengah.x() - 10
+        lebar_aman = max(g_status.width(), batas_kanan - g_status.x())
+        tinggi_aman = max(g_status.height(), 32)
+        y_aman = g_status.y() - max(0, (tinggi_aman - g_status.height()) // 2)
+        self.ui.lblStatusHasil.setGeometry(g_status.x(), y_aman, lebar_aman, tinggi_aman)
 
     def setup_table(self):
         tabel = self.ui.tableWidget
@@ -139,6 +152,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
                     central.resize(1000, 620)
                 for w, geo in self._geo_awal.items():
                     w.setGeometry(geo)
+                self._rapikan_label_status()
                 return self._atur_kolom_normal()
 
             if central:
@@ -162,6 +176,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
                 bawah_tgh = max(g_tgh.y() + g_tgh.height(), self.ui.lblCatatan.y() + g_cat.height())
                 self.ui.garisTengah.setGeometry(g_tgh.x(), g_tgh.y(), g_tgh.width(), max(520, bawah_tgh - g_tgh.y()))
 
+                self._rapikan_label_status()
                 self._atur_kolom_maximize()
         finally:
             self._sedang_mengatur = False
@@ -295,6 +310,7 @@ class OkiAjukanPeminjamanController(QMainWindow):
             """, (id_ruang, mulai, selesai))
 
             tersedia = cursor.fetchone()[0] == 0
+            self._rapikan_label_status()
             self.ui.lblStatusHasil.setText(
                 "Ruangan tersedia pada waktu tersebut." if tersedia else "Ruangan tidak tersedia pada waktu tersebut."
             )

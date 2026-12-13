@@ -54,6 +54,7 @@ class DashboardOKIController(_BaseClass):
             for w in (acuan.findChildren(QWidget) if acuan else [])
         ]
         self._geometry_garis_awal = self._temukan_garis_horizontal()
+        self._kartu_ringkasan_awal = self._temukan_kartu_ringkasan()
 
         self.setup_table()
         self.connect_signals()
@@ -62,6 +63,69 @@ class DashboardOKIController(_BaseClass):
 
         for delay in (0, 80, 180):
             QTimer.singleShot(delay, self._terapkan_layout_konsisten)
+
+    def _temukan_kartu_ringkasan(self):
+        labels = [
+            getattr(self.ui, nama, None)
+            for nama in ("lblDiajukan", "lblDisetujui", "lblDitolak")
+        ]
+        labels = [lbl for lbl in labels if isinstance(lbl, QLabel)]
+        if len(labels) < 3:
+            return []
+
+        parent_tbl = self.ui.tableWidget.parentWidget()
+        kartu = []
+        for lbl in labels:
+            target = lbl
+            parent = lbl.parentWidget()
+            # Cek apakah label dibungkus QFrame/QWidget kartu tersendiri
+            if (
+                parent is not None
+                and parent is not parent_tbl
+                and parent is not self.centralWidget()
+                and parent is not self
+                and 120 <= parent.width() <= 400
+                and 35 <= parent.height() <= 140
+            ):
+                target = parent
+            kartu.append((target, target.geometry(), lbl, lbl.geometry()))
+
+        kartu.sort(key=lambda item: item[1].x())
+        return kartu
+
+    def _rapikan_kartu_ringkasan(self, maximized, x_target=None, lebar_target=None):
+        if not self._kartu_ringkasan_awal:
+            return
+
+        if not maximized:
+            for target, geo_target, lbl, geo_lbl in self._kartu_ringkasan_awal:
+                target.setGeometry(geo_target)
+                if lbl is not target:
+                    lbl.setGeometry(geo_lbl)
+                lbl.setAlignment(Qt.AlignCenter)
+                target.show()
+                target.raise_()
+            return
+
+        geo_tbl = self.ui.tableWidget.geometry()
+        x_awal = x_target if x_target is not None else geo_tbl.x()
+        total_lebar = lebar_target if lebar_target is not None else geo_tbl.width()
+        jumlah = len(self._kartu_ringkasan_awal)
+        gap = 18
+
+        lebar_kartu = max(140, (total_lebar - gap * (jumlah - 1)) // jumlah)
+        sisa_px = max(0, total_lebar - (lebar_kartu * jumlah + gap * (jumlah - 1)))
+
+        curr_x = x_awal
+        for idx, (target, geo_target, lbl, _) in enumerate(self._kartu_ringkasan_awal):
+            w_item = lebar_kartu + (1 if idx < sisa_px else 0)
+            target.setGeometry(curr_x, geo_target.y(), w_item, geo_target.height())
+            if lbl is not target:
+                lbl.setGeometry(0, 0, w_item, geo_target.height())
+            lbl.setAlignment(Qt.AlignCenter)
+            target.show()
+            target.raise_()
+            curr_x += w_item + gap
 
     def _sembunyikan_nomor_baris(self):
         tabel = getattr(self.ui, "tableWidget", None)
@@ -277,6 +341,7 @@ class DashboardOKIController(_BaseClass):
             tabel.raise_()
             self._sembunyikan_nomor_baris()
 
+            self._rapikan_kartu_ringkasan(True, x_target=x, lebar_target=w_tbl)
             self._rapikan_garis_horizontal(True, x_target=x, lebar_target=w_tbl)
             self._atur_kolom_maximize()
             QTimer.singleShot(0, self._atur_kolom_maximize)
@@ -292,6 +357,7 @@ class DashboardOKIController(_BaseClass):
             self.ui.tableWidget.setGeometry(self._geometry_tabel_awal)
             self.ui.tableWidget.show()
             self.ui.tableWidget.raise_()
+            self._rapikan_kartu_ringkasan(False)
             self._sembunyikan_nomor_baris()
             self._atur_kolom_normal()
         finally:

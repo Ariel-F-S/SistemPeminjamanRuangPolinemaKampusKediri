@@ -43,6 +43,13 @@ class OkiLihatRuangController(QMainWindow):
         self._geo_edit_fas_awal = self.ui.editFasilitas.geometry() if getattr(self.ui, "editFasilitas", None) else None
         self._geo_btn_ajukan_awal = self.ui.btnAjukan.geometry() if getattr(self.ui, "btnAjukan", None) else None
 
+        # Rekam geometry awal kontrol filter atas
+        self._geo_edit_cari_awal = self.ui.editCariRuang.geometry() if getattr(self.ui, "editCariRuang", None) else None
+        self._geo_combo_gedung_awal = self.ui.comboGedung.geometry() if getattr(self.ui, "comboGedung", None) else None
+        self._geo_spin_kap_awal = self.ui.spinKapasitas.geometry() if getattr(self.ui, "spinKapasitas", None) else None
+        self._geo_btn_cari_awal = self.ui.btnCari.geometry() if getattr(self.ui, "btnCari", None) else None
+        self._lbl_kap_awal = self._temukan_label_kapasitas()
+
         parent_tbl = self.ui.tableWidget.parentWidget()
         self._geo_parent_tbl_awal = parent_tbl.geometry() if parent_tbl else None
         self._margin_kanan_awal = max(24, parent_tbl.width() - self._geo_tbl_awal.right()) if parent_tbl else 24
@@ -77,6 +84,69 @@ class OkiLihatRuangController(QMainWindow):
 
         for delay in (0, 80, 180):
             QTimer.singleShot(delay, self._terapkan_layout_konsisten)
+
+    def _temukan_label_kapasitas(self):
+        acuan = self.centralWidget() or self
+        for lbl in acuan.findChildren(QLabel):
+            if "kapasitas" in (lbl.text() or "").lower():
+                return (lbl, lbl.geometry())
+        return None
+
+    def _rapikan_filter_atas(self, maximized, x_tabel=None, lebar_tabel=None):
+        edit_cari = getattr(self.ui, "editCariRuang", None)
+        combo_gdg = getattr(self.ui, "comboGedung", None)
+        spin_kap = getattr(self.ui, "spinKapasitas", None)
+        btn_cari = getattr(self.ui, "btnCari", None)
+
+        if not maximized:
+            for w, geo in (
+                (edit_cari, self._geo_edit_cari_awal),
+                (combo_gdg, self._geo_combo_gedung_awal),
+                (spin_kap, self._geo_spin_kap_awal),
+                (btn_cari, self._geo_btn_cari_awal),
+            ):
+                if w and geo:
+                    w.setGeometry(geo)
+                    w.raise_()
+            if self._lbl_kap_awal:
+                lbl_k, geo_k = self._lbl_kap_awal
+                lbl_k.setGeometry(geo_k)
+                lbl_k.raise_()
+            return
+
+        if not (edit_cari and combo_gdg and spin_kap and btn_cari and self._geo_edit_cari_awal and self._geo_btn_cari_awal):
+            return
+
+        kanan_tabel = x_tabel + lebar_tabel
+        w_kanan = max(175, self._geo_btn_cari_awal.width(), self._geo_spin_kap_awal.width() if self._geo_spin_kap_awal else 175)
+        x_kanan = kanan_tabel - w_kanan
+
+        # Posisikan spinKapasitas & btnCari rata kanan sejajar tepi tabel
+        if self._geo_spin_kap_awal:
+            spin_kap.setGeometry(x_kanan, self._geo_spin_kap_awal.y(), w_kanan, self._geo_spin_kap_awal.height())
+            spin_kap.raise_()
+        btn_cari.setGeometry(x_kanan, self._geo_btn_cari_awal.y(), w_kanan, self._geo_btn_cari_awal.height())
+        btn_cari.raise_()
+
+        # Posisikan label "Min. Kapasitas :" tepat di kiri spinKapasitas
+        batas_kanan_input = x_kanan - 24
+        if self._lbl_kap_awal:
+            lbl_k, geo_k = self._lbl_kap_awal
+            w_lbl_k = max(geo_k.width(), lbl_k.sizeHint().width() + 6)
+            x_lbl_k = x_kanan - w_lbl_k - 12
+            lbl_k.setGeometry(x_lbl_k, geo_k.y(), w_lbl_k, geo_k.height())
+            lbl_k.raise_()
+            batas_kanan_input = x_lbl_k - 24
+
+        # Lebarkan editCariRuang & comboGedung mengisi ruang kiri hingga batas label kapasitas
+        x_input = self._geo_edit_cari_awal.x()
+        w_input = max(240, batas_kanan_input - x_input)
+        edit_cari.setGeometry(x_input, self._geo_edit_cari_awal.y(), w_input, self._geo_edit_cari_awal.height())
+        edit_cari.raise_()
+
+        if self._geo_combo_gedung_awal:
+            combo_gdg.setGeometry(x_input, self._geo_combo_gedung_awal.y(), w_input, self._geo_combo_gedung_awal.height())
+            combo_gdg.raise_()
 
     def _pulihkan_widget_normal(self):
         for child, parent_asli, geo_asli, terlihat_awal in self._widget_awal:
@@ -324,6 +394,7 @@ class OkiLihatRuangController(QMainWindow):
             tabel.show()
             tabel.raise_()
 
+            self._rapikan_filter_atas(True, x_tabel=x, lebar_tabel=w_tbl)
             self._rapikan_kontrol_bawah(True, x, w_tbl, y + h_tbl)
             self._rapikan_garis_horizontal(True, x_target=x, lebar_target=w_tbl)
             self._atur_kolom_maximize()
@@ -337,6 +408,7 @@ class OkiLihatRuangController(QMainWindow):
         self._sedang_mengatur = True
         try:
             self._pulihkan_widget_normal()
+            self._rapikan_filter_atas(False)
             self.ui.tableWidget.setGeometry(self._geo_tbl_awal)
             self.ui.tableWidget.show()
             self.ui.tableWidget.raise_()
