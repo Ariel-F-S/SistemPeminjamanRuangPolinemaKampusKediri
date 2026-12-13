@@ -649,29 +649,12 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             )
 
     def _pindah_halaman(self, controller_cls):
-        try:
-            sedang_max = self.isMaximized()
-            geo_norm = self.normalGeometry()
-
-            self.win = controller_cls(self.user)
-
-            if sedang_max:
-                self.win.showMaximized()
-            else:
-                if geo_norm.isValid() and not geo_norm.isEmpty():
-                    self.win.setGeometry(geo_norm)
-                self.win.show()
-
-            self.win.raise_()
-            self.win.activateWindow()
-            self.close()
-
-        except Exception as e:
-            traceback.print_exc()
-            QMessageBox.critical(
-                self, "Error Navigasi",
-                f"Gagal membuka halaman:\n{e}"
-            )
+                    is_max = self.isMaximized()
+                    self.win = controller_cls(self.user)
+                    self.win.show()
+                    if is_max:
+                        self.win.showMaximized()
+                    self.close()
 
     def menu_dashboard(self):
         from controller.dashboard_bmn import DashboardBMNController
