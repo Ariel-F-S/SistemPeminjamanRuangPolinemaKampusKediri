@@ -1,4 +1,3 @@
-
 import os
 import html
 import tempfile
@@ -11,10 +10,10 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtGui import (
     QTextDocument, QDesktopServices, QPixmap, QPainter,
-    QPolygon, QColor
+    QPolygon, QColor, QFont
 )
 from PyQt5.QtPrintSupport import QPrinter
-from PyQt5.QtCore import Qt, QUrl, QTimer, QSizeF, QPoint
+from PyQt5.QtCore import Qt, QUrl, QTimer, QSizeF, QPoint, QSize
 
 import ui.riwayat_peminjaman_BMN as _ui_form
 from model.connectiondb import get_db_connection
@@ -162,7 +161,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
         self.setWindowTitle("Riwayat Peminjaman - BMN")
         self.setMinimumSize(900, 600)
 
-        # Widget
         self.tabel = self.ui.tableWidget
         self.cmb_bulan = self.ui.comboBox
         self.cmb_ruang = self.ui.comboBox_2
@@ -187,8 +185,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
         self.setup_layout()
         self.connect_signals()
         self.load_data()
-
-    # ================= FILTER =================
 
     def setup_filters(self):
         style = _get_combo_style()
@@ -245,8 +241,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
 
             self.cmb_ruang.blockSignals(False)
 
-    # ================= TABEL =================
-
     def setup_table(self):
         self.tabel.setColumnCount(7)
         self.tabel.setHorizontalHeaderLabels([
@@ -275,8 +269,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
         self.tabel.setStyleSheet(TABLE_STYLE)
         self.tabel.doubleClicked.connect(self.buka_detail_pengajuan)
 
-    # ================= LAYOUT =================
-
     def setup_layout(self):
         self.central = self.ui.centralwidget
         self.sidebar = [
@@ -296,16 +288,35 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             if cw <= 0 or ch <= 0:
                 return
 
-            x_sidebar, y_sidebar = 17, 68
-            lebar_sidebar, tinggi_sidebar = 172, 36
+            is_max = self.isMaximized()
+            x_sidebar = 20
+            y_sidebar = 70
+
+            if is_max:
+                lebar_sidebar, tinggi_sidebar = 200, 42
+                jarak_sidebar = 14
+                ukuran_font, ukuran_ikon = 11.0, 18
+            else:
+                lebar_sidebar, tinggi_sidebar = 165, 36
+                jarak_sidebar = 12
+                ukuran_font, ukuran_ikon = 10.0, 16
 
             for i, btn in enumerate(self.sidebar):
-                btn.setGeometry(x_sidebar, y_sidebar + i * 48,
-                                lebar_sidebar, tinggi_sidebar)
+                btn.setGeometry(
+                    x_sidebar,
+                    y_sidebar + i * (tinggi_sidebar + jarak_sidebar),
+                    lebar_sidebar,
+                    tinggi_sidebar
+                )
+
+                font = QFont(btn.font())
+                font.setPointSizeF(ukuran_font)
+                btn.setFont(font)
+                btn.setIconSize(QSize(ukuran_ikon, ukuran_ikon))
                 btn.show()
                 btn.raise_()
 
-            x = x_sidebar + lebar_sidebar + 20
+            x = x_sidebar + lebar_sidebar + 24
             kanan = cw - 22
             lebar = kanan - x
 
@@ -364,8 +375,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
         super().resizeEvent(event)
         QTimer.singleShot(0, self._atur_layout)
 
-    # ================= KONEKSI TOMBOL =================
-
     def connect_signals(self):
         buttons = (
             (self.btn_dashboard, self.menu_dashboard),
@@ -381,8 +390,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             button.clicked.connect(callback)
 
         self.ui.actionLihat_Profil.triggered.connect(self.buka_profil)
-
-    # ================= MUAT ULANG =================
 
     def refresh_halaman(self):
         bulan = self.cmb_bulan.currentData()
@@ -401,8 +408,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
 
         self.spin_tahun.setValue(tahun)
         self.load_data()
-
-    # ================= DATA RIWAYAT =================
 
     def load_data(self):
         if not self.tabel:
@@ -494,8 +499,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             if conn:
                 conn.close()
 
-    # ================= DETAIL PENGAJUAN =================
-
     def buka_detail_pengajuan(self):
         row = self.tabel.currentRow()
         if row < 0:
@@ -520,8 +523,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
                 self, "Error",
                 f"Gagal membuka detail pengajuan:\n{e}"
             )
-
-    # ================= CETAK PDF =================
 
     def _buat_printer_pdf(self, save_path):
         printer = QPrinter(QPrinter.ScreenResolution)
@@ -647,8 +648,6 @@ class BmnRiwayatPeminjamanController(QMainWindow):
                 self, "Gagal", f"Gagal mencetak PDF:\n{e}"
             )
 
-    # ================= NAVIGASI =================
-
     def _pindah_halaman(self, controller_cls):
         try:
             sedang_max = self.isMaximized()
@@ -703,6 +702,5 @@ class BmnRiwayatPeminjamanController(QMainWindow):
             self.login_win = LoginController()
             self.login_win.show()
             self.close()
-
 
 RiwayatPeminjamanBMNController = BmnRiwayatPeminjamanController
