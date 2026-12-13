@@ -195,23 +195,77 @@ class AdminMonitoringRuangController(QMainWindow):
         semua_geo = [self._geo_awal(w) for w in (*self._labels_konten, *self._filter_widgets)]
         x_patokan = min((g.x() for g in semua_geo), default=180)
         delta_x = x_konten - x_patokan
+        batas_kanan = x_konten + lebar_konten
+
+        line_edit = getattr(self.ui, "lineEdit", None)
+        combo_box = getattr(self.ui, "comboBox", None)
+        btn_cari = getattr(self.ui, "pushButton_7", None)
+
+        y_baris_filter = self._geo_awal(line_edit).y() if line_edit else 0
+        lbl_cari = None
+        lbl_filter_gedung = None
 
         for lbl in self._labels_konten:
             g = self._geo_awal(lbl)
-            nx = g.x() + delta_x
-            nw = max(120, (x_konten + lebar_konten) - nx) if nx + g.width() > x_konten + lebar_konten else g.width()
-            lbl.setGeometry(nx, g.y(), nw, g.height())
-            lbl.raise_()
+            sebaris_filter = line_edit and abs(g.y() - y_baris_filter) <= 12
+            if sebaris_filter:
+                if "filter" in lbl.text().lower() or "gedung" in lbl.text().lower():
+                    lbl_filter_gedung = lbl
+                else:
+                    lbl_cari = lbl
+            else:
+                nx = g.x() + delta_x
+                nw = max(120, batas_kanan - nx) if nx + g.width() > batas_kanan else g.width()
+                lbl.setGeometry(nx, g.y(), nw, g.height())
+                lbl.raise_()
 
-        for w in self._filter_widgets:
-            g = self._geo_awal(w)
-            nx, nw = g.x() + delta_x, g.width()
-            if w is getattr(self.ui, "lineEdit", None):
-                nw = max(nw, min(320, int(lebar_konten * 0.28)))
-            elif w is getattr(self.ui, "pushButton_7", None):
-                nx = min(nx, x_konten + lebar_konten - nw)
-            w.setGeometry(nx, g.y(), nw, g.height())
-            w.raise_()
+        if line_edit and combo_box and btn_cari:
+            g_le = self._geo_awal(line_edit)
+            g_cb = self._geo_awal(combo_box)
+            g_btn = self._geo_awal(btn_cari)
+
+            gap = 14
+            cur_x = x_konten
+
+            # 1. Label "Cari Ruang :"
+            if lbl_cari:
+                g_lc = self._geo_awal(lbl_cari)
+                w_lc = max(g_lc.width(), lbl_cari.sizeHint().width() + 4)
+                lbl_cari.setGeometry(cur_x, g_lc.y(), w_lc, g_lc.height())
+                lbl_cari.raise_()
+                cur_x += w_lc + 10
+
+            # Hitung ruang sisa agar lineEdit & comboBox melebar proporsional sampai ujung kanan
+            w_btn = max(g_btn.width(), 105)
+            w_lfg = 0
+            if lbl_filter_gedung:
+                g_lfg = self._geo_awal(lbl_filter_gedung)
+                w_lfg = max(g_lfg.width(), lbl_filter_gedung.sizeHint().width() + 4)
+
+            sisa_lebar = batas_kanan - cur_x - w_btn - (w_lfg + 10 + gap if lbl_filter_gedung else gap) - gap
+            w_le = max(g_le.width(), int(sisa_lebar * 0.62))
+            w_cb = max(g_cb.width(), sisa_lebar - w_le)
+
+            # 2. Input "Cari Ruang"
+            line_edit.setGeometry(cur_x, g_le.y(), w_le, g_le.height())
+            line_edit.raise_()
+            cur_x += w_le + gap + 6
+
+            # 3. Label "Filter Gedung :"
+            if lbl_filter_gedung:
+                g_lfg = self._geo_awal(lbl_filter_gedung)
+                lbl_filter_gedung.setGeometry(cur_x, g_lfg.y(), w_lfg, g_lfg.height())
+                lbl_filter_gedung.raise_()
+                cur_x += w_lfg + 10
+
+            # 4. ComboBox Gedung
+            combo_box.setGeometry(cur_x, g_cb.y(), w_cb, g_cb.height())
+            combo_box.raise_()
+            cur_x += w_cb + gap
+
+            # 5. Tombol "Cari" sejajar lurus dengan ujung kanan tabel
+            btn_cari.setGeometry(batas_kanan - w_btn, g_btn.y(), w_btn, g_btn.height())
+            btn_cari.raise_()
 
     def _sinkronkan_ukuran_tabel_dalam_scroll(self, lebar_scroll, tinggi_scroll):
         scroll, tv = getattr(self.ui, "scrollArea", None), getattr(self.ui, "tableView", None)
